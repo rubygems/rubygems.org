@@ -596,6 +596,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "organization_teams", force: :cascade do |t|
+    t.string "name", null: false
+    t.bigint "organization_id"
+    t.boolean "default", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id"], name: "index_organization_teams_on_organization_id"
+  end
+
   create_table "organizations", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "deleted_at", precision: nil
@@ -880,6 +889,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
   add_foreign_key "organization_invites", "users"
   add_foreign_key "organization_onboarding_invites", "organization_onboardings"
   add_foreign_key "organization_onboarding_invites", "users"
+  add_foreign_key "organization_teams", "organizations"
   add_foreign_key "ownership_calls", "rubygems", name: "ownership_calls_rubygem_id_fk"
   add_foreign_key "ownership_calls", "users", name: "ownership_calls_user_id_fk"
   add_foreign_key "ownership_requests", "ownership_calls", name: "ownership_requests_ownership_call_id_fk"
