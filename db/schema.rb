@@ -570,7 +570,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.text "error_message"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["organization_domain_id"], name: "index_organization_domain_checks_on_organization_domain_id"
+    t.index ["organization_domain_id", "checked_at", "id"], name: "index_organization_domain_checks_on_domain_latest", order: { checked_at: :desc, id: :desc }
   end
 
   create_table "organization_domains", force: :cascade do |t|
