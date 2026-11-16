@@ -536,6 +536,7 @@ en:
       transfer: Transfer
       reservations: Reserved Names
       teams: Teams
+      verified_domain: 'Verified:'
     members:
       create:
         user_already_invited: User already invited to the organization.

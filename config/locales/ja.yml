@@ -539,6 +539,7 @@ ja:
       transfer: 移動
       reservations:
       teams:
+      verified_domain:
     members:
       create:
         user_already_invited: ユーザーは既に組織に招待されています。
