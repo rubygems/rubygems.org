@@ -169,6 +169,68 @@ class OrganizationTeamTest < ActiveSupport::TestCase
     end
   end
 
+  def org_gem(name, **)
+    create(:rubygem, name:, organization: @organization, number: "1.0.0", **)
+  end
+
+  context "gems" do
+    setup do
+      @team = create(:organization_team)
+      @organization = @team.organization
+    end
+
+    should "list gems in the order they were assigned" do
+      zeta = org_gem("zeta")
+      alpha = org_gem("alpha")
+      [zeta, alpha].each do |rubygem|
+        travel 1.minute
+        @team.team_gem_responsibilities.create!(rubygem:)
+      end
+
+      assert_equal [zeta, alpha], @team.reload.rubygems.to_a
+    end
+
+    should "remove team rows when the gem is destroyed" do
+      responsibility = create(:team_gem_responsibility, organization_team: @team)
+
+      assert_difference -> { TeamGemResponsibility.count }, -1 do
+        responsibility.rubygem.destroy!
+      end
+    end
+
+    context "#assignable_rubygems" do
+      should "include the organization's gems with versions not on the team, ordered by name" do
+        zeta = org_gem("zeta")
+        alpha = org_gem("alpha")
+
+        assert_equal [alpha, zeta], @team.assignable_rubygems.to_a
+      end
+
+      should "exclude gems on the team, gems without versions, and other organizations' gems" do
+        assigned = create(:team_gem_responsibility, organization_team: @team).rubygem
+        create(:rubygem, name: "unpublished", organization: @organization)
+        create(:rubygem, name: "elsewhere", organization: create(:organization), number: "1.0.0")
+        assignable = org_gem("assignable")
+
+        assert_equal [assignable], @team.assignable_rubygems.to_a
+        refute_includes @team.assignable_rubygems, assigned
+      end
+    end
+
+    context "#other_team_counts" do
+      should "count the other teams each gem is on, excluding this team" do
+        a = org_gem("a-gem")
+        b = org_gem("b-gem")
+        create_list(:organization_team, 2, organization: @organization).each do |other|
+          other.team_gem_responsibilities.create!(rubygem: a)
+        end
+        @team.team_gem_responsibilities.create!(rubygem: b)
+
+        assert_equal({ a.id => 2 }, @team.other_team_counts([a, b]))
+      end
+    end
+  end
+
   context "members" do
     setup do
       @team = create(:organization_team)

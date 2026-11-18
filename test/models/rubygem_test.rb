@@ -1738,4 +1738,35 @@ class RubygemTest < ActiveSupport::TestCase
       end
     end
   end
+
+  context "team responsibilities" do
+    setup do
+      @responsibility = create(:team_gem_responsibility)
+      @rubygem = @responsibility.rubygem
+    end
+
+    should "are removed when the gem is disowned" do
+      assert_difference -> { TeamGemResponsibility.count }, -1 do
+        @rubygem.disown
+      end
+    end
+
+    should "are removed when the gem moves to another organization" do
+      assert_difference -> { TeamGemResponsibility.count }, -1 do
+        @rubygem.update!(organization: create(:organization))
+      end
+    end
+
+    should "are kept when every version is yanked" do
+      assert_no_difference -> { TeamGemResponsibility.count } do
+        @rubygem.update!(indexed: false)
+      end
+    end
+
+    should "record no events when removed with the organization change" do
+      assert_no_difference -> { Events::OrganizationEvent.count } do
+        @rubygem.update!(organization: nil)
+      end
+    end
+  end
 end
