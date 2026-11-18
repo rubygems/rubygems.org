@@ -631,6 +631,14 @@ es:
           conflict:
         destroy:
           removed:
+      gems:
+        create:
+          assigned:
+            one:
+            other:
+          none_selected:
+        destroy:
+          unassigned:
       gems_component:
         gems:
         no_gems:
