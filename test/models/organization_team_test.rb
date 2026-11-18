@@ -198,6 +198,70 @@ class OrganizationTeamTest < ActiveSupport::TestCase
       end
     end
 
+    context "#assign_rubygems!" do
+      setup do
+        @actor = create(:user)
+      end
+
+      should "assign each gem and record an assigned event per gem" do
+        first = org_gem("first")
+        second = org_gem("second")
+        assigned_events = -> { @organization.events.where(tag: Events::OrganizationEvent::TEAM_GEM_ASSIGNED) }
+
+        assert_difference [-> { @team.team_gem_responsibilities.count }, -> { assigned_events.call.count }], 2 do
+          @team.assign_rubygems!([first, second], actor: @actor)
+        end
+
+        event = assigned_events.call.find_by("additional->>'rubygem' = ?", "first")
+
+        assert_equal @team.handle, event.additional.team
+        assert_equal @team, event.additional.team_gid.find
+        assert_equal first, event.additional.rubygem_gid.find
+        assert_equal @actor.display_handle, event.additional.actor
+        assert_equal @actor, event.additional.actor_gid.find
+      end
+
+      should "assign nothing and record nothing if any gem is invalid" do
+        valid = org_gem("valid")
+        foreign = create(:rubygem, organization: create(:organization), number: "1.0.0")
+
+        assert_no_difference [-> { TeamGemResponsibility.count }, -> { Events::OrganizationEvent.count }] do
+          assert_raises(ActiveRecord::RecordInvalid) { @team.assign_rubygems!([valid, foreign], actor: @actor) }
+        end
+      end
+    end
+
+    context "#unassign_rubygem!" do
+      setup do
+        @actor = create(:user)
+      end
+
+      should "unassign the gem and record an unassigned event" do
+        rubygem = create(:team_gem_responsibility, organization_team: @team).rubygem
+        unassigned_events = -> { @organization.events.where(tag: Events::OrganizationEvent::TEAM_GEM_UNASSIGNED) }
+
+        assert_difference -> { @team.team_gem_responsibilities.count }, -1 do
+          assert_difference -> { unassigned_events.call.count }, 1 do
+            @team.unassign_rubygem!(rubygem, actor: @actor)
+          end
+        end
+
+        event = unassigned_events.call.sole
+
+        assert_equal @team.handle, event.additional.team
+        assert_equal rubygem.name, event.additional.rubygem
+        assert_equal @actor.display_handle, event.additional.actor
+      end
+
+      should "raise not found unassigning a gem not assigned to the team" do
+        rubygem = org_gem("loose")
+
+        assert_no_difference [-> { TeamGemResponsibility.count }, -> { Events::OrganizationEvent.count }] do
+          assert_raises(ActiveRecord::RecordNotFound) { @team.unassign_rubygem!(rubygem, actor: @actor) }
+        end
+      end
+    end
+
     context "#assignable_rubygems" do
       should "include the organization's gems with versions not on the team, ordered by name" do
         zeta = org_gem("zeta")
