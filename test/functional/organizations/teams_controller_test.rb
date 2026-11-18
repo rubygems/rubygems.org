@@ -312,6 +312,63 @@ class Organizations::TeamsControllerTest < ActionDispatch::IntegrationTest
       assert_select "[data-testid=team-members-empty]"
     end
 
+    should "list assigned gems in the order assigned" do
+      %w[zeta alpha].each do |name|
+        rubygem = create(:rubygem, name:, organization: @organization, number: "1.0.0")
+        travel 1.minute
+        @team.team_gem_responsibilities.create!(rubygem:)
+      end
+
+      get organization_team_path(@organization, @team)
+
+      assert_response :success
+      assert_equal %w[zeta alpha], css_select("[data-testid=team-gem-name]").map(&:text)
+    end
+
+    should "show the assign gems picker to an admin" do
+      create(:rubygem, organization: @organization, number: "1.0.0")
+
+      get organization_team_path(@organization, @team)
+
+      assert_select "[data-testid=add-team-gems]", count: 1
+      assert_select "[data-testid=add-gem-option]", count: 1
+    end
+
+    should "not show the assign gems picker to a maintainer" do
+      @membership.update!(role: :maintainer)
+      create(:rubygem, organization: @organization, number: "1.0.0")
+
+      get organization_team_path(@organization, @team)
+
+      assert_response :success
+      assert_select "[data-testid=add-team-gems]", count: 0
+      assert_select "[data-testid=remove-team-gem]", count: 0
+    end
+
+    should "still render after a gem leaves the organization" do
+      create(:team_gem_responsibility, organization_team: @team).rubygem.disown
+
+      get organization_team_path(@organization, @team)
+
+      assert_response :success
+      assert_select "[data-testid=team-gems-empty]"
+    end
+
+    should "count other teams with one query" do
+      other_teams = create_list(:organization_team, 2, organization: @organization)
+      3.times do |i|
+        rubygem = create(:rubygem, name: "gem-#{i}", organization: @organization, number: "1.0.0")
+        other_teams.first(i).each { |team| team.team_gem_responsibilities.create!(rubygem:) }
+      end
+
+      assert_queries_match(/GROUP BY "team_gem_responsibilities"."rubygem_id"/, count: 1) do
+        get organization_team_path(@organization, @team)
+      end
+
+      assert_equal ["Not assigned to team", "Assigned to 1 other team", "Assigned to 2 other teams"],
+        css_select("[data-testid=add-gem-other-teams]").map(&:text)
+    end
+
     should "show the team to a maintainer" do
       @membership.update!(role: :maintainer)
 
