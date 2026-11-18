@@ -49,6 +49,24 @@ class OrganizationTeam < ApplicationRecord
       .joins(:user).includes(:user).order("users.handle")
   end
 
+  def assign_rubygems!(rubygems, actor:)
+    transaction do
+      rubygems.map do |rubygem|
+        team_gem_responsibilities.create!(rubygem:).tap do
+          record_gem_event!(Events::OrganizationEvent::TEAM_GEM_ASSIGNED, rubygem, actor)
+        end
+      end
+    end
+  end
+
+  def unassign_rubygem!(rubygem, actor:)
+    transaction do
+      team_gem_responsibilities.find_by!(rubygem:).destroy!.tap do
+        record_gem_event!(Events::OrganizationEvent::TEAM_GEM_UNASSIGNED, rubygem, actor)
+      end
+    end
+  end
+
   def assignable_rubygems
     organization.rubygems.with_versions
       .where.not(id: team_gem_responsibilities.select(:rubygem_id))
@@ -71,6 +89,13 @@ class OrganizationTeam < ApplicationRecord
   end
 
   private
+
+  def record_gem_event!(tag, rubygem, actor)
+    organization.record_event!(tag,
+      team: handle, team_gid: to_gid,
+      rubygem: rubygem.name, rubygem_gid: rubygem.to_gid,
+      actor: actor.display_handle, actor_gid: actor.to_gid)
+  end
 
   # Team handles are path segments under /organizations/:org/teams, so they
   # can't collide with the routes there (e.g. "new").

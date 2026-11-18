@@ -45,4 +45,24 @@ class Events::OrganizationEvent < ApplicationRecord
     attribute :member_gid, :global_id
     attribute :actor_gid, :global_id
   end
+
+  TEAM_GEM_ASSIGNED = define_event "organization:team:gem_assigned" do
+    attribute :team, :string
+    attribute :rubygem, :string
+    attribute :actor, :string
+
+    attribute :team_gid, :global_id
+    attribute :rubygem_gid, :global_id
+    attribute :actor_gid, :global_id
+  end
+
+  TEAM_GEM_UNASSIGNED = define_event "organization:team:gem_unassigned" do
+    attribute :team, :string
+    attribute :rubygem, :string
+    attribute :actor, :string
+
+    attribute :team_gid, :global_id
+    attribute :rubygem_gid, :global_id
+    attribute :actor_gid, :global_id
+  end
 end
