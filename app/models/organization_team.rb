@@ -5,6 +5,9 @@ class OrganizationTeam < ApplicationRecord
   has_many :team_memberships, -> { order(:created_at, :id) },
     class_name: "OrganizationTeamMembership", dependent: :destroy, inverse_of: :organization_team
   has_many :memberships, through: :team_memberships
+  has_many :team_gem_responsibilities, -> { order(:created_at, :id) },
+    dependent: :destroy, inverse_of: :organization_team
+  has_many :rubygems, through: :team_gem_responsibilities
 
   validates :handle, presence: true,
     uniqueness: { case_sensitive: false, scope: :organization },
@@ -44,6 +47,16 @@ class OrganizationTeam < ApplicationRecord
     organization.memberships
       .where.not(id: team_memberships.select(:membership_id))
       .joins(:user).includes(:user).order("users.handle")
+  end
+
+  def assignable_rubygems
+    organization.rubygems.with_versions
+      .where.not(id: team_gem_responsibilities.select(:rubygem_id))
+      .includes(:most_recent_version).order(:name)
+  end
+
+  def other_team_counts(rubygems)
+    TeamGemResponsibility.where(rubygem: rubygems).where.not(organization_team: self).group(:rubygem_id).count
   end
 
   def to_param
