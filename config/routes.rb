@@ -316,6 +316,8 @@ Rails.application.routes.draw do
         controller: 'organizations/gem_name_reservations'
       resources :teams, only: %i[index show new create], controller: 'organizations/teams' do
         resources :members, only: %i[create destroy], controller: 'organizations/teams/members'
+        resources :gems, only: %i[create destroy], controller: 'organizations/teams/gems',
+          constraints: { id: Patterns::ROUTE_PATTERN }
       end
     end
   end

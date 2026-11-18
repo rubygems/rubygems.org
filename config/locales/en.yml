@@ -597,6 +597,16 @@ en:
           conflict: Those members could not be added because the team changed. Please try again.
         destroy:
           removed: Removed %{handle} from the team.
+      gems_component:
+        gems: Assigned gems
+        no_gems: No gems assigned yet
+        unassign: Unassign
+        assign_gems: Assign gems
+        assign_selected: Assign selected
+        other_teams:
+          zero: Not assigned to team
+          one: Assigned to 1 other team
+          other: Assigned to %{count} other teams
       members_component:
         members: Members
         handle: Handle
