@@ -65,7 +65,7 @@ class Organizations::Teams::GemsComponent < ApplicationComponent
       div(class: "flex flex-col") do
         span(class: "font-semibold text-neutral-800 dark:text-white") { rubygem.name }
         p(class: "text-b3 text-neutral-600 dark:text-neutral-400") do
-          if (number = rubygem.most_recent_version&.number)
+          if (number = rubygem.latest_version&.number)
             plain number
             plain " · "
           end

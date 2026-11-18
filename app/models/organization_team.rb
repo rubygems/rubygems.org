@@ -70,7 +70,7 @@ class OrganizationTeam < ApplicationRecord
   def assignable_rubygems
     organization.rubygems.with_versions
       .where.not(id: team_gem_responsibilities.select(:rubygem_id))
-      .includes(:most_recent_version).order(:name)
+      .order(:name)
   end
 
   def other_team_counts(rubygems)
