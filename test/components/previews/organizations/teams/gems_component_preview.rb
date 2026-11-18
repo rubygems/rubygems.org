@@ -21,7 +21,7 @@ class Organizations::Teams::GemsComponentPreview < Lookbook::Preview
 
   def rubygem(id, name, number)
     Rubygem.new(id:, name:).tap do |rubygem|
-      rubygem.association(:most_recent_version).target = number && Version.new(number:)
+      rubygem.association(:latest_version).target = number && Version.new(number:)
     end
   end
 end

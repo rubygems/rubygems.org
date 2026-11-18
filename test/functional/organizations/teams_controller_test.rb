@@ -354,6 +354,28 @@ class Organizations::TeamsControllerTest < ActionDispatch::IntegrationTest
       assert_select "[data-testid=team-gems-empty]"
     end
 
+    should "load only the latest version of each gem" do
+      assigned = create(:rubygem, name: "assigned-gem", organization: @organization, number: "1.0.0")
+      @team.team_gem_responsibilities.create!(rubygem: assigned)
+      2.times do |i|
+        rubygem = create(:rubygem, name: "picker-gem-#{i}", organization: @organization, number: "1.0.0")
+        %w[1.1.0 1.2.0 1.3.0 2.0.0].each { |number| create(:version, rubygem:, number:) }
+      end
+      4.times { |i| create(:version, rubygem: assigned, number: "1.#{i + 1}.0") }
+
+      versions_loaded = 0
+      counter = ->(*, payload) { versions_loaded += payload[:record_count] if payload[:class_name] == "Version" }
+      ActiveSupport::Notifications.subscribed(counter, "instantiation.active_record") do
+        get organization_team_path(@organization, @team)
+      end
+
+      assert_response :success
+      assert_equal 2, versions_loaded
+      picker_versions = css_select("[data-testid=add-gem-option] p").map { |line| line.text.split(" · ").first }
+
+      assert_equal %w[2.0.0 2.0.0], picker_versions
+    end
+
     should "count other teams with one query" do
       other_teams = create_list(:organization_team, 2, organization: @organization)
       3.times do |i|
