@@ -604,7 +604,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index "organization_id, lower((handle)::text)", name: "index_organization_team_handle_on_organizations", unique: true
-    t.index ["organization_id"], name: "index_organization_teams_on_organization_id"
   end
 
   create_table "organizations", force: :cascade do |t|
