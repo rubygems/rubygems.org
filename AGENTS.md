@@ -18,3 +18,5 @@
 - For Rails previews, add the hostname to `RAILS_DEVELOPMENT_HOSTS`.
 - After workflow or action changes, run `gh actions-lock --no-narrow` and `gh actions-lock --verify`.
 - Update the `gh-actions-lock` CLI pin manually; Dependabot only maintains action dependencies.
+- Do not add new code comments. Leave existing comments in place unless the
+  code they describe changes.
