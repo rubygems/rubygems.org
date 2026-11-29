@@ -229,6 +229,23 @@ class Api::V1::WebauthnVerificationsControllerTest < ActionController::TestCase
       end
     end
 
+    context "when the user has no webauthn verification" do
+      setup do
+        @user.webauthn_verification.destroy!
+        authorize_with("#{@user.email}:#{@user.password}")
+        get :status, params: { webauthn_token: "11111", format: :json }
+      end
+
+      should respond_with :success
+
+      should "return not found" do
+        json_response = JSON.parse(@response.body)
+
+        assert_equal "not_found", json_response["status"]
+        assert_equal "Not Found", json_response["message"]
+      end
+    end
+
     context "when otp has not been generated yet" do
       setup do
         authorize_with("#{@user.email}:#{@user.password}")

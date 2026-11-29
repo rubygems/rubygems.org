@@ -23,7 +23,7 @@ class Api::V1::WebauthnVerificationsController < Api::BaseController
 
   def status
     verification = @user.webauthn_verification
-    if verification.path_token != params[:webauthn_token]
+    if verification&.path_token != params[:webauthn_token]
       render json: { status: :not_found, message: t(:not_found) }
     elsif verification.otp_expired?
       render json: { status: :expired, message: t("webauthn_verifications.expired_or_already_used") }

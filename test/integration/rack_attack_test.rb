@@ -127,6 +127,28 @@ class RackAttackTest < ActionDispatch::IntegrationTest
 
         assert_response :success
       end
+
+      should "allow webauthn verification create by basic auth username" do
+        create(:webauthn_credential, user: @user)
+        update_limit_for("api_key/basic_auth:#{@user.email}", Rack::Attack::REQUEST_LIMIT - 1)
+
+        post "/api/v1/webauthn_verification",
+          headers: { REMOTE_ADDR: @ip_address, HTTP_AUTHORIZATION: encode(@user.email, @user.password) }
+
+        assert_response :success
+        assert_predicate @user.reload.webauthn_verification, :present?
+      end
+
+      should "allow webauthn verification status by ip" do
+        verification = create(:webauthn_verification, user: @user)
+        update_limit_for("webauthn_status/ip:#{@ip_address}", Rack::Attack::REQUEST_LIMIT - 1)
+
+        get "/api/v1/webauthn_verification/#{verification.path_token}/status.json",
+          headers: { REMOTE_ADDR: @ip_address, HTTP_AUTHORIZATION: encode(@user.email, @user.password) }
+
+        assert_response :success
+        assert_equal verification.otp, response.parsed_body["code"]
+      end
     end
 
     context "web hook fire requests" do
@@ -570,6 +592,66 @@ class RackAttackTest < ActionDispatch::IntegrationTest
         post "/api/v1/web_hooks/fire", headers: { HTTP_AUTHORIZATION: "12334" }
 
         assert_response :too_many_requests
+      end
+
+      context "webauthn verification" do
+        setup do
+          create(:webauthn_credential, user: @user)
+          @basic_auth = encode(@user.email, @user.password)
+        end
+
+        should "throttle create by basic auth username" do
+          update_limit_for("api_key/basic_auth:#{@user.email}", exceeding_limit)
+
+          post "/api/v1/webauthn_verification", headers: { REMOTE_ADDR: @ip_address, HTTP_AUTHORIZATION: @basic_auth }
+
+          assert_response :too_many_requests
+          assert_nil @user.reload.webauthn_verification
+        end
+
+        should "throttle create by ip" do
+          exceed_exponential_limit_for("api/ip/1", 1)
+
+          post "/api/v1/webauthn_verification", headers: { REMOTE_ADDR: @ip_address, HTTP_AUTHORIZATION: @basic_auth }
+
+          assert_response :too_many_requests
+          assert_nil @user.reload.webauthn_verification
+        end
+
+        should "throttle status by basic auth username" do
+          verification = create(:webauthn_verification, user: @user)
+          update_limit_for("api_key/basic_auth:#{@user.email}", exceeding_limit)
+
+          get "/api/v1/webauthn_verification/#{verification.path_token}/status.json",
+            headers: { REMOTE_ADDR: @ip_address, HTTP_AUTHORIZATION: @basic_auth }
+
+          assert_response :too_many_requests
+          refute_includes response.body, verification.otp
+        end
+
+        should "throttle status by ip" do
+          verification = create(:webauthn_verification, user: @user)
+          exceed_limit_for("webauthn_status/ip")
+
+          get "/api/v1/webauthn_verification/#{verification.path_token}/status.json",
+            headers: { REMOTE_ADDR: @ip_address, HTTP_AUTHORIZATION: @basic_auth }
+
+          assert_response :too_many_requests
+          refute_includes response.body, verification.otp
+        end
+
+        should "allow status polled with an api key past the ip limits" do
+          verification = create(:webauthn_verification, user: @user)
+          create(:api_key, key: "12334", owner: @user)
+          exceed_limit_for("webauthn_status/ip")
+          exceed_exponential_limit_for("api/ip/1", 1)
+
+          get "/api/v1/webauthn_verification/#{verification.path_token}/status.json",
+            headers: { REMOTE_ADDR: @ip_address, HTTP_AUTHORIZATION: "12334" }
+
+          assert_response :success
+          assert_equal verification.otp, response.parsed_body["code"]
+        end
       end
     end
 

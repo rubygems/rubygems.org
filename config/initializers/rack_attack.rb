@@ -62,10 +62,14 @@ class Rack::Attack
     { controller: "api/v1/api_keys", action: "create" },
     { controller: "api/v1/api_keys", action: "update" },
 
-    # not technically API key, but it's the only other action that uses authenticate_or_request_with_http_basic
+    # not technically API key, but these actions also use authenticate_or_request_with_http_basic
     # and we don't want to make it easy to guess user passwords (or figure out who has mfa enabled...)
-    { controller: "api/v1/profiles", action: "me" }
+    { controller: "api/v1/profiles", action: "me" },
+    { controller: "api/v1/webauthn_verifications", action: "create" }
   ]
+
+  webauthn_status_action = { controller: "api/v1/webauthn_verifications", action: "status" }
+  protected_basic_auth_actions = protected_api_key_actions + [webauthn_status_action]
 
   protected_api_mfa_actions = [
     { controller: "api/v1/deletions", action: "create" },
@@ -221,10 +225,17 @@ class Rack::Attack
   end
 
   throttle("api_key/basic_auth", limit: REQUEST_LIMIT, period: LIMIT_PERIOD) do |req|
-    if protected_route?(protected_api_key_actions, req.path, req.request_method)
+    if protected_route?(protected_basic_auth_actions, req.path, req.request_method)
       action_dispatch_req = ActionDispatch::Request.new(req.env)
       who = ActionController::HttpAuthentication::Basic.user_name_and_password(action_dispatch_req).first
       User.normalize_email(who).presence
+    end
+  end
+
+  throttle("webauthn_status/ip", limit: REQUEST_LIMIT, period: LIMIT_PERIOD) do |req|
+    if protected_route?([webauthn_status_action], req.path, req.request_method) &&
+        ActionController::HttpAuthentication::Basic.has_basic_credentials?(ActionDispatch::Request.new(req.env))
+      req.ip
     end
   end
 
