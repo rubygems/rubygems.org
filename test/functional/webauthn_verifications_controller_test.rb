@@ -82,6 +82,38 @@ class WebauthnVerificationsControllerTest < ActionController::TestCase
         end
       end
 
+      context "when the port is not a valid local TCP port" do
+        should "reject it without creating a challenge or altering the verification" do
+          create(:webauthn_credential, user: @user)
+          verification = @user.webauthn_verification
+          original_expiry = verification.path_token_expires_at
+          verification.update!(otp: nil, otp_expires_at: nil)
+
+          ["3000@127.0.0.1:45671", "3000/path", "0", "65536", "3000?code=stolen", "03000", ["3000"]].each do |port|
+            get :prompt, params: { webauthn_token: @token, port: }
+
+            assert_redirected_to root_url
+            assert_equal "Invalid port. Please try again.", flash[:alert]
+            assert_nil session[:webauthn_authentication]
+            assert_equal original_expiry, verification.reload.path_token_expires_at
+            assert_nil verification.otp
+          end
+        end
+      end
+
+      context "when the port is at a valid boundary" do
+        should "accept port 1 and port 65535" do
+          create(:webauthn_credential, user: @user)
+
+          [1, 65_535].each do |port|
+            get :prompt, params: { webauthn_token: @token, port: }
+
+            assert_response :success
+            assert_equal port.to_s, session.dig(:webauthn_authentication, "port")
+          end
+        end
+      end
+
       context "with no webauthn devices enabled" do
         setup do
           get :prompt, params: { webauthn_token: @token, port: 1 }
@@ -304,6 +336,26 @@ class WebauthnVerificationsControllerTest < ActionController::TestCase
 
       should "set show_webauthn_status in session" do
         assert @controller.session[:show_webauthn_status]
+      end
+    end
+
+    context "when the session contains an invalid port" do
+      should "reject authentication without updating the credential or issuing a code" do
+        session[:webauthn_authentication]["port"] = "3000@127.0.0.1:45671"
+        @challenge = session[:webauthn_authentication]["challenge"]
+        @origin = WebAuthn.configuration.allowed_origins.first
+        @client = WebAuthn::FakeClient.new(@origin, encoding: false)
+        WebauthnHelpers.create_credential(webauthn_credential: @webauthn_credential, client: @client)
+        sign_count = @webauthn_credential.reload.sign_count
+
+        authenticate_request
+
+        assert_redirected_to root_url
+        assert_equal "Invalid port. Please try again.", flash[:alert]
+        assert_nil @verification.reload.otp
+        assert_nil @verification.otp_expires_at
+        assert_equal @verification_created_at + 2.minutes, @verification.path_token_expires_at
+        assert_equal sign_count, @webauthn_credential.reload.sign_count
       end
     end
   end

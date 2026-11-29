@@ -748,6 +748,7 @@ ja:
       title: セキュリティ機器で認証
       authenticating_as: 認証対象
       authenticate: 認証
+      invalid_port:
       no_webauthn_devices: 有効なセキュリティ機器がありません
     successful_verification:
       title: 成功しました！
