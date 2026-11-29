@@ -744,6 +744,7 @@ en:
       title: Authenticate with Security Device
       authenticating_as: Authenticating as
       authenticate: Authenticate
+      invalid_port: Invalid port. Please try again.
       no_webauthn_devices: You don't have any security devices enabled
     successful_verification:
       title: Success!

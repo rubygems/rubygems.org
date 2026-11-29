@@ -742,6 +742,7 @@ zh-CN:
       title: 使用安全设备进行身份认证
       authenticating_as: 身份认证为
       authenticate: 身份认证
+      invalid_port:
       no_webauthn_devices: 您没有启用任何安全设备。
     successful_verification:
       title: 成功！

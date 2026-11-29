@@ -809,6 +809,7 @@ es:
       title: Autenticación con dispositivo de seguridad
       authenticating_as: Autenticando como
       authenticate: Auntenticar
+      invalid_port:
       no_webauthn_devices: No tienes dispositivos de seguridad activos
     successful_verification:
       title: "¡Éxito!"

@@ -11,8 +11,10 @@ class WebauthnVerificationsController < ApplicationController
   before_action :check_show_verification_status, only: %i[successful_verification failed_verification]
 
   def prompt
-    redirect_to root_path, alert: t(".no_port") unless (port = params[:port])
-    redirect_to root_path, alert: t(".no_webauthn_devices") if @user.webauthn_credentials.blank?
+    port = params[:port]
+    return redirect_to root_path, alert: t(".no_port") unless port
+    return redirect_to root_path, alert: t(".invalid_port") unless valid_port?(port)
+    return redirect_to root_path, alert: t(".no_webauthn_devices") if @user.webauthn_credentials.blank?
 
     setup_webauthn_authentication(form_url: authenticate_webauthn_verification_path, session_options: { "port" => port })
   end
@@ -24,6 +26,7 @@ class WebauthnVerificationsController < ApplicationController
       redirect_to root_path, alert: t(".no_port")
       return
     end
+    return redirect_to root_path, alert: t("webauthn_verifications.prompt.invalid_port") unless valid_port?(port)
 
     return render plain: @webauthn_error, status: :unauthorized unless webauthn_credential_verified?
 
@@ -31,7 +34,8 @@ class WebauthnVerificationsController < ApplicationController
     @verification.expire_path_token
 
     return render plain: "success" if browser.safari?
-    redirect_to(URI.parse("http://localhost:#{port}?code=#{@verification.otp}").to_s, allow_other_host: true)
+    redirect_to(URI::HTTP.build(host: "localhost", port: port.to_i, query: { code: @verification.otp }.to_query).to_s,
+                allow_other_host: true)
   end
 
   def failed_verification
@@ -40,6 +44,10 @@ class WebauthnVerificationsController < ApplicationController
   end
 
   private
+
+  def valid_port?(port)
+    port.is_a?(String) && port.match?(/\A[1-9]\d{0,4}\z/) && port.to_i <= 65_535
+  end
 
   def set_verification_status_session
     session[:show_webauthn_status] = true

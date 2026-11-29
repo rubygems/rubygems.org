@@ -736,6 +736,7 @@ zh-TW:
       title: 透過安全裝置驗證
       authenticating_as: 驗證身分為
       authenticate: 驗證
+      invalid_port:
       no_webauthn_devices: 您未啟用任何安全裝置
     successful_verification:
       title: 成功！

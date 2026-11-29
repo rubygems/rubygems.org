@@ -737,6 +737,7 @@ nl:
       title:
       authenticating_as:
       authenticate:
+      invalid_port:
       no_webauthn_devices:
     successful_verification:
       title:
