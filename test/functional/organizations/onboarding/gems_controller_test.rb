@@ -64,5 +64,15 @@ class Organizations::Onboarding::GemsControllerTest < ActionDispatch::Integratio
       assert_response :unprocessable_content
       assert_empty @organization_onboarding.reload.rubygems
     end
+
+    should "invalidate gems where the user only has an unconfirmed ownership" do
+      pending_gem = create(:rubygem)
+      create(:ownership, :unconfirmed, rubygem: pending_gem, user: @user)
+
+      patch organization_onboarding_gems_path(as: @user), params: { organization_onboarding: { rubygems: [pending_gem.id] } }
+
+      assert_response :unprocessable_content
+      assert_empty @organization_onboarding.reload.rubygems
+    end
   end
 end
