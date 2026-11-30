@@ -17,7 +17,7 @@ class OrganizationDomain::DnsCheck
   end
 
   def call
-    values = Timeout.timeout(TIMEOUT) { with_resolver { |dns| txt_values(dns) } }
+    values = with_resolver { |dns| txt_values(dns) }
 
     if values.empty?
       Result.new(outcome: "record_not_found", message: "No TXT record found at #{@name}.")

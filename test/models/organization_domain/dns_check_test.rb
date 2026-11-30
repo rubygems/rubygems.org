@@ -73,13 +73,6 @@ class OrganizationDomain::DnsCheckTest < ActiveSupport::TestCase
         "other_error", "DNS lookup timed out after 30 seconds."
     end
 
-    should "cap the whole lookup with Timeout" do
-      Timeout.expects(:timeout).with(OrganizationDomain::DnsCheck::TIMEOUT).raises(Timeout::Error)
-
-      assert_result lookup, "other_error", "DNS lookup timed out after 30 seconds."
-      assert_equal 30, OrganizationDomain::DnsCheck::TIMEOUT
-    end
-
     should "return the class and message of any other exception and report it" do
       Rails.error.expects(:report).with { |e, opts| e.is_a?(SocketError) && opts == { handled: true } }
 
