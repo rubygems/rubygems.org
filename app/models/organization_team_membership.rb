@@ -8,6 +8,14 @@ class OrganizationTeamMembership < ApplicationRecord
   validate :membership_confirmed
   validate :membership_in_team_organization
 
+  def destroy_with_removed_event!(actor:)
+    transaction do
+      destroy!.tap do
+        organization_team.record_member_event!(Events::OrganizationEvent::TEAM_MEMBER_REMOVED, membership, actor)
+      end
+    end
+  end
+
   private
 
   def membership_confirmed

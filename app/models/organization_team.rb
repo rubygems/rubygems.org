@@ -37,11 +37,7 @@ class OrganizationTeam < ApplicationRecord
   end
 
   def remove_member!(membership, actor:)
-    transaction do
-      team_memberships.find_by!(membership:).destroy!.tap do
-        record_member_event!(Events::OrganizationEvent::TEAM_MEMBER_REMOVED, membership, actor)
-      end
-    end
+    team_memberships.find_by!(membership:).destroy_with_removed_event!(actor:)
   end
 
   def addable_memberships
@@ -54,14 +50,14 @@ class OrganizationTeam < ApplicationRecord
     handle
   end
 
-  private
-
   def record_member_event!(tag, membership, actor)
     organization.record_event!(tag,
       team: handle, team_gid: to_gid,
       member: membership.user.display_handle, member_gid: membership.user.to_gid,
       actor: actor.display_handle, actor_gid: actor.to_gid)
   end
+
+  private
 
   # Team handles are path segments under /organizations/:org/teams, so they
   # can't collide with the routes there (e.g. "new").
