@@ -288,7 +288,7 @@ class Organizations::TeamsControllerTest < ActionDispatch::IntegrationTest
       get organization_team_path(@organization, @team)
 
       assert_select "[data-testid=add-team-members]", count: 1
-      assert_select "[data-testid=add-member-option]", count: 2 # the admin and the other member
+      assert_select "[data-testid=add-member-option]", count: 2
     end
 
     should "not show the add members picker to a maintainer" do
