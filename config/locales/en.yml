@@ -129,6 +129,11 @@ en:
           attributes:
             handle:
               reserved: is reserved and cannot be used
+        organization_team_membership:
+          attributes:
+            membership:
+              unconfirmed: must be confirmed
+              other_organization: must belong to the team's organization
         membership:
           attributes:
             user:
@@ -589,6 +594,7 @@ en:
             one: Added 1 member to the team.
             other: Added %{count} members to the team.
           none_selected: Select at least one member to add.
+          conflict: Those members could not be added because the team changed. Please try again.
         destroy:
           removed: Removed %{handle} from the team.
       members_component:

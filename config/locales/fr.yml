@@ -129,6 +129,11 @@ fr:
           attributes:
             handle:
               reserved:
+        organization_team_membership:
+          attributes:
+            membership:
+              unconfirmed:
+              other_organization:
         membership:
           attributes:
             user:
@@ -594,6 +599,7 @@ fr:
             one:
             other:
           none_selected:
+          conflict:
         destroy:
           removed:
       members_component:
