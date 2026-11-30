@@ -121,6 +121,8 @@ ja:
           attributes:
             handle:
               invalid: は英字から始まり、英字、数字、アンダーバー、ハイフンのみが含まれていなければなりません
+            mfa_required:
+              cannot_be_turned_off:
         organization_team:
           attributes:
             handle:

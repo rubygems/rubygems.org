@@ -125,6 +125,8 @@ en:
           attributes:
             handle:
               invalid: "must start with a letter and can only contain letters, numbers, underscores, and dashes"
+            mfa_required:
+              cannot_be_turned_off: "cannot be turned off once enabled"
         organization_team:
           attributes:
             handle:
