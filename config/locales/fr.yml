@@ -125,6 +125,8 @@ fr:
           attributes:
             handle:
               invalid:
+            mfa_required:
+              cannot_be_turned_off:
         organization_team:
           attributes:
             handle:
