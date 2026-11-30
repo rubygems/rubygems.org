@@ -104,4 +104,79 @@ class OrganizationsTest < ActionDispatch::IntegrationTest
 
     refute page.has_content? "Invite"
   end
+
+  test "edit form shows an enabled mfa checkbox when off" do
+    organization = create(:organization, owners: [@user])
+
+    get edit_organization_path(organization)
+
+    assert_response :success
+    assert_select "[data-testid=organization-mfa-required]:not([disabled])"
+  end
+
+  test "owner turns on the mfa requirement" do
+    organization = create(:organization, owners: [@user])
+
+    patch organization_path(organization), params: {
+      organization: { name: organization.name, mfa_required: "1" }
+    }
+
+    assert_redirected_to organization_path(organization)
+    assert_predicate organization.reload, :mfa_required?
+  end
+
+  test "edit form disables the checkbox once on" do
+    organization = create(:organization, owners: [@user], mfa_required: true)
+
+    get edit_organization_path(organization)
+
+    assert_response :success
+    assert_select "[data-testid=organization-mfa-required][disabled][checked]"
+    assert_select "input[type=hidden][name=?]", "organization[mfa_required]", count: 0
+    assert page.has_content? "MFA is required for this organization's gems. This can't be turned off."
+  end
+
+  test "owner cannot turn the requirement off" do
+    organization = create(:organization, owners: [@user], mfa_required: true)
+
+    patch organization_path(organization), params: {
+      organization: { name: organization.name, mfa_required: "0" }
+    }
+
+    assert_response :success
+    assert_predicate organization.reload, :mfa_required?
+    assert page.has_content? "cannot be turned off once enabled"
+  end
+
+  test "renaming while on keeps it on" do
+    organization = create(:organization, owners: [@user], mfa_required: true)
+
+    patch organization_path(organization), params: { organization: { name: "New Name" } }
+
+    assert_redirected_to organization_path(organization)
+    assert_equal "New Name", organization.reload.name
+    assert_predicate organization, :mfa_required?
+  end
+
+  test "saving with the box unchecked while off keeps it off" do
+    organization = create(:organization, owners: [@user])
+
+    patch organization_path(organization), params: {
+      organization: { name: "New Name", mfa_required: "0" }
+    }
+
+    assert_redirected_to organization_path(organization)
+    refute_predicate organization.reload, :mfa_required?
+  end
+
+  test "admin member cannot change the requirement" do
+    organization = create(:organization, owners: [create(:user)], admins: [@user])
+
+    patch organization_path(organization), params: {
+      organization: { name: organization.name, mfa_required: "1" }
+    }
+
+    assert_response :forbidden
+    refute_predicate organization.reload, :mfa_required?
+  end
 end
