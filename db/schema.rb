@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_210311) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -611,6 +611,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.string "handle", limit: 40
     t.string "name", limit: 255
     t.datetime "updated_at", null: false
+    t.boolean "mfa_required", default: false, null: false
     t.index "lower((handle)::text)", name: "index_organizations_on_lower_handle", unique: true
   end
 
