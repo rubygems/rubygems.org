@@ -512,7 +512,7 @@ en:
       no_organizations: You are not a member of any organizations.
     edit:
       mfa_required_label: Require MFA for gem actions
-      mfa_required_hint: Members must enable MFA to push, yank, or manage owners on this organization's gems. This can't be turned off once enabled.
+      mfa_required_hint: Members must enable MFA to push, yank, or manage owners on this organization's gems. Once enabled, only RubyGems.org support can turn it off.
       mfa_required_locked_hint: MFA is required for this organization's gems. This can't be turned off.
     show:
       organization: Organization
