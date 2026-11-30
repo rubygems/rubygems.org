@@ -43,7 +43,7 @@
     </div>
   </div>
 
-  <% if @rubygem.metadata_mfa_required? %>
+  <% if @rubygem.requires_mfa? %>
     <p class="text-b4 text-neutral-800 dark:text-neutral-200"><span class="uppercase font-semibold"><%= t("rubygems.aside.requires_mfa") %></span>: true</p>
   <% end %>
   <% if @latest_version.rubygems_metadata_mfa_required? %>
