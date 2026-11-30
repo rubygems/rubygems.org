@@ -37,7 +37,10 @@ class OrganizationDomain < ApplicationRecord
     record = new(organization:, domain:, actor:)
     attempts = 0
     begin
-      transaction(requires_new: true) { record.save }
+      transaction(requires_new: true) do
+        organization.lock!
+        record.save
+      end
     rescue ActiveRecord::RecordNotUnique => e
       if e.message.include?("index_organization_domains_on_organization_id_and_domain")
         record.errors.add(:domain, :taken)
