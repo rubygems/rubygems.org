@@ -14,6 +14,8 @@ class Organizations::Teams::MembersController < Organizations::BaseController
 
     added = @team.add_members!(memberships, actor: current_user)
     redirect_to organization_team_path(@organization, @team), notice: t(".added", count: added.size)
+  rescue ActiveRecord::RecordNotUnique
+    redirect_to organization_team_path(@organization, @team), alert: t(".conflict")
   end
 
   def destroy

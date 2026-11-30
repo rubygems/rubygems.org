@@ -60,6 +60,18 @@ class Organizations::Teams::MembersControllerTest < ActionDispatch::IntegrationT
       assert_redirected_to organization_team_path(@organization, @team)
     end
 
+    should "add no one and explain when a selected member was added concurrently" do
+      OrganizationTeam.any_instance.stubs(:addable_memberships).returns(@organization.memberships.order(:id))
+      ActiveRecord::Validations::UniquenessValidator.any_instance.stubs(:validate_each)
+      create(:organization_team_membership, organization_team: @team, membership: @erin)
+
+      assert_no_team_changes { add_members(@dave, @erin) }
+
+      assert_redirected_to organization_team_path(@organization, @team)
+      assert_equal "Those members could not be added because the team changed. Please try again.", flash[:alert]
+      assert_equal [@erin], @team.memberships.to_a
+    end
+
     should "record an added event per member" do
       assert_difference -> { @organization.events.where(tag: Events::OrganizationEvent::TEAM_MEMBER_ADDED).count }, 2 do
         add_members(@dave, @erin)

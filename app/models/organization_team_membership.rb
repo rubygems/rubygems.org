@@ -21,13 +21,13 @@ class OrganizationTeamMembership < ApplicationRecord
   def membership_confirmed
     return if membership.blank? || membership.confirmed?
 
-    errors.add(:membership, "must be confirmed")
+    errors.add(:membership, :unconfirmed)
   end
 
   def membership_in_team_organization
     return if organization_team.blank? || membership.blank?
     return if membership.organization_id == organization_team.organization_id
 
-    errors.add(:membership, "must belong to the team's organization")
+    errors.add(:membership, :other_organization)
   end
 end
