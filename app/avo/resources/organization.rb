@@ -24,6 +24,7 @@ class Avo::Resources::Organization < Avo::BaseResource
     # Fields generated from the model
     field :handle, as: :text
     field :name, as: :text
+    field :mfa_required, as: :boolean, readonly: true
     field :deleted_at, as: :date_time
     # add fields here
     tabs style: :pills do
@@ -39,5 +40,6 @@ class Avo::Resources::Organization < Avo::BaseResource
 
   def actions
     action Avo::Actions::ChangeOrganizationHandle
+    action Avo::Actions::ToggleOrganizationMfaRequirement
   end
 end
