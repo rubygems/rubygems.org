@@ -19,17 +19,14 @@
       ) %>
     </div>
 
+    <% locked = @organization.mfa_required_in_database %>
     <div class="mt-6">
       <div class="flex items-center gap-2">
-        <% if @organization.mfa_required? %>
-          <%= form.check_box :mfa_required, disabled: true, include_hidden: false, data: { testid: "organization-mfa-required" } %>
-        <% else %>
-          <%= form.check_box :mfa_required, data: { testid: "organization-mfa-required" } %>
-        <% end %>
+        <%= form.check_box :mfa_required, { disabled: locked, checked: locked || @organization.mfa_required?, include_hidden: !locked, data: { testid: "organization-mfa-required" } } %>
         <%= form.label :mfa_required, t(".mfa_required_label"), class: "text-b2 font-semibold" %>
       </div>
       <p class="text-b3 text-neutral-600 dark:text-neutral-500 mt-2">
-        <%= @organization.mfa_required? ? t(".mfa_required_locked_hint") : t(".mfa_required_hint") %>
+        <%= locked ? t(".mfa_required_locked_hint") : t(".mfa_required_hint") %>
       </p>
       <% @organization.errors.full_messages_for(:mfa_required).each do |message| %>
         <p class="text-b3 text-red-600 mt-2"><%= message %></p>
