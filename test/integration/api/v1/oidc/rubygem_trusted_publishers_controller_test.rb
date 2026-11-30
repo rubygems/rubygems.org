@@ -127,6 +127,31 @@ class Api::V1::OIDC::RubygemTrustedPublishersControllerTest < ActionDispatch::In
       end
     end
 
+    context "on POST to create when the owning organization requires mfa" do
+      setup do
+        create(:version, rubygem: @rubygem, number: "1.0.0")
+        create(:organization, mfa_required: true, owners: [@api_key.owner], rubygems: [@rubygem])
+      end
+
+      should "deny a user without mfa and create nothing" do
+        assert_no_difference "OIDC::RubygemTrustedPublisher.count" do
+          post api_v1_rubygem_trusted_publishers_path(@rubygem.slug),
+               params: {
+                 trusted_publisher_type: "OIDC::TrustedPublisher::GitHubAction",
+                 trusted_publisher: {
+                   repository_owner: "example",
+                   repository_name: "rubygem1",
+                   workflow_filename: "push_gem.yml"
+                 }
+               },
+               headers: { "HTTP_AUTHORIZATION" => "12345" }
+        end
+
+        assert_response :forbidden
+        assert_includes @response.body, I18n.t("multifactor_auths.api.mfa_required")
+      end
+    end
+
     context "on POST to create" do
       should "create a trusted publisher" do
         stub_request(:get, "https://api.github.com/users/example")

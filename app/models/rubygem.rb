@@ -436,8 +436,12 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
     latest_version&.rubygems_metadata_mfa_required?
   end
 
+  def requires_mfa?
+    !!(metadata_mfa_required? || organization&.mfa_required? || claimed_organization&.mfa_required?)
+  end
+
   def mfa_requirement_satisfied_for?(user)
-    user.mfa_enabled? || !metadata_mfa_required?
+    user.mfa_enabled? || !requires_mfa?
   end
 
   def version_manifest(number, platform = nil, content_address: nil)
