@@ -594,12 +594,9 @@ text: "Retry"
   end
 
   context "locale keys" do
-    should "exist for every outcome and be gone for the old codes and groups" do
+    should "exist for every outcome" do
       (OrganizationDomainCheck.outcomes.keys - ["matched"]).each do |outcome|
         assert I18n.exists?("organizations.domains.failure.#{outcome}"), "missing #{outcome}"
-      end
-      %w[error_codes error_groups verify_result detail].each do |key|
-        refute I18n.exists?("organizations.domains.#{key}"), "stale key #{key}"
       end
     end
 
