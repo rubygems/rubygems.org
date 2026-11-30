@@ -57,7 +57,7 @@ class Pusher # rubocop:disable Metrics/ClassLength
   end
 
   def verify_mfa_requirement
-    (!api_key.user? || owner.mfa_enabled?) || !(version_mfa_required? || rubygem.metadata_mfa_required?) ||
+    (!api_key.user? || owner.mfa_enabled?) || !(version_mfa_required? || rubygem.requires_mfa?) ||
       notify("Rubygem requires owners to enable MFA. You must enable MFA before pushing new version.", 403)
   end
 
