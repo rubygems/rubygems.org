@@ -380,20 +380,31 @@ text: "Retry"
       assert_equal %w[success failure], @domain.checks.pluck(:result)
     end
 
-    should "not offer a verified domain a verify button, though the endpoint still re-checks it" do
-      verified = create(:organization_domain, :verified, organization: @organization, domain: "ok.example.com")
+    should "not offer a verified domain a verify button" do
+      create(:organization_domain, :verified, organization: @organization, domain: "ok.example.com")
       get edit_organization_path(@organization)
 
       assert_select "[data-domain=?] [data-testid=?]", "ok.example.com", "organization-domain-verify", count: 0
       assert_select "[data-domain=?]", "ok.example.com", text: /Verify again/, count: 0
+    end
 
-      stub_dns(FakeDnsResolver.new)
+    should "refuse to re-check a verified domain, so a failed lookup cannot unverify it" do
+      verified = create(:organization_domain, :verified, organization: @organization, domain: "ok.example.com")
+      verified_at = verified.verified_at
+      counts = state_counts
+
       perform_enqueued_jobs do
         post verify_organization_domain_path(@organization, verified)
       end
 
-      refute_predicate verified.reload, :verified?
-      assert_equal 1, verified.checks.count
+      assert_redirected_to edit_organization_path(@organization)
+      assert_equal "ok.example.com is already verified.", flash[:alert]
+      assert_equal counts, state_counts
+      assert_empty @resolver.queries
+      verified.reload
+
+      assert_equal verified_at.to_i, verified.verified_at.to_i
+      assert_nil verified.check_queued_at
     end
 
     should "404 for a deleted domain and enqueue nothing" do

@@ -19,9 +19,12 @@ class Organizations::DomainsController < Organizations::BaseController
 
   def verify
     domain = find_domain
+    if domain.verified?
+      return redirect_to edit_organization_path(@organization), alert: t("organizations.domains.already_verified", domain: domain.domain)
+    end
 
     enqueued = OrganizationDomain.transaction do
-      queued = OrganizationDomain.not_checking.where(id: domain.id).update_all(check_queued_at: Time.current)
+      queued = OrganizationDomain.pending.not_checking.where(id: domain.id).update_all(check_queued_at: Time.current)
       next true if queued.zero?
 
       OrganizationDomainVerificationJob.perform_later(domain.id) || raise(ActiveRecord::Rollback)

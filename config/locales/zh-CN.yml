@@ -626,6 +626,7 @@ zh-CN:
         other_error:
       create:
         added:
+      already_verified:
       queue_failed:
       queued:
       destroy:
