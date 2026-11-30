@@ -135,6 +135,15 @@ class OrganizationDomainVerificationJobTest < ActiveJob::TestCase
     assert_nil queued_at
   end
 
+  test "if the domain is deleted before the failure is recorded, the job succeeds and records nothing" do
+    OrganizationDomain.any_instance.stubs(:verify!).raises(RuntimeError, "boom")
+    OrganizationDomain.any_instance.stubs(:record_check!).raises(ActiveRecord::RecordNotFound)
+    Rails.error.expects(:report).once
+
+    assert_nothing_raised { OrganizationDomainVerificationJob.perform_now(@domain.id) }
+    assert_empty @domain.checks
+  end
+
   test "adds no error handlers of its own beyond GoodJob's concurrency retry" do
     own = OrganizationDomainVerificationJob.rescue_handlers.map(&:first) - ApplicationJob.rescue_handlers.map(&:first)
 
