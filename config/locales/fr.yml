@@ -515,6 +515,10 @@ fr:
     index:
       title:
       no_organizations:
+    edit:
+      mfa_required_label:
+      mfa_required_hint:
+      mfa_required_locked_hint:
     show:
       organization:
       gems:

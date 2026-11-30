@@ -513,6 +513,10 @@ ja:
     index:
       title: 組織
       no_organizations: どの組織のメンバーでもありません。
+    edit:
+      mfa_required_label:
+      mfa_required_hint:
+      mfa_required_locked_hint:
     show:
       organization: 組織
       gems: gem
