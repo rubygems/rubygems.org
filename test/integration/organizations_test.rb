@@ -146,6 +146,7 @@ class OrganizationsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_predicate organization.reload, :mfa_required?
     assert page.has_content? "cannot be turned off once enabled"
+    assert_select "[data-testid=organization-mfa-required][disabled][checked]"
   end
 
   test "renaming while on keeps it on" do
