@@ -1625,6 +1625,59 @@ class RubygemTest < ActiveSupport::TestCase
     end
   end
 
+  context "#requires_mfa?" do
+    setup do
+      @rubygem = create(:rubygem)
+      @owner = create(:user)
+      create(:ownership, user: @owner, rubygem: @rubygem)
+      create(:version, rubygem: @rubygem, number: "1.0.0")
+    end
+
+    context "owned by an organization that requires MFA" do
+      setup do
+        @organization = create(:organization, mfa_required: true)
+        @rubygem.update!(organization: @organization)
+      end
+
+      should "require mfa" do
+        assert_predicate @rubygem, :requires_mfa?
+      end
+
+      should "not be satisfied for an owner without mfa" do
+        refute @rubygem.mfa_requirement_satisfied_for?(@owner)
+      end
+
+      should "be satisfied for an owner with mfa" do
+        @owner.enable_totp!(ROTP::Base32.random_base32, :ui_and_api)
+
+        assert @rubygem.mfa_requirement_satisfied_for?(@owner)
+      end
+
+      should "no longer be required once the gem leaves the org" do
+        @rubygem.update!(organization: nil)
+
+        refute_predicate @rubygem.reload, :requires_mfa?
+      end
+    end
+
+    should "not require mfa when the organization does not require it" do
+      @rubygem.update!(organization: create(:organization))
+
+      refute_predicate @rubygem, :requires_mfa?
+    end
+
+    should "not require mfa without organization or metadata" do
+      refute_predicate @rubygem, :requires_mfa?
+    end
+
+    should "require mfa when claimed for an organization that requires MFA" do
+      rubygem = Rubygem.new
+      rubygem.claim_for_organization(create(:organization, mfa_required: true), by: @owner)
+
+      assert_predicate rubygem, :requires_mfa?
+    end
+  end
+
   context "#version_manifest" do
     should "return a VersionManifest for the given version number" do
       rubygem = build(:rubygem)

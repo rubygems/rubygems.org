@@ -341,6 +341,39 @@ class Api::V1::OwnersControllerTest < ActionController::TestCase
         end
       end
 
+      context "when mfa is required by the owning organization" do
+        setup do
+          @org_gem = create(:rubygem)
+          create(:version, rubygem: @org_gem, number: "1.0.0")
+          create(:organization, mfa_required: true, owners: [@user], rubygems: [@org_gem])
+        end
+
+        context "api user has enabled mfa" do
+          setup do
+            @user.enable_totp!(ROTP::Base32.random_base32, :ui_and_api)
+            @request.env["HTTP_OTP"] = ROTP::TOTP.new(@user.totp_seed).now
+          end
+
+          should "add other user as gem owner" do
+            post :create, params: { rubygem_id: @org_gem.slug, email: @second_user.email }
+
+            assert_response :success
+            assert_includes @org_gem.owners_including_unconfirmed, @second_user
+          end
+        end
+
+        context "api user has not enabled mfa" do
+          should "refuse to add other user as gem owner" do
+            assert_no_difference "Ownership.count" do
+              post :create, params: { rubygem_id: @org_gem.slug, email: @second_user.email }
+            end
+
+            assert_response :forbidden
+            refute_includes @org_gem.owners_including_unconfirmed, @second_user
+          end
+        end
+      end
+
       context "when mfa is required by yanked gem" do
         setup do
           metadata = { "rubygems_mfa_required" => "true" }

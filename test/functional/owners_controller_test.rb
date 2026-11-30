@@ -139,6 +139,54 @@ class OwnersControllerTest < ActionController::TestCase
           end
         end
 
+        context "when the owning organization requires mfa" do
+          setup do
+            @org_gem = create(:rubygem)
+            create(:version, rubygem: @org_gem, number: "0.1.0")
+            create(:organization, mfa_required: true, owners: [@user], rubygems: [@org_gem])
+            @new_owner = create(:user)
+          end
+
+          context "owner has not enabled mfa" do
+            should "forbid adding an owner" do
+              assert_no_difference "Ownership.count" do
+                post :create, params: { handle: @new_owner.display_id, rubygem_id: @org_gem.name, role: :owner }
+              end
+
+              assert_response :forbidden
+              assert_equal "The gem has MFA requirement enabled, please setup MFA on your account.", flash[:alert]
+            end
+          end
+
+          context "owner has enabled mfa" do
+            should "add the owner" do
+              @user.enable_totp!(ROTP::Base32.random_base32, :ui_and_api)
+
+              assert_difference "Ownership.count", 1 do
+                post :create, params: { handle: @new_owner.display_id, rubygem_id: @org_gem.name, role: :owner }
+              end
+
+              assert_redirected_to rubygem_owners_path(@org_gem.slug)
+            end
+          end
+
+          context "user owns the gem directly without org membership or mfa" do
+            setup do
+              @direct_owner = create(:user)
+              create(:ownership, user: @direct_owner, rubygem: @org_gem)
+              verified_sign_in_as(@direct_owner)
+            end
+
+            should "forbid adding an owner" do
+              assert_no_difference "Ownership.count" do
+                post :create, params: { handle: @new_owner.display_id, rubygem_id: @org_gem.name, role: :owner }
+              end
+
+              assert_response :forbidden
+            end
+          end
+        end
+
         context "when the gem has mfa requirement" do
           setup do
             metadata = { "rubygems_mfa_required" => "true" }
