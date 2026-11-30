@@ -787,6 +787,45 @@ class Api::V1::OwnersControllerTest < ActionController::TestCase
         end
       end
 
+      context "when mfa is required by the owning organization" do
+        setup do
+          @org_gem = create(:rubygem)
+          create(:version, rubygem: @org_gem, number: "1.0.0")
+          create(:ownership, rubygem: @org_gem, user: @user)
+          @org_ownership = create(:ownership, rubygem: @org_gem, user: @second_user)
+          create(:organization, mfa_required: true, owners: [@user], rubygems: [@org_gem])
+          @api_key.update!(ownership: nil) if @api_key.ownership
+        end
+
+        context "api user has enabled mfa" do
+          setup do
+            @user.enable_totp!(ROTP::Base32.random_base32, :ui_and_api)
+            @request.env["HTTP_OTP"] = ROTP::TOTP.new(@user.totp_seed).now
+          end
+
+          should "remove the gem owner" do
+            assert_difference "Ownership.count", -1 do
+              delete :destroy, params: { rubygem_id: @org_gem.slug, email: @second_user.email }
+            end
+
+            assert_response :success
+            refute_includes @org_gem.owners, @second_user
+          end
+        end
+
+        context "api user has not enabled mfa" do
+          should "refuse to remove the gem owner" do
+            assert_no_difference "Ownership.count" do
+              delete :destroy, params: { rubygem_id: @org_gem.slug, email: @second_user.email }
+            end
+
+            assert_response :forbidden
+            assert_includes @response.body, I18n.t("multifactor_auths.api.mfa_required")
+            assert_includes @org_gem.owners, @second_user
+          end
+        end
+      end
+
       context "with api key gem scoped" do
         context "to another gem" do
           setup do
@@ -1048,6 +1087,32 @@ class Api::V1::OwnersControllerTest < ActionController::TestCase
       assert_response :success
       assert_predicate ownership.reload, :maintainer?
       assert_enqueued_email_with OwnersMailer, :owner_updated, params: { ownership: ownership }
+    end
+
+    context "when mfa is required by the owning organization" do
+      setup do
+        @ownership = create(:ownership, user: @maintainer, rubygem: @rubygem, role: :owner)
+        create(:version, rubygem: @rubygem, number: "1.0.0")
+        create(:organization, mfa_required: true, owners: [@owner], rubygems: [@rubygem])
+      end
+
+      should "refuse to update the role when the api user has not enabled mfa" do
+        patch :update, params: { rubygem_id: @rubygem.slug, email: @maintainer.email, role: :maintainer }
+
+        assert_response :forbidden
+        assert_includes @response.body, I18n.t("multifactor_auths.api.mfa_required")
+        assert_predicate @ownership.reload, :owner?
+      end
+
+      should "update the role when the api user has enabled mfa" do
+        @owner.enable_totp!(ROTP::Base32.random_base32, :ui_and_api)
+        @request.env["HTTP_OTP"] = ROTP::TOTP.new(@owner.totp_seed).now
+
+        patch :update, params: { rubygem_id: @rubygem.slug, email: @maintainer.email, role: :maintainer }
+
+        assert_response :success
+        assert_predicate @ownership.reload, :maintainer?
+      end
     end
 
     context "when the current user is changing their own role" do
