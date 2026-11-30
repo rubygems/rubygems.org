@@ -150,6 +150,27 @@ class Api::V1::OIDC::RubygemTrustedPublishersControllerTest < ActionDispatch::In
         assert_response :forbidden
         assert_includes @response.body, I18n.t("multifactor_auths.api.mfa_required")
       end
+
+      should "create a trusted publisher for a user with mfa" do
+        @api_key.owner.enable_totp!(ROTP::Base32.random_base32, :ui_and_api)
+        stub_request(:get, "https://api.github.com/users/example")
+          .to_return(status: 200, body: { id: "123456" }.to_json, headers: { "Content-Type" => "application/json" })
+
+        assert_difference "OIDC::RubygemTrustedPublisher.count", 1 do
+          post api_v1_rubygem_trusted_publishers_path(@rubygem.slug),
+               params: {
+                 trusted_publisher_type: "OIDC::TrustedPublisher::GitHubAction",
+                 trusted_publisher: {
+                   repository_owner: "example",
+                   repository_name: "rubygem1",
+                   workflow_filename: "push_gem.yml"
+                 }
+               },
+               headers: { "HTTP_AUTHORIZATION" => "12345", "HTTP_OTP" => ROTP::TOTP.new(@api_key.owner.totp_seed).now }
+        end
+
+        assert_response :success
+      end
     end
 
     context "on POST to create" do

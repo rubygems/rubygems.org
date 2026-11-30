@@ -369,6 +369,7 @@ class Api::V1::OwnersControllerTest < ActionController::TestCase
             end
 
             assert_response :forbidden
+            assert_includes @response.body, I18n.t("multifactor_auths.api.mfa_required")
             refute_includes @org_gem.owners_including_unconfirmed, @second_user
           end
         end
