@@ -1078,6 +1078,75 @@ class PusherTest < ActiveSupport::TestCase
       assert_equal "Could not find organization 'no-such-org'.", cutter.message
     end
 
+    context "when the organization requires MFA" do
+      setup do
+        @mfa_org = create(:organization, handle: "mfa-org", mfa_required: true, owners: [@user])
+      end
+
+      context "with an existing organization gem" do
+        setup do
+          @org_gem = create(:rubygem, name: "mfa-org-gem", number: "1.0.0", organization: @mfa_org)
+          @cutter = push_gem_named("mfa-org-gem", version: "2.0.0")
+          @cutter.pull_spec
+          @cutter.find
+        end
+
+        should "deny a member without MFA" do
+          refute @cutter.verify_mfa_requirement
+          assert_equal 403, @cutter.code
+          assert_match(/requires owners to enable MFA/, @cutter.message)
+        end
+
+        should "allow a member with ui_and_api MFA" do
+          @user.enable_totp!("abc123", User.mfa_levels["ui_and_api"])
+
+          assert_predicate @cutter, :verify_mfa_requirement
+        end
+
+        should "exempt a trusted publisher" do
+          trusted_publisher = create(:oidc_rubygem_trusted_publisher, rubygem: @org_gem).trusted_publisher
+          api_key = create(:api_key, owner: trusted_publisher, scopes: %i[push_rubygem])
+          cutter = push_gem_named("mfa-org-gem", version: "2.0.0", api_key:)
+          cutter.pull_spec
+          cutter.find
+
+          assert_predicate cutter, :verify_mfa_requirement
+        end
+      end
+
+      should "reject a new gem claimed for the organization by an admin without MFA" do
+        admin = create(:user)
+        create(:membership, :admin, user: admin, organization: @mfa_org)
+        api_key = create(:api_key, owner: admin)
+        cutter = push_gem_named("mfa-new-gem", organization_handle: @mfa_org.handle, api_key: api_key)
+
+        assert_new_gem_push_rejected cutter
+        assert_match(/requires owners to enable MFA/, cutter.message)
+        assert_nil RubygemFs.instance.get("gems/mfa-new-gem-1.0.0.gem")
+      end
+
+      should "accept a new gem claimed for the organization by an admin with MFA" do
+        admin = create(:user)
+        admin.enable_totp!("abc123", User.mfa_levels["ui_and_api"])
+        create(:membership, :admin, user: admin, organization: @mfa_org)
+        api_key = create(:api_key, owner: admin)
+        cutter = push_gem_named("mfa-new-gem", organization_handle: @mfa_org.handle, api_key: api_key)
+
+        assert_predicate cutter, :process, -> { cutter.message }
+        assert_equal @mfa_org, Rubygem.find_by!(name: "mfa-new-gem").organization
+      end
+    end
+
+    should "still claim a new gem for an organization without the MFA requirement" do
+      admin = create(:user)
+      create(:membership, :admin, user: admin, organization: @organization)
+      api_key = create(:api_key, owner: admin)
+      cutter = push_gem_named("no-mfa-new-gem", organization_handle: @organization.handle, api_key: api_key)
+
+      assert_predicate cutter, :process, -> { cutter.message }
+      assert_equal @organization, Rubygem.find_by!(name: "no-mfa-new-gem").organization
+    end
+
     should "ignore organization metadata on an existing user-owned gem" do
       rubygem = create(:rubygem, name: "user-owned-gem", number: "1.0.0", owners: [@user])
       cutter = push_gem_named("user-owned-gem", version: "2.0.0", organization_handle: @organization.handle)
