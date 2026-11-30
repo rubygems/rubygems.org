@@ -1091,13 +1091,13 @@ class PusherTest < ActiveSupport::TestCase
           @cutter.find
         end
 
-        should "deny a member without MFA" do
+        should "deny an organization owner without MFA" do
           refute @cutter.verify_mfa_requirement
           assert_equal 403, @cutter.code
           assert_match(/requires owners to enable MFA/, @cutter.message)
         end
 
-        should "allow a member with ui_and_api MFA" do
+        should "allow an organization owner with ui_and_api MFA" do
           @user.enable_totp!("abc123", User.mfa_levels["ui_and_api"])
 
           assert_predicate @cutter, :verify_mfa_requirement
@@ -1111,6 +1111,34 @@ class PusherTest < ActiveSupport::TestCase
           cutter.find
 
           assert_predicate cutter, :verify_mfa_requirement
+        end
+      end
+
+      context "when a maintainer pushes a new version of an existing organization gem" do
+        setup do
+          @maintainer = create(:user)
+          create(:membership, :maintainer, user: @maintainer, organization: @mfa_org)
+          @existing_gem = create(:rubygem, name: "mfa-maintained-gem", number: "1.0.0", organization: @mfa_org)
+          @maintainer_key = create(:api_key, owner: @maintainer, scopes: %i[push_rubygem])
+          @cutter = push_gem_named("mfa-maintained-gem", version: "2.0.0", api_key: @maintainer_key)
+        end
+
+        should "deny the push without MFA and store nothing" do
+          assert_no_difference "Version.count" do
+            refute @cutter.process
+          end
+          assert_equal 403, @cutter.code
+          assert_match(/requires owners to enable MFA/, @cutter.message)
+          assert_nil RubygemFs.instance.get("gems/mfa-maintained-gem-2.0.0.gem")
+        end
+
+        should "accept the push with ui_and_api MFA" do
+          @maintainer.enable_totp!("abc123", User.mfa_levels["ui_and_api"])
+
+          assert_difference "Version.count", 1 do
+            assert_predicate @cutter, :process, -> { @cutter.message }
+          end
+          refute_nil RubygemFs.instance.get("gems/mfa-maintained-gem-2.0.0.gem")
         end
       end
 
