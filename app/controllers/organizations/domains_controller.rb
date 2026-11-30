@@ -6,7 +6,7 @@ class Organizations::DomainsController < Organizations::BaseController
 
   def create
     @domain_input = domain_params[:domain]
-    @new_domain = OrganizationDomain.add(organization: @organization, domain: @domain_input)
+    @new_domain = OrganizationDomain.add(organization: @organization, domain: @domain_input, actor: current_user)
 
     if @new_domain.persisted?
       redirect_to edit_organization_path(@organization), notice: t(".added", domain: @new_domain.domain)

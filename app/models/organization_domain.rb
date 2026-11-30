@@ -18,6 +18,7 @@ class OrganizationDomain < ApplicationRecord
   has_many :audits, as: :auditable, dependent: :nullify
 
   attr_readonly :domain, :token
+  attr_accessor :actor
 
   scope :verified, -> { where.not(verified_at: nil) }
   scope :pending, -> { where(verified_at: nil) }
@@ -32,8 +33,8 @@ class OrganizationDomain < ApplicationRecord
   validates :domain, uniqueness: { scope: :organization_id }, on: :create
   validate :organization_under_limit, on: :create
 
-  def self.add(organization:, domain:)
-    record = new(organization:, domain:)
+  def self.add(organization:, domain:, actor:)
+    record = new(organization:, domain:, actor:)
     attempts = 0
     begin
       transaction(requires_new: true) { record.save }
@@ -115,7 +116,7 @@ class OrganizationDomain < ApplicationRecord
   end
 
   def record_added_event
-    organization.record_event!(Events::OrganizationEvent::DOMAIN_ADDED, domain:, txt_record_value:, actor_gid: Current.user&.to_gid)
+    organization.record_event!(Events::OrganizationEvent::DOMAIN_ADDED, domain:, txt_record_value:, actor_gid: actor&.to_gid)
   end
 
   def generate_token

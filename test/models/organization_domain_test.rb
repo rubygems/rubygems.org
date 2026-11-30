@@ -3,7 +3,10 @@
 require "test_helper"
 
 class OrganizationDomainTest < ActiveSupport::TestCase
-  setup { @organization = create(:organization) }
+  setup do
+    @organization = create(:organization)
+    @actor = create(:user)
+  end
 
   def build_domain(domain, organization: @organization)
     OrganizationDomain.new(organization: organization, domain: domain)
@@ -19,16 +22,16 @@ class OrganizationDomainTest < ActiveSupport::TestCase
     end
 
     should "allow the last domain up to the limit" do
-      record = OrganizationDomain.add(organization: @organization, domain: "last.example.com")
+      record = OrganizationDomain.add(actor: @actor, organization: @organization, domain: "last.example.com")
 
       assert_predicate record, :persisted?
     end
 
     should "reject a domain past the limit with a base error and no event" do
-      OrganizationDomain.add(organization: @organization, domain: "last.example.com")
+      OrganizationDomain.add(actor: @actor, organization: @organization, domain: "last.example.com")
       events = domain_events(Events::OrganizationEvent::DOMAIN_ADDED).count
 
-      record = OrganizationDomain.add(organization: @organization, domain: "extra.example.com")
+      record = OrganizationDomain.add(actor: @actor, organization: @organization, domain: "extra.example.com")
 
       refute_predicate record, :persisted?
       assert_equal [:limit_reached], record.errors.details[:base].pluck(:error)
@@ -38,17 +41,17 @@ class OrganizationDomainTest < ActiveSupport::TestCase
     end
 
     should "allow adding again after a delete" do
-      last = OrganizationDomain.add(organization: @organization, domain: "last.example.com")
+      last = OrganizationDomain.add(actor: @actor, organization: @organization, domain: "last.example.com")
       last.destroy_with_audit!(actor: create(:user))
 
-      assert_predicate OrganizationDomain.add(organization: @organization, domain: "again.example.com"), :persisted?
+      assert_predicate OrganizationDomain.add(actor: @actor, organization: @organization, domain: "again.example.com"), :persisted?
     end
 
     should "not count another organization's domains" do
       create(:organization_domain, organization: @organization, domain: "last.example.com")
       other = create(:organization)
 
-      assert_predicate OrganizationDomain.add(organization: other, domain: "mine.example.com"), :persisted?
+      assert_predicate OrganizationDomain.add(actor: @actor, organization: other, domain: "mine.example.com"), :persisted?
     end
   end
 
@@ -244,7 +247,7 @@ class OrganizationDomainTest < ActiveSupport::TestCase
       fresh = "fresh-token"
       SecureRandom.stubs(:urlsafe_base64).with(32).returns(existing.token, fresh)
 
-      record = OrganizationDomain.add(organization: @organization, domain: "other.example.com")
+      record = OrganizationDomain.add(actor: @actor, organization: @organization, domain: "other.example.com")
 
       assert_predicate record, :persisted?
       assert_equal fresh, record.reload.token
@@ -256,7 +259,7 @@ class OrganizationDomainTest < ActiveSupport::TestCase
       SecureRandom.stubs(:urlsafe_base64).with(32).returns(existing.token)
 
       assert_no_difference ["OrganizationDomain.count", "Events::OrganizationEvent.count"] do
-        assert_raises(ActiveRecord::RecordNotUnique) { OrganizationDomain.add(organization: @organization, domain: "other.example.com") }
+        assert_raises(ActiveRecord::RecordNotUnique) { OrganizationDomain.add(actor: @actor, organization: @organization, domain: "other.example.com") }
       end
     end
 
@@ -265,7 +268,7 @@ class OrganizationDomainTest < ActiveSupport::TestCase
       ActiveRecord::Validations::UniquenessValidator.any_instance.stubs(:validate_each)
 
       assert_no_difference ["OrganizationDomain.count", "Events::OrganizationEvent.count"] do
-        record = OrganizationDomain.add(organization: @organization, domain: "example.com")
+        record = OrganizationDomain.add(actor: @actor, organization: @organization, domain: "example.com")
 
         refute_predicate record, :persisted?
         assert_equal [:taken], record.errors.details[:domain].pluck(:error)
@@ -274,7 +277,7 @@ class OrganizationDomainTest < ActiveSupport::TestCase
 
     should "return the record with errors for an invalid domain" do
       assert_no_difference ["OrganizationDomain.count", "Events::OrganizationEvent.count"] do
-        record = OrganizationDomain.add(organization: @organization, domain: "https://bad")
+        record = OrganizationDomain.add(actor: @actor, organization: @organization, domain: "https://bad")
 
         refute_predicate record, :persisted?
         assert_equal [:invalid_format], record.errors.details[:domain].pluck(:error)
@@ -282,7 +285,7 @@ class OrganizationDomainTest < ActiveSupport::TestCase
     end
 
     should "return the persisted record and record exactly one added event" do
-      record = OrganizationDomain.add(organization: @organization, domain: " Example.COM ")
+      record = OrganizationDomain.add(actor: @actor, organization: @organization, domain: " Example.COM ")
 
       assert_predicate record, :persisted?
       assert_equal "example.com", record.domain
@@ -374,17 +377,10 @@ class OrganizationDomainTest < ActiveSupport::TestCase
   end
 
   context "organization events" do
-    setup do
-      @actor = create(:user)
-      Current.user = @actor
-    end
-
-    teardown { Current.user = nil }
-
     should "record exactly one added event with domain and actor" do
       record = nil
       assert_difference -> { domain_events(Events::OrganizationEvent::DOMAIN_ADDED).count }, 1 do
-        record = OrganizationDomain.add(organization: @organization, domain: "Example.com")
+        record = OrganizationDomain.add(actor: @actor, organization: @organization, domain: "Example.com")
       end
 
       additional = domain_events(Events::OrganizationEvent::DOMAIN_ADDED).sole.additional
@@ -399,13 +395,13 @@ class OrganizationDomainTest < ActiveSupport::TestCase
       SecureRandom.stubs(:urlsafe_base64).with(32).returns(existing.token, "fresh-token")
 
       assert_difference -> { domain_events(Events::OrganizationEvent::DOMAIN_ADDED).count }, 1 do
-        OrganizationDomain.add(organization: @organization, domain: "other.example.com")
+        OrganizationDomain.add(actor: @actor, organization: @organization, domain: "other.example.com")
       end
     end
 
     should "record no added event for a rejected add" do
       assert_no_difference -> { @organization.events.count } do
-        refute_predicate OrganizationDomain.add(organization: @organization, domain: "localhost"), :persisted?
+        refute_predicate OrganizationDomain.add(actor: @actor, organization: @organization, domain: "localhost"), :persisted?
       end
     end
 
@@ -414,7 +410,7 @@ class OrganizationDomainTest < ActiveSupport::TestCase
       ActiveRecord::Validations::UniquenessValidator.any_instance.stubs(:validate_each)
 
       assert_no_difference -> { domain_events(Events::OrganizationEvent::DOMAIN_ADDED).count } do
-        refute_predicate OrganizationDomain.add(organization: @organization, domain: "example.com"), :persisted?
+        refute_predicate OrganizationDomain.add(actor: @actor, organization: @organization, domain: "example.com"), :persisted?
       end
     end
 
