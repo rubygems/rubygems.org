@@ -183,6 +183,7 @@ class OwnersControllerTest < ActionController::TestCase
               end
 
               assert_response :forbidden
+              assert_equal "The gem has MFA requirement enabled, please setup MFA on your account.", flash[:alert]
             end
           end
         end
