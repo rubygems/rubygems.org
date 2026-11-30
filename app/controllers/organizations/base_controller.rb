@@ -15,6 +15,8 @@ class Organizations::BaseController < ApplicationController
   end
 
   def set_domain_settings
+    return unless @organization.domains_enabled?
+
     @domains = @organization.domains.order(:created_at, :id).to_a
     @latest_checks = OrganizationDomainCheck.latest_by_domain_id(@domains.map(&:id))
   end

@@ -12,7 +12,10 @@ class Organizations::DomainsTest < ActionDispatch::IntegrationTest
     @owner = create(:user)
     @organization = create(:organization, owners: [@owner], handle: "arrakis", name: "Arrakis")
     @resolver = stub_dns(FakeDnsResolver.new)
+    enable_feature(FeatureFlag::ORGANIZATION_DOMAINS, actor: @organization)
   end
+
+  teardown { disable_feature(FeatureFlag::ORGANIZATION_DOMAINS) }
 
   def sign_in(user)
     post session_path(session: { who: user.handle, password: PasswordHelpers::SECURE_TEST_PASSWORD })
@@ -507,6 +510,38 @@ text: "Retry"
       get edit_organization_path(@organization)
 
       assert_response :forbidden
+    end
+  end
+
+  context "feature flag disabled" do
+    setup do
+      disable_feature(FeatureFlag::ORGANIZATION_DOMAINS)
+      @domain = create(:organization_domain, organization: @organization, domain: "example.com")
+      @counts = state_counts
+      sign_in @owner
+    end
+
+    should "hide the domains card on the settings page" do
+      get edit_organization_path(@organization)
+
+      assert_response :success
+      testid "organization-domains", count: 0
+    end
+
+    should "404 every domain action for an owner and change nothing" do
+      attempt_all [404]
+
+      assert OrganizationDomain.exists?(@domain.id)
+    end
+
+    should "stay off for an organization the flag was not enabled for" do
+      other = create(:organization, owners: [@owner])
+      enable_feature(FeatureFlag::ORGANIZATION_DOMAINS, actor: other)
+      @counts = state_counts
+      get edit_organization_path(@organization)
+
+      testid "organization-domains", count: 0
+      attempt_all [404]
     end
   end
 

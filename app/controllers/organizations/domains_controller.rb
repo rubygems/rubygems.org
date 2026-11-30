@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class Organizations::DomainsController < Organizations::BaseController
+  before_action :render_not_found, unless: -> { @organization.domains_enabled? }
   before_action :authorize_manage_domains
 
   def create

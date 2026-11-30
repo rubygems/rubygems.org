@@ -73,6 +73,10 @@ class Organization < ApplicationRecord
     "org:#{handle}"
   end
 
+  def domains_enabled?
+    FeatureFlag.enabled?(FeatureFlag::ORGANIZATION_DOMAINS, self)
+  end
+
   def gem_name_reservations_unlimited?
     FeatureFlag.enabled?(FeatureFlag::UNLIMITED_GEM_NAME_RESERVATIONS, self)
   end

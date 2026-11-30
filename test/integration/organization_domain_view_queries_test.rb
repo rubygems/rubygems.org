@@ -12,7 +12,10 @@ class OrganizationDomainViewQueriesTest < ActionDispatch::IntegrationTest
       last_check_result: "failure")
     create(:organization_domain_check, :failure, organization_domain: failed)
     create(:organization_domain, organization: @organization, domain: "deleted.example.com").destroy_with_audit!(actor: @owner)
+    enable_feature(FeatureFlag::ORGANIZATION_DOMAINS, actor: @organization)
   end
+
+  teardown { disable_feature(FeatureFlag::ORGANIZATION_DOMAINS) }
 
   test "the public organization pages load no domain data and show no domains" do
     [organization_path(@organization), organization_gems_path(@organization)].each do |path|
