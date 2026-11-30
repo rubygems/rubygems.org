@@ -65,5 +65,21 @@ class Organizations::Onboarding::ConfirmControllerTest < ActionDispatch::Integra
       assert_predicate @organization_onboarding.reload, :failed?
       assert_nil @organization_onboarding.organization
     end
+
+    should "fail to onboard a gem the user only has an unconfirmed ownership of" do
+      pending_gem = create(:rubygem)
+      pending_ownership = create(:ownership, :unconfirmed, rubygem: pending_gem, user: @user)
+      @organization_onboarding.update_column(:rubygems, [@rubygem.id, pending_gem.id])
+
+      assert_no_difference [-> { Organization.count }, -> { Membership.count }, -> { Ownership.count }] do
+        patch "/organizations/onboarding/confirm"
+      end
+
+      assert_response :unprocessable_content
+      assert_predicate @organization_onboarding.reload, :failed?
+      assert_nil pending_gem.reload.organization
+      assert_nil @rubygem.reload.organization
+      assert_predicate pending_ownership.reload, :unconfirmed?
+    end
   end
 end

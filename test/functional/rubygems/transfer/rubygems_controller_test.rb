@@ -30,4 +30,14 @@ class Rubygems::Transfer::RubygemsControllerTest < ActionDispatch::IntegrationTe
 
     assert_response :unprocessable_content
   end
+
+  test "PATCH /rubygems/transfer/rubygems with a gem the user only has an unconfirmed ownership of" do
+    pending_gem = create(:rubygem)
+    create(:ownership, :unconfirmed, rubygem: pending_gem, user: @user)
+
+    patch rubygems_transfer_rubygems_path(as: @user), params: { rubygem_transfer: { rubygems: [pending_gem.id] } }
+
+    assert_response :unprocessable_content
+    assert_empty @rubygem_transfer.reload.rubygems
+  end
 end

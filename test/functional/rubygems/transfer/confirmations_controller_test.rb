@@ -82,6 +82,22 @@ class Rubygems::Transfer::ConfirmationsControllerTest < ActionDispatch::Integrat
     assert_redirected_to organization_transfer_rubygems_path
   end
 
+  test "PATCH /rubygems/transfer/confirm with a gem the transferrer only has an unconfirmed ownership of" do
+    pending_gem = create(:rubygem)
+    pending_ownership = create(:ownership, :unconfirmed, rubygem: pending_gem, user: @owner)
+    @transfer.update_column(:rubygems, [@rubygem.id, pending_gem.id])
+
+    assert_no_difference [-> { Membership.count }, -> { Ownership.count }] do
+      patch confirm_transfer_rubygems_path(as: @owner)
+    end
+
+    assert_response :unprocessable_content
+    assert_predicate @transfer.reload, :failed?
+    assert_nil pending_gem.reload.organization
+    assert_nil @rubygem.reload.organization
+    assert_predicate pending_ownership.reload, :unconfirmed?
+  end
+
   test "PATCH /rubygems/transfer/confirm redirects when no rubygems selected" do
     @transfer.update_column(:rubygems, [])
 
