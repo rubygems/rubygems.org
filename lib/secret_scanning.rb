@@ -31,7 +31,11 @@ class SecretScanning
   def valid_signature?(signature, body)
     return false if @public_key.blank?
     openssl_key = OpenSSL::PKey::EC.new(@public_key)
-    openssl_key.verify(OpenSSL::Digest.new("SHA256"), Base64.decode64(signature), body)
+    begin
+      openssl_key.verify(OpenSSL::Digest.new("SHA256"), Base64.decode64(signature), body)
+    rescue OpenSSL::PKey::PKeyError
+      false
+    end
   end
 
   def empty_public_key?
