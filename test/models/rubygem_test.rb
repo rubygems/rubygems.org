@@ -489,6 +489,15 @@ class RubygemTest < ActiveSupport::TestCase
       assert_equal indexed_v1.reload, @rubygem.reload.most_recent_version
     end
 
+    should "return the indexed prerelease when a more recent release is yanked" do
+      prerelease = create(:version, rubygem: @rubygem, number: "2.0.0.pre")
+      release = create(:version, rubygem: @rubygem, number: "3.0.0")
+      create(:deletion, version: release)
+
+      assert_equal prerelease, @rubygem.reload.most_recent_version
+      assert_equal prerelease, Rubygem.preload(:most_recent_version).find(@rubygem.id).most_recent_version
+    end
+
     should "return latest version on the basis of version number" do
       version = create(:version, rubygem: @rubygem, number: "0.1.1", platform: "ruby", latest: true)
       create(:version, rubygem: @rubygem, number: "0.1.2.rc1", platform: "ruby")
