@@ -315,6 +315,11 @@ Rails.application.routes.draw do
       resources :gem_name_reservations, only: %i[index new create destroy], path: 'reservations',
         controller: 'organizations/gem_name_reservations'
       resources :teams, only: %i[index show new create], controller: 'organizations/teams'
+      resources :domains, only: %i[create destroy], controller: 'organizations/domains' do
+        member do
+          post :verify
+        end
+      end
     end
   end
 
