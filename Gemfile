@@ -7,13 +7,13 @@ ruby file: ".ruby-version"
 gem "rails", "~> 8.1.4.1"
 gem "rails-i18n", "~> 8.1.0"
 
-gem "aws-sdk-s3", "~> 1.244"
-gem "aws-sdk-sqs", "~> 1.130"
+gem "aws-sdk-s3", "~> 1.245"
+gem "aws-sdk-sqs", "~> 1.131"
 gem "aws_advanced_ruby_driver_wrapper", "~> 1.1.0", require: "aws_advanced_ruby_driver_wrapper/postgresql"
 gem "bootsnap", "~> 1.26"
 gem "clearance", "~> 2.12"
 # Pinned: verify any change against production ElastiCache memcached (1.6.22), below Dalli 5.1+'s documented 1.6.27 minimum.
-gem "dalli", "5.3.3"
+gem "dalli", "5.4.0"
 gem "datadog", "~> 2.49"
 gem "dogstatsd-ruby", "~> 5.7"
 gem "google-protobuf", "~> 4.36"
@@ -46,7 +46,7 @@ gem "rdoc", "~> 8.1"
 gem "roadie-rails", "~> 3.4"
 gem "ruby-magic", "~> 0.6"
 gem "shoryuken", "~> 7.0", require: false
-gem "statsd-instrument", "~> 4.0"
+gem "statsd-instrument", "~> 4.1"
 gem "validates_formatting_of", "~> 0.9"
 gem "opensearch-ruby", "~> 3.4"
 gem "searchkick", "~> 6.2"
@@ -76,7 +76,7 @@ gem "yaml-schema", "~> 1.3"
 # Admin dashboard
 gem "avo", "~> 3.34"
 gem "pagy", "~> 8.4"
-gem "view_component", "~> 4.24.0"
+gem "view_component", "~> 4.25.0"
 gem "pundit", "~> 2.5"
 gem "chartkick", "~> 5.3"
 gem "groupdate", "~> 6.8"
@@ -84,13 +84,13 @@ gem "prop_initializer", "~> 1.0"
 
 group :avo, optional: true do
   source "https://packager.dev/avo-hq/" do
-    gem "avo-advanced", "~> 3.33"
+    gem "avo-advanced", "~> 3.34"
   end
 end
 
 # Logging
 gem "amazing_print", "~> 3.0"
-gem "rails_semantic_logger", "~> 5.2"
+gem "rails_semantic_logger", "~> 5.3"
 gem "semantic_logger", "~> 5.2"
 gem "pp", "0.6.4"
 
@@ -155,7 +155,7 @@ group :test do
   gem "shoulda-context", "~> 3.0.0.rc1"
   gem "shoulda-matchers", "~> 8.0"
   gem "capybara-playwright-driver", "~> 0.5"
-  gem "webmock", "~> 3.34"
+  gem "webmock", "~> 3.40"
   gem "simplecov", "~> 1.3", require: false
   gem "simplecov-cobertura", "~> 4.0", require: false
   gem "aggregate_assertions", "~> 0.3.0"
