@@ -83,6 +83,22 @@ class Api::V1::RubygemsControllerTest < ActionController::TestCase
       end
     end
 
+    context "On GET to show for a gem whose only indexed version is a prerelease older than a yanked release" do
+      setup do
+        @rubygem = create(:rubygem)
+        @prerelease = create(:version, rubygem: @rubygem, number: "2.0.0.pre", sha256: Digest::SHA2.base64digest("2.0.0.pre"))
+        create(:version, :yanked, rubygem: @rubygem, number: "3.0.0")
+        get :show, params: { id: @rubygem.slug }, format: "json"
+      end
+
+      should "describe the indexed prerelease" do
+        body = JSON.load(@response.body)
+
+        assert_equal ["2.0.0.pre", @prerelease.sha256_hex, "#{Gemcutter::PROTOCOL}://#{Gemcutter::HOST}/gems/#{@prerelease.gem_file_name}"],
+          body.values_at("version", "sha", "gem_uri")
+      end
+    end
+
     context "On GET to show for a gem that not hosted" do
       setup do
         @rubygem = create(:rubygem)
