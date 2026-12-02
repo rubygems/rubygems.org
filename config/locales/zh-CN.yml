@@ -774,6 +774,10 @@ zh-CN:
     failed_verification:
       title: 错误 — 验证失败
       close_browser: 请关闭该浏览器并重试。
+    unreachable_client:
+      title:
+      unreachable:
+      check_terminal:
   organization_onboardings:
     confirm:
       success:
