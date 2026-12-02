@@ -780,6 +780,10 @@ ja:
     failed_verification:
       title: エラー - 検証が失敗しました
       close_browser: このブラウザを閉じて再試行してください。
+    unreachable_client:
+      title:
+      unreachable:
+      check_terminal:
   organization_onboardings:
     confirm:
       success: 組織の立ち上げに成功しました！
