@@ -57,7 +57,7 @@ class Organizations::MembersController < Organizations::BaseController
   def destroy
     authorize @membership, :destroy?
     return redirect_to organization_memberships_path(@organization), alert: t(".cannot_remove_self") if current_user == @membership.user
-    @membership.destroy!
+    @membership.remove_from_organization!(actor: current_user)
 
     redirect_to organization_memberships_path(@organization), notice: t(".member_removed")
   end

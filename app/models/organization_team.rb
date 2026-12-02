@@ -2,6 +2,9 @@
 
 class OrganizationTeam < ApplicationRecord
   belongs_to :organization
+  has_many :team_memberships, -> { order(:created_at, :id) },
+    class_name: "OrganizationTeamMembership", dependent: :destroy, inverse_of: :organization_team
+  has_many :memberships, through: :team_memberships
 
   validates :handle, presence: true,
     uniqueness: { case_sensitive: false, scope: :organization },
@@ -23,8 +26,35 @@ class OrganizationTeam < ApplicationRecord
     end
   end
 
+  def add_members!(memberships, actor:)
+    transaction do
+      memberships.map do |membership|
+        team_memberships.create!(membership:).tap do
+          record_member_event!(Events::OrganizationEvent::TEAM_MEMBER_ADDED, membership, actor)
+        end
+      end
+    end
+  end
+
+  def remove_member!(membership, actor:)
+    team_memberships.find_by!(membership:).destroy_with_removed_event!(actor:)
+  end
+
+  def addable_memberships
+    organization.memberships
+      .where.not(id: team_memberships.select(:membership_id))
+      .joins(:user).includes(:user).order("users.handle")
+  end
+
   def to_param
     handle
+  end
+
+  def record_member_event!(tag, membership, actor)
+    organization.record_event!(tag,
+      team: handle, team_gid: to_gid,
+      member: membership.user.display_handle, member_gid: membership.user.to_gid,
+      actor: actor.display_handle, actor_gid: actor.to_gid)
   end
 
   private
