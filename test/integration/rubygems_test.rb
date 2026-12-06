@@ -15,9 +15,13 @@ class RubygemsTest < ActionDispatch::IntegrationTest
   end
 
   test "gems list doesn't fall prey to path_params query param" do
+    create(:rubygem, name: "atreides", number: "1.0.0")
+    Rubygem.stubs(:default_per_page).returns(1)
+
     get "/gems?path_params=string"
 
-    assert page.has_content? "arrakis"
+    assert_response :success
+    assert_select "a[href=?]", "/gems?page=2"
   end
 
   test "GET to show for a gem published with an attestation" do
