@@ -50,11 +50,17 @@ class BlockedEmailDomainTest < ActiveSupport::TestCase
     end
   end
 
-  context "#normalize_domain" do
-    should "downcase and strip the domain before validation" do
+  context "domain normalization" do
+    should "downcase and strip the domain" do
       record = BlockedEmailDomain.create!(domain: "  Mailinator.COM  ")
 
       assert_equal "mailinator.com", record.domain
+    end
+
+    should "downcase and strip the domain when querying" do
+      record = BlockedEmailDomain.create!(domain: "mailinator.com")
+
+      assert_equal record, BlockedEmailDomain.find_by(domain: "  Mailinator.COM  ")
     end
   end
 
