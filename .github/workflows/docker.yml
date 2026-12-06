@@ -59,7 +59,7 @@ jobs:
           aws-region: us-west-2
       - name: Login to Amazon ECR
         if: env.RUBYGEMS_ORG_SECRETS_AVAILABLE == 'true'
-        uses: aws-actions/amazon-ecr-login@v2.1.7
+        uses: aws-actions/amazon-ecr-login@v2.2.0
       - name: build, test and optionally push docker image
         run: ./script/build_docker.sh
         env:
@@ -104,7 +104,7 @@ jobs:
           aws-region: us-west-2
       - name: Login to Amazon ECR
         if: env.RUBYGEMS_ORG_SECRETS_AVAILABLE == 'true'
-        uses: aws-actions/amazon-ecr-login@v2.1.7
+        uses: aws-actions/amazon-ecr-login@v2.2.0
       - name: Push multi-arch manifest
         if: env.RUBYGEMS_ORG_SECRETS_AVAILABLE == 'true'
         run: |

@@ -6,14 +6,14 @@ workflows:
     '.github/workflows/codeql.yml':
         - 'actions/checkout@v7.0.1'
         - 'advanced-security/filter-sarif@v1.1'
-        - 'github/codeql-action@v4.39.3'
+        - 'github/codeql-action@v4.39.5'
     '.github/workflows/copilot-setup-steps.yml':
         - 'actions/checkout@v7.0.1'
         - 'ruby/setup-ruby@78c62f2208e480ce3d5ae4dfd9b9e181acf48b63'
     '.github/workflows/docker.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
-        - 'aws-actions/amazon-ecr-login@v2.1.7'
+        - 'aws-actions/amazon-ecr-login@v2.2.0'
         - 'aws-actions/configure-aws-credentials@v6.3.0'
         - 'docker/setup-buildx-action@v4.4.1'
     '.github/workflows/lint.yml':
@@ -22,12 +22,12 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'ruby/setup-ruby@v1.344.0'
         - 'stacklok/frizbee-action@v0.0.6'
-        - 'zizmorcore/zizmor-action@v0.8.1'
+        - 'zizmorcore/zizmor-action@v0.9.2'
     '.github/workflows/scorecard.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
-        - 'github/codeql-action@v4.39.3'
-        - 'ossf/scorecard-action@v2.5.0'
+        - 'github/codeql-action@v4.39.5'
+        - 'ossf/scorecard-action@v2.6.0'
     '.github/workflows/test.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
@@ -64,9 +64,9 @@ dependencies:
         commit: 'sha1-2da736ff05ef065cb2894ac6892e47b5eac2c3c0'
         owner_id: 71494179
         repo_id: 517930493
-    'aws-actions/amazon-ecr-login@v2.1.7':
-        ref: 'v2.1.7'
-        commit: 'sha1-03f1aad4c6c7ffd436567f42f9384779290529bd'
+    'aws-actions/amazon-ecr-login@v2.2.0':
+        ref: 'v2.2.0'
+        commit: 'sha1-7290e214a610b32bc0eef81748948b6d466a8783'
         owner_id: 57468012
         repo_id: 220389860
     'aws-actions/configure-aws-credentials@v6.3.0':
@@ -86,19 +86,19 @@ dependencies:
         commit: 'sha1-f87e5991a6d7451dcb8d9637bfbc97413f497069'
         owner_id: 5429470
         repo_id: 288485773
-    'github/codeql-action@9b3254085494b55a0f7c4c2b3d2d52cc712ce370':
-        ref: 'v4.39.1'
-        commit: 'sha1-9b3254085494b55a0f7c4c2b3d2d52cc712ce370'
-        owner_id: 9919
-        repo_id: 259445878
-    'github/codeql-action@v4.39.3':
+    'github/codeql-action@33d7b85da1a04171e211befe2c739303b9a4c066':
         ref: 'v4.39.3'
         commit: 'sha1-33d7b85da1a04171e211befe2c739303b9a4c066'
         owner_id: 9919
         repo_id: 259445878
-    'ossf/scorecard-action@v2.5.0':
-        ref: 'v2.5.0'
-        commit: 'sha1-fa7117db83c52d787ae5a89f350999701505d78e'
+    'github/codeql-action@v4.39.5':
+        ref: 'v4.39.5'
+        commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'
+        owner_id: 9919
+        repo_id: 259445878
+    'ossf/scorecard-action@v2.6.0':
+        ref: 'v2.6.0'
+        commit: 'sha1-23f22cd43608bae7a1f1fa2603d7314dee9538a5'
         owner_id: 67707773
         repo_id: 421101922
     'ruby/setup-ruby@78c62f2208e480ce3d5ae4dfd9b9e181acf48b63':
@@ -116,10 +116,10 @@ dependencies:
         commit: 'sha1-7fb0f7cb0d136c932680249f65eb347c489d3106'
         owner_id: 110237746
         repo_id: 813187538
-    'zizmorcore/zizmor-action@v0.8.1':
-        ref: 'v0.8.1'
-        commit: 'sha1-45d7276c9ca790aabd705e31ca99c6185c3e76dd'
+    'zizmorcore/zizmor-action@v0.9.2':
+        ref: 'v0.9.2'
+        commit: 'sha1-1b4550e929643b8b26a62303c6bd64814271a4f1'
         owner_id: 210636713
         repo_id: 985558803
         uses:
-            - 'github/codeql-action@9b3254085494b55a0f7c4c2b3d2d52cc712ce370'
+            - 'github/codeql-action@33d7b85da1a04171e211befe2c739303b9a4c066'
