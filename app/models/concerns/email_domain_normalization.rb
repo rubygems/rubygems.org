@@ -11,7 +11,7 @@ module EmailDomainNormalization
       length: { maximum: 253 },
       format: { with: DOMAIN_FORMAT }
 
-    before_validation :normalize_domain
+    normalizes :domain, with: -> { it.strip.downcase }
     validate :domain_must_be_registrable
   end
 
@@ -28,10 +28,6 @@ module EmailDomainNormalization
   end
 
   private
-
-  def normalize_domain
-    self.domain = domain&.strip&.downcase
-  end
 
   def domain_must_be_registrable
     return if domain.blank?
