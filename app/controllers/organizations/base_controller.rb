@@ -13,4 +13,11 @@ class Organizations::BaseController < ApplicationController
   def find_organization
     @organization = Organization.find_by_handle!(params[:organization_id])
   end
+
+  def set_domain_settings
+    return unless @organization.domains_enabled?
+
+    @domains = @organization.domains.order(:created_at, :id).to_a
+    @latest_checks = OrganizationDomainCheck.latest_by_domain_id(@domains.map(&:id))
+  end
 end
