@@ -1,29 +1,29 @@
 GEM
   remote: https://packager.dev/avo-hq/
   specs:
-    avo-advanced (3.34.3)
-      avo (= 3.34.3)
-      avo-dynamic_filters (= 3.34.3)
-      avo-pro (= 3.34.3)
+    avo-advanced (3.34.6)
+      avo (= 3.34.6)
+      avo-dynamic_filters (= 3.34.6)
+      avo-pro (= 3.34.6)
       zeitwerk (>= 2.6.12)
-    avo-dashboards (3.34.3)
-      avo (= 3.34.3)
+    avo-dashboards (3.34.6)
+      avo (= 3.34.6)
       turbo-rails
       view_component (>= 3.7.0)
       zeitwerk (>= 2.6.12)
-    avo-dynamic_filters (3.34.3)
-      avo (= 3.34.3)
+    avo-dynamic_filters (3.34.6)
+      avo (= 3.34.6)
       ransack (>= 4.2.0)
       view_component (>= 3.7.0)
       zeitwerk (>= 2.6.12)
-    avo-menu (3.34.3)
-      avo (= 3.34.3)
+    avo-menu (3.34.6)
+      avo (= 3.34.6)
       docile
       zeitwerk (>= 2.6.12)
-    avo-pro (3.34.3)
-      avo (= 3.34.3)
-      avo-dashboards (= 3.34.3)
-      avo-menu (= 3.34.3)
+    avo-pro (3.34.6)
+      avo (= 3.34.6)
+      avo-dashboards (= 3.34.6)
+      avo-menu (= 3.34.6)
       zeitwerk (>= 2.6.12)
 
 GEM
@@ -123,7 +123,7 @@ GEM
     attr_required (1.0.2)
     auth-sanitizer (0.2.5)
       version_gem (~> 1.1, >= 1.1.16)
-    avo (3.34.3)
+    avo (3.34.6)
       actionview (>= 6.1)
       active_link_to
       activerecord (>= 6.1)
@@ -487,8 +487,8 @@ GEM
     marcel (1.2.1)
     matrix (0.4.3)
     memory_profiler (1.1.0)
-    meta-tags (2.24.0)
-      actionpack (>= 6.0.0)
+    meta-tags (2.25.0)
+      actionpack (>= 6.1.0)
     mime-types (3.7.0)
       logger
       mime-types-data (~> 3.2025, >= 3.2025.0507)
@@ -1097,13 +1097,13 @@ CHECKSUMS
   ast (2.4.3) sha256=954615157c1d6a382bc27d690d973195e79db7f55e9765ac7c481c60bdb4d383
   attr_required (1.0.2) sha256=f0ebfc56b35e874f4d0ae799066dbc1f81efefe2364ca3803dc9ea6a4de6cb99
   auth-sanitizer (0.2.5) sha256=eec0f5ee354931a1431be6f7025bc38d03db1731a2185726cbe6248e49bee177
-  avo (3.34.3) sha256=c956a735529c83d892509f2adeb1b97148e52b2d73380c2ee0e21d134e11c28e
-  avo-advanced (3.34.3) sha256=736f963ae3a0a0652d08fd718daf04b4e940ba36dd0797a811d1d67c389a78ff
-  avo-dashboards (3.34.3) sha256=7fba4d4c6ab7565c905a9aa425d5022721217d01cf37f86c4c76487ab52970e9
-  avo-dynamic_filters (3.34.3) sha256=a97d53fb3f51a503256d3654bdb458029d2c62b742f339d1858caf2403bca76c
+  avo (3.34.6) sha256=0d07d97204c58eb918eb03de87e10f4b73f144072d60761be7b0b84daf14e36a
+  avo-advanced (3.34.6) sha256=a28e728c0f85c4c1dae52a2281c7ba755752b96c4ed6926fdf26041cee0b0ca9
+  avo-dashboards (3.34.6) sha256=198f26f2854c9ef297cc521fc72c27ae3a513839c73fafd16bc301142b963ba0
+  avo-dynamic_filters (3.34.6) sha256=9da60fcbb0db7a705f0d021176726633427a19ccf23947415dda7c2ae36221e3
   avo-icons (1.1.0) sha256=9ef06f0e6f27840a8bce6972c4edd78c75b9ea4ec73d91fabb194c887114ec18
-  avo-menu (3.34.3) sha256=9689cfc1fec3515c801e9b23a2316b3c4ef402aa7abe4b16044401fd721035c1
-  avo-pro (3.34.3) sha256=e6a4a579bbae80d6784db60b22e4ed054055136da9826b669f28944a875aa737
+  avo-menu (3.34.6) sha256=d3d22ca19bd2aac588f2550e5a0fc3f6e68481907795546850ebba615536939b
+  avo-pro (3.34.6) sha256=8e537f216ca3bdbf17b976aea7688d154f856a5552fae81cb626f4cbe0826549
   avo_upgrade (0.1.1) sha256=8d841083b9956392f5c8fe195f25bec0d139e3646d276f8a59e66b7d2e9ebf30
   aws-eventstream (1.4.1) sha256=ceb6a99c61df4bb00344e54aed0351574beca24f87a0d1487d1d2ed80929ce96
   aws-partitions (1.1311.0) sha256=de5d8bb04d3f184317e7c02bbf1ee4ee5f5095fe1461b8fbd618ebba607a6f93
@@ -1246,7 +1246,7 @@ CHECKSUMS
   marcel (1.2.1) sha256=1678e9360e32f9eafa917c80029e2f6d10b2715c66a4b87b6d0da9b9cd1f859f
   matrix (0.4.3) sha256=a0d5ab7ddcc1973ff690ab361b67f359acbb16958d1dc072b8b956a286564c5b
   memory_profiler (1.1.0) sha256=79a17df7980a140c83c469785905409d3027ca614c42c086089d128b805aa8f8
-  meta-tags (2.24.0) sha256=3a8a7a1059a3f223d08f5364b9ffac6dd2bbbbbe9cbaf1f466d234d4c43f8ab6
+  meta-tags (2.25.0) sha256=4abddb8e45ef0112135db56c79e86bb9955a7ffdbd4fca8f5092c7733bedf901
   mime-types (3.7.0) sha256=dcebf61c246f08e15a4de34e386ebe8233791e868564a470c3fe77c00eed5e56
   mime-types-data (3.2026.1027) sha256=4568729e44974c1c8a8ceb76f7a5fc164e8c9553335455688bb3c00020f5d83f
   mini_histogram (0.3.1) sha256=6a114b504e4618b0e076cc672996036870f7cc6f16b8e5c25c0c637726d2dd94
