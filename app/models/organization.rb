@@ -57,7 +57,7 @@ class Organization < ApplicationRecord
     return [] unless membership.confirmed?
 
     transaction do
-      lock!
+      self.class.unscoped.lock.where(id:).pick(:id)
       organization_teams.default_teams.where.not(id: membership.organization_team_memberships.select(:organization_team_id)).map do |team|
         team.team_memberships.create!(membership:).tap do
           team.record_member_event!(Events::OrganizationEvent::TEAM_MEMBER_ADDED, membership, actor)
