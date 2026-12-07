@@ -299,6 +299,20 @@ class OrganizationOnboardingTest < ActiveSupport::TestCase
       assert_predicate membership, :confirmed?
     end
 
+    should "add the owner, and only the owner, to the default team" do
+      organization = @onboarding.organization
+      team = organization.organization_teams.default_teams.sole
+
+      assert_equal [@onboarding.created_by], team.memberships.map(&:user)
+
+      added = organization.events.find_by(tag: Events::OrganizationEvent::TEAM_MEMBER_ADDED)
+      created = organization.events.find_by(tag: Events::OrganizationEvent::TEAM_CREATED)
+
+      assert_equal @onboarding.created_by, added.additional.actor_gid.find
+      assert_equal @onboarding.created_by.display_handle, created.additional.created_by
+      assert_equal @onboarding.created_by, created.additional.actor_gid.find
+    end
+
     should "create unconfirmed memberships for each invitee" do
       membership = @onboarding.organization.unconfirmed_memberships.find_by(user_id: @maintainer.id)
 
