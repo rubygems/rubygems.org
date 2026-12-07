@@ -298,6 +298,28 @@ class OrganizationTeamTest < ActiveSupport::TestCase
       assert @default_team.reload.default
     end
 
+    should "not destroy the last default team after default is unset in memory" do
+      @default_team.default = false
+
+      refute @default_team.destroy
+      assert OrganizationTeam.exists?(@default_team.id)
+      assert_contains @default_team.errors[:base], "An organization must have at least one default team"
+    end
+
+    should "unset default when another default team exists" do
+      create(:organization_team, :default, organization: @organization)
+
+      assert @default_team.update(default: false)
+      refute @default_team.reload.default
+    end
+
+    should "destroy a non-default team" do
+      team = create(:organization_team, organization: @organization)
+
+      assert team.destroy
+      refute OrganizationTeam.exists?(team.id)
+    end
+
     should "destroy a default team when another default team remains" do
       other = create(:organization_team, :default, organization: @organization)
 

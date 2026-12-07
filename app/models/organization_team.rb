@@ -12,14 +12,15 @@ class OrganizationTeam < ApplicationRecord
     format: { with: Patterns::ORGANIZATION_HANDLE_PATTERN }
 
   validate :handle_not_reserved
+
+  validates :name, presence: true,
+    length: { within: 2..255 }
+
   validate :ensure_another_default_team_remains, on: :update, if: -> { default_changed?(from: true, to: false) }
 
   before_destroy :ensure_another_default_team, unless: :destroyed_by_association
 
   scope :default_teams, -> { where(default: true) }
-
-  validates :name, presence: true,
-    length: { within: 2..255 }
 
   def save_with_creation_event(actor:)
     return false unless new_record?
@@ -77,7 +78,7 @@ class OrganizationTeam < ApplicationRecord
   end
 
   def ensure_another_default_team
-    return unless default?
+    return unless default_in_database
 
     organization.lock!
     return if other_default_team_exists?
