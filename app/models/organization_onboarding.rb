@@ -170,7 +170,7 @@ class OrganizationOnboarding < ApplicationRecord
   end
 
   def email_onboarded_users(organization)
-    organization.memberships.each do |membership|
+    organization.memberships_including_unconfirmed.each do |membership|
       next if membership.user == created_by
       OrganizationMailer.user_invited(membership).deliver_later
     end
