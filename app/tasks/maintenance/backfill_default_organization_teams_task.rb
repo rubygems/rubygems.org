@@ -14,7 +14,5 @@ class Maintenance::BackfillDefaultOrganizationTeamsTask < MaintenanceTasks::Task
         organization.add_to_default_teams!(membership, actor: nil)
       end
     end
-  rescue ActiveRecord::RecordNotFound
-    nil
   end
 end
