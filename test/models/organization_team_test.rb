@@ -284,7 +284,7 @@ class OrganizationTeamTest < ActiveSupport::TestCase
   context "default teams" do
     setup do
       @organization = create(:organization)
-      @default_team = create(:organization_team, :default, organization: @organization)
+      @default_team = @organization.organization_teams.default_teams.sole
     end
 
     should "not destroy the last default team" do
