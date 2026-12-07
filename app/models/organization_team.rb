@@ -51,7 +51,9 @@ class OrganizationTeam < ApplicationRecord
 
   def assign_rubygems!(rubygems, actor:)
     transaction do
-      rubygems.map do |rubygem|
+      lock!
+      assigned_ids = team_gem_responsibilities.where(rubygem: rubygems).pluck(:rubygem_id)
+      rubygems.reject { assigned_ids.include?(it.id) }.map do |rubygem|
         team_gem_responsibilities.create!(rubygem:).tap do
           record_gem_event!(Events::OrganizationEvent::TEAM_GEM_ASSIGNED, rubygem, actor)
         end

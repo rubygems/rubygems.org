@@ -221,6 +221,15 @@ class OrganizationTeamTest < ActiveSupport::TestCase
         assert_equal @actor, event.additional.actor_gid.find
       end
 
+      should "skip gems already assigned to the team" do
+        assigned = create(:team_gem_responsibility, organization_team: @team).rubygem
+        fresh = org_gem("fresh")
+
+        assert_difference [-> { @team.team_gem_responsibilities.count }, -> { Events::OrganizationEvent.count }], 1 do
+          assert_equal [fresh], @team.assign_rubygems!([assigned, fresh], actor: @actor).map(&:rubygem)
+        end
+      end
+
       should "assign nothing and record nothing if any gem is invalid" do
         valid = org_gem("valid")
         foreign = create(:rubygem, organization: create(:organization), number: "1.0.0")
