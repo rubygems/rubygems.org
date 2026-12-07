@@ -219,6 +219,14 @@ class OrganizationTest < ActiveSupport::TestCase
 
       assert_equal "all-members-2", organization.create_default_team!(actor: nil).handle
     end
+
+    should "treat a differently cased all-members handle as taken" do
+      organization = create(:organization)
+      organization.organization_teams.sole.update!(handle: "something-else")
+      create(:organization_team, organization:, handle: "All-Members")
+
+      assert_equal "all-members-2", organization.create_default_team!(actor: nil).handle
+    end
   end
 
   context "#add_to_default_teams!" do
