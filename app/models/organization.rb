@@ -20,7 +20,7 @@ class Organization < ApplicationRecord
   has_many :push_notifiable_members, ->(org) { org.users.push_notifiable_members }, through: :memberships, source: :user
   has_many :rubygems, dependent: :nullify
   has_many :gem_name_reservations, dependent: :destroy
-  has_many :organization_teams, dependent: :destroy do
+  has_many :organization_teams, dependent: :destroy, inverse_of: :organization do
     def find_by_case_insensitive_handle!(handle)
       find_by!("lower(handle) = lower(?)", handle)
     end

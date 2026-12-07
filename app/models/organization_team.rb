@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class OrganizationTeam < ApplicationRecord
-  belongs_to :organization
+  belongs_to :organization, -> { unscope(where: :deleted_at) }, inverse_of: :organization_teams
   has_many :team_memberships, -> { order(:created_at, :id) },
     class_name: "OrganizationTeamMembership", dependent: :destroy, inverse_of: :organization_team
   has_many :memberships, through: :team_memberships
