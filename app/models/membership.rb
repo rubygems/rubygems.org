@@ -36,9 +36,8 @@ class Membership < ApplicationRecord
     transaction do
       update_attribute(:confirmed_at, Time.zone.now)
       organization.add_to_default_teams!(self, actor: user)
+      true
     end
-
-    true
   end
 
   def confirmed?
