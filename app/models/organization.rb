@@ -44,7 +44,7 @@ class Organization < ApplicationRecord
   def create_default_team!(actor:)
     transaction do
       handle = (1..).lazy.map { |i| i == 1 ? DEFAULT_TEAM_HANDLE : "#{DEFAULT_TEAM_HANDLE}-#{i}" }
-        .find { |candidate| !organization_teams.exists?(handle: candidate) }
+        .find { |candidate| !organization_teams.exists?(["lower(handle) = ?", candidate]) }
       organization_teams.create!(name: DEFAULT_TEAM_NAME, handle: handle, default: true).tap do |team|
         record_event!(Events::OrganizationEvent::TEAM_CREATED,
           team: team.handle, team_gid: team.to_gid,
