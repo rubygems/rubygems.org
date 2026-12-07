@@ -281,6 +281,49 @@ class OrganizationTeamTest < ActiveSupport::TestCase
     end
   end
 
+  context "default teams" do
+    setup do
+      @organization = create(:organization)
+      @default_team = create(:organization_team, :default, organization: @organization)
+    end
+
+    should "not destroy the last default team" do
+      refute @default_team.destroy
+      assert OrganizationTeam.exists?(@default_team.id)
+      assert_contains @default_team.errors[:base], "An organization must have at least one default team"
+    end
+
+    should "not unset default on the last default team" do
+      refute @default_team.update(default: false)
+      assert @default_team.reload.default
+    end
+
+    should "destroy a default team when another default team remains" do
+      other = create(:organization_team, :default, organization: @organization)
+
+      assert other.destroy
+      refute @default_team.destroy
+    end
+
+    should "destroy default teams and their memberships when the organization is destroyed" do
+      membership = create(:membership, organization: @organization)
+      @default_team.team_memberships.create!(membership:)
+      @organization.destroy!
+
+      refute OrganizationTeam.exists?(@default_team.id)
+      assert_empty OrganizationTeamMembership.where(organization_team_id: @default_team.id)
+    end
+
+    should "record member events without an actor" do
+      membership = create(:membership, organization: @organization)
+      @default_team.record_member_event!(Events::OrganizationEvent::TEAM_MEMBER_ADDED, membership, nil)
+      event = @organization.events.where(tag: Events::OrganizationEvent::TEAM_MEMBER_ADDED).last
+
+      assert_nil event.additional.actor
+      assert_nil event.additional.actor_gid
+    end
+  end
+
   should "have a valid factory" do
     assert_predicate build(:organization_team), :valid?
   end
