@@ -40,6 +40,6 @@ class Avo::Resources::Organization < Avo::BaseResource
 
   def actions
     action Avo::Actions::ChangeOrganizationHandle
-    action Avo::Actions::ToggleOrganizationMfaRequirement
+    action Avo::Actions::SetOrganizationMfaRequirement
   end
 end
