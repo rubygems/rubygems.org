@@ -544,12 +544,14 @@ en:
         pending: Pending
         invitation_expires_html: Expires in %{time_html}
         invitation_expired: Invitation expired
+        mfa_disabled: MFA disabled
       edit:
         update: Update
         delete: Delete
         resend_invitation: Resend Invitation
         invitation_expires_html: Invitation expires in %{time_html}
         invitation_expired: This invitation has expired. Resend it to give them %{days} more days to accept.
+        mfa_disabled: MFA disabled
       new:
         handle: Handle
         role: Role

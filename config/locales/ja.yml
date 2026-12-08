@@ -547,12 +547,14 @@ ja:
         pending: 保留
         invitation_expires_html:
         invitation_expired:
+        mfa_disabled:
       edit:
         update: 更新
         delete: 削除
         resend_invitation: 招待を再送信
         invitation_expires_html:
         invitation_expired:
+        mfa_disabled:
       new:
         handle: ハンドル名
         role: ロール
