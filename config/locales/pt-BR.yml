@@ -63,6 +63,8 @@ pt-BR:
       update:
   activerecord:
     attributes:
+      organization:
+        mfa_required:
       linkset:
         bugs: URL do Bug Tracker
         changelog: URL do Changelog
@@ -128,6 +130,7 @@ pt-BR:
               invalid:
             mfa_required:
               cannot_be_turned_off:
+              requires_your_mfa:
         organization_team:
           attributes:
             handle:
@@ -528,7 +531,9 @@ pt-BR:
       transfer:
       reservations:
       teams:
+    mfa_required:
     members:
+      mfa_required:
       create:
         user_already_invited:
         user_not_found:
@@ -560,6 +565,7 @@ pt-BR:
         create:
         invite:
     gem_name_reservations:
+      mfa_required:
       create:
         gem_name_reserved:
       destroy:
@@ -580,6 +586,7 @@ pt-BR:
         unlimited:
         disclaimer:
     teams:
+      mfa_required:
       create:
         team_created:
       index:

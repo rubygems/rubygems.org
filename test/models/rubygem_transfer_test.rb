@@ -3,6 +3,8 @@
 require "test_helper"
 
 class RubygemTransferTest < ActiveSupport::TestCase
+  include ActionMailer::TestHelper
+
   setup do
     @owner = create(:user)
     @rubygem = create(:rubygem)
@@ -20,6 +22,31 @@ class RubygemTransferTest < ActiveSupport::TestCase
     assert_predicate @transfer, :failed?
     assert_predicate @transfer.error, :present?
     assert_nil @rubygem.reload.organization
+  end
+
+  test "does not transfer into an organization that requires MFA when the transferrer has no MFA" do
+    @organization.update!(mfa_required: true)
+    owner_ownership = Ownership.find_by!(rubygem: @rubygem, user: @owner)
+
+    assert_no_enqueued_emails do
+      assert_raises(ActiveRecord::RecordInvalid) { @transfer.transfer! }
+    end
+
+    assert_predicate @transfer.reload, :failed?
+    assert_nil @rubygem.reload.organization
+    assert Ownership.exists?(owner_ownership.id)
+    assert_includes @transfer.errors.full_messages,
+      "Created by must have MFA enabled to transfer gems to an organization that requires MFA"
+  end
+
+  test "transfers into an organization that requires MFA when the transferrer has MFA" do
+    @organization.update!(mfa_required: true)
+    @owner.update!(totp_seed: "123abc", mfa_level: :ui_and_api)
+
+    @transfer.transfer!
+
+    assert_predicate @transfer.reload, :completed?
+    assert_equal @organization, @rubygem.reload.organization
   end
 
   test "removing previous owners from the rubygem" do

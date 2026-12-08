@@ -12,7 +12,7 @@ class RubygemTransfer < ApplicationRecord
   accepts_nested_attributes_for :invites
 
   validate :rubygems_owned_by_transferrer, :created_by_organization_ownership, :created_by_invite_permissions,
-    :rubygem_existing_organization
+    :rubygem_existing_organization, :created_by_meets_organization_mfa_requirement
 
   before_save :sync_invites, if: :rubygems_changed?
 
@@ -124,6 +124,13 @@ class RubygemTransfer < ApplicationRecord
   def created_by_organization_ownership
     return if OrganizationPolicy.new(created_by, organization).transfer_gem?
     errors.add(:created_by, "does not have permission to transfer gems to this organization")
+  end
+
+  def created_by_meets_organization_mfa_requirement
+    return unless organization&.mfa_required?
+    return if created_by&.mfa_enabled?
+
+    errors.add(:created_by, "must have MFA enabled to transfer gems to an organization that requires MFA")
   end
 
   def created_by_invite_permissions

@@ -264,4 +264,71 @@ class Organizations::GemNameReservationsControllerTest < ActionDispatch::Integra
     assert_response :not_found
     assert GemNameReservation.reserved?("sandworm")
   end
+
+  context "in an organization that requires MFA" do
+    setup do
+      @organization.update!(mfa_required: true)
+      @reservation = create(:gem_name_reservation, organization: @organization, name: "held-gem")
+    end
+
+    context "as an admin without MFA" do
+      should "redirect away from the reserve form" do
+        get new_organization_gem_name_reservation_path(@organization)
+
+        assert_denied_for_missing_mfa
+      end
+
+      should "not reserve a name" do
+        assert_no_difference -> { GemNameReservation.count } do
+          post organization_gem_name_reservations_path(@organization), params: { gem_name_reservation: { name: "new-gem" } }
+        end
+
+        assert_denied_for_missing_mfa
+        refute GemNameReservation.exists?(name: "new-gem")
+      end
+
+      should "not remove a reservation" do
+        assert_no_difference -> { GemNameReservation.count } do
+          delete organization_gem_name_reservation_path(@organization, @reservation)
+        end
+
+        assert_denied_for_missing_mfa
+        assert GemNameReservation.exists?(@reservation.id)
+      end
+
+      should "still list reservations" do
+        get organization_gem_name_reservations_path(@organization)
+
+        assert_response :success
+      end
+    end
+
+    context "as an admin with MFA" do
+      setup do
+        @user.update!(totp_seed: "123abc", mfa_level: :ui_and_api)
+      end
+
+      should "reserve a name" do
+        assert_difference -> { GemNameReservation.count }, 1 do
+          post organization_gem_name_reservations_path(@organization), params: { gem_name_reservation: { name: "new-gem" } }
+        end
+
+        assert_redirected_to organization_gem_name_reservations_path(@organization)
+      end
+
+      should "remove a reservation" do
+        delete organization_gem_name_reservation_path(@organization, @reservation)
+
+        assert_redirected_to organization_gem_name_reservations_path(@organization)
+        refute GemNameReservation.exists?(@reservation.id)
+      end
+    end
+  end
+
+  private
+
+  def assert_denied_for_missing_mfa
+    assert_redirected_to organization_gem_name_reservations_path(@organization)
+    assert_equal "This organization requires MFA. Enable MFA on your account to manage its reserved names.", flash[:alert]
+  end
 end

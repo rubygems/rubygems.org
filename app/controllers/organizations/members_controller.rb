@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class Organizations::MembersController < Organizations::BaseController
+  before_action :verify_mfa_requirement, only: %i[new create edit update destroy resend_invitation]
   before_action :find_membership, only: %i[edit update destroy resend_invitation]
 
   skip_before_action :redirect_to_signin, only: %i[index]
@@ -73,6 +74,13 @@ class Organizations::MembersController < Organizations::BaseController
   end
 
   private
+
+  def verify_mfa_requirement
+    return unless @organization.mfa_required?
+    return if current_user.mfa_enabled?
+
+    redirect_to organization_memberships_path(@organization), alert: t("organizations.members.mfa_required")
+  end
 
   def find_membership
     @membership = @organization.memberships_including_unconfirmed.find(params.expect(:id))

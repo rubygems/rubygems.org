@@ -2,6 +2,7 @@
 
 class Organizations::TeamsController < Organizations::BaseController
   before_action :render_not_found, unless: :organization_teams_enabled?
+  before_action :verify_mfa_requirement, only: %i[new create]
 
   rescue_from Pundit::NotAuthorizedError, with: :render_not_found
 
@@ -34,6 +35,13 @@ class Organizations::TeamsController < Organizations::BaseController
   end
 
   private
+
+  def verify_mfa_requirement
+    return unless @organization.mfa_required?
+    return if current_user.mfa_enabled?
+
+    redirect_to organization_teams_path(@organization), alert: t("organizations.teams.mfa_required")
+  end
 
   def organization_teams_enabled?
     FeatureFlag.enabled?(FeatureFlag::ORGANIZATION_TEAMS, @organization)

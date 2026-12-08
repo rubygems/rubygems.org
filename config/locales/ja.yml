@@ -59,6 +59,8 @@ ja:
       update: "%{model}を更新"
   activerecord:
     attributes:
+      organization:
+        mfa_required:
       linkset:
         bugs: バグトラッカーのURL
         changelog: 更新履歴のURL
@@ -123,6 +125,7 @@ ja:
               invalid: は英字から始まり、英字、数字、アンダーバー、ハイフンのみが含まれていなければなりません
             mfa_required:
               cannot_be_turned_off:
+              requires_your_mfa:
         organization_team:
           attributes:
             handle:
@@ -529,7 +532,9 @@ ja:
       transfer: 移動
       reservations:
       teams:
+    mfa_required:
     members:
+      mfa_required:
       create:
         user_already_invited: ユーザーは既に組織に招待されています。
         user_not_found: ユーザーが見つかりません。
@@ -561,6 +566,7 @@ ja:
         create: 作成
         invite: 招待
     gem_name_reservations:
+      mfa_required:
       create:
         gem_name_reserved:
       destroy:
@@ -581,6 +587,7 @@ ja:
         unlimited:
         disclaimer:
     teams:
+      mfa_required:
       create:
         team_created:
       index:

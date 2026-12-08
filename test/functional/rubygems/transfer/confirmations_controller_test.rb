@@ -35,6 +35,35 @@ class Rubygems::Transfer::ConfirmationsControllerTest < ActionDispatch::Integrat
     assert_nil @rubygem.reload.organization
   end
 
+  test "PATCH /rubygems/:rubygem_id/transfer/confirm into an organization that requires MFA without MFA is rejected" do
+    @organization.update!(mfa_required: true)
+    invite = @transfer.invites.first
+    invite.update!(role: :maintainer)
+    maintainer_ownerships = Ownership.where(rubygem: @rubygem).pluck(:id, :role)
+
+    assert_no_difference -> { Membership.where(organization: @organization).count } do
+      assert_no_enqueued_emails do
+        patch confirm_transfer_rubygems_path(as: @owner)
+      end
+    end
+
+    assert_response :unprocessable_content
+    assert_select "li", text: "Created by must have MFA enabled to transfer gems to an organization that requires MFA"
+    assert_predicate @transfer.reload, :failed?
+    assert_nil @rubygem.reload.organization
+    assert_equal maintainer_ownerships, Ownership.where(rubygem: @rubygem).pluck(:id, :role)
+  end
+
+  test "PATCH /rubygems/:rubygem_id/transfer/confirm into an organization that requires MFA with MFA" do
+    @organization.update!(mfa_required: true)
+    @owner.update!(totp_seed: "123abc", mfa_level: :ui_and_api)
+
+    patch confirm_transfer_rubygems_path(as: @owner)
+
+    assert_redirected_to organization_path(@organization.handle)
+    assert_equal @organization, @rubygem.reload.organization
+  end
+
   test "PATCH /rubygems/:rubygem_id/transfer/confirm when transfer is invalid" do
     error_message = "Sorry"
     # cause transferring to fail
