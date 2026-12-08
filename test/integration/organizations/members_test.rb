@@ -30,7 +30,42 @@ class Organizations::MembersTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", text: "Members"
     assert_select "a", text: "Invite", count: 1
-    assert_select "li a[href=?]", edit_organization_membership_path(@organization, @owner_membership), text: "#{@owner.handle} owner"
-    assert_select "li a[href=?]", edit_organization_membership_path(@organization, @maintainer_membership), text: "#{@maintainer.handle} maintainer"
+    assert_select "li a[href=?]", edit_organization_membership_path(@organization, @owner_membership), text: /#{@owner.handle}.*owner/m
+    assert_select "li a[href=?]", edit_organization_membership_path(@organization, @maintainer_membership), text: /#{@maintainer.handle}.*maintainer/m
+  end
+
+  should "flag members without MFA to a maintainer" do
+    secured = create(:membership, organization: @organization, user: create(:user, :mfa_enabled))
+    pending = create(:membership, :pending, organization: @organization, user: create(:user))
+    post session_path(session: { who: @maintainer.handle, password: PasswordHelpers::SECURE_TEST_PASSWORD })
+
+    get organization_memberships_path(@organization)
+
+    assert_response :success
+    assert_select "li a[href=?] [data-testid=member-mfa-status]",
+      edit_organization_membership_path(@organization, secured), count: 0
+    assert_select "li a[href=?] [data-testid=member-mfa-status]",
+      edit_organization_membership_path(@organization, @maintainer_membership), text: "MFA disabled"
+    assert_select "li a[href=?] [data-testid=member-mfa-status]",
+      edit_organization_membership_path(@organization, pending), text: "MFA disabled"
+  end
+
+  should "not show member MFA status to a guest" do
+    get organization_memberships_path(@organization)
+
+    assert_response :success
+    assert_select "[data-testid=member-mfa-status]", count: 0
+    refute_match(/MFA disabled/, response.body)
+  end
+
+  should "not show member MFA status to a signed-in non-member" do
+    outsider = create(:user)
+    post session_path(session: { who: outsider.handle, password: PasswordHelpers::SECURE_TEST_PASSWORD })
+
+    get organization_memberships_path(@organization)
+
+    assert_response :success
+    assert_select "[data-testid=member-mfa-status]", count: 0
+    refute_match(/MFA disabled/, response.body)
   end
 end

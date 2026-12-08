@@ -578,12 +578,14 @@ es:
         pending:
         invitation_expires_html:
         invitation_expired:
+        mfa_disabled:
       edit:
         update:
         delete:
         resend_invitation:
         invitation_expires_html:
         invitation_expired:
+        mfa_disabled:
       new:
         handle:
         role:

@@ -154,11 +154,38 @@ class Organizations::MembersControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "GET /organizations/:organization_handle/members/:id/edit shows the member's MFA is disabled" do
+    get edit_organization_membership_path(@organization, @membership)
+
+    assert_response :success
+    assert_select "[data-testid=member-mfa-status]", text: "MFA disabled"
+  end
+
+  test "GET /organizations/:organization_handle/members/:id/edit does not flag a member with MFA enabled" do
+    secured = create(:membership, organization: @organization, user: create(:user, :mfa_enabled))
+
+    get edit_organization_membership_path(@organization, secured)
+
+    assert_response :success
+    assert_select "[data-testid=member-mfa-status]", count: 0
+    refute_match(/MFA (enabled|disabled)/, response.body)
+  end
+
+  test "GET /organizations/:organization_handle/members/:id/edit for a pending invitation shows the invitee's MFA status" do
+    pending = create(:membership, :pending, organization: @organization, user: create(:user))
+
+    get edit_organization_membership_path(@organization, pending)
+
+    assert_response :success
+    assert_select "[data-testid=member-mfa-status]", text: "MFA disabled"
+  end
+
   test "GET /organizations/:organization_handle/members/:id/edit as a maintainer" do
     @membership.update(role: "maintainer")
     get edit_organization_membership_path(@organization, @membership)
 
     assert_response :not_found
+    refute_match(/MFA disabled/, response.body)
   end
 
   test "GET /organizations/:organization_handle/members/:id/edit as a guest" do
@@ -168,6 +195,7 @@ class Organizations::MembersControllerTest < ActionDispatch::IntegrationTest
     get edit_organization_membership_path(@organization, @membership)
 
     assert_response :not_found
+    refute_match(/MFA disabled/, response.body)
   end
 
   test "POST /organizations/:organization_handle/members" do
