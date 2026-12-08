@@ -64,6 +64,8 @@ es:
       update:
   activerecord:
     attributes:
+      organization:
+        mfa_required:
       linkset:
         bugs: URL del seguimiento de bugs
         changelog: URL de registro de cambios
@@ -130,6 +132,7 @@ es:
               invalid:
             mfa_required:
               cannot_be_turned_off:
+              requires_your_mfa:
         organization_team:
           attributes:
             handle:
@@ -560,7 +563,9 @@ es:
       transfer:
       reservations:
       teams:
+    mfa_required:
     members:
+      mfa_required:
       create:
         user_already_invited:
         user_not_found:
@@ -592,6 +597,7 @@ es:
         create:
         invite:
     gem_name_reservations:
+      mfa_required:
       create:
         gem_name_reserved:
       destroy:
@@ -612,6 +618,7 @@ es:
         unlimited:
         disclaimer:
     teams:
+      mfa_required:
       create:
         team_created:
       index:

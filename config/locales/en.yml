@@ -63,6 +63,8 @@ en:
       update: "Update %{model}"
   activerecord:
     attributes:
+      organization:
+        mfa_required: MFA requirement
       linkset:
         bugs: Bug Tracker URL
         changelog: Changelog URL
@@ -127,6 +129,7 @@ en:
               invalid: "must start with a letter and can only contain letters, numbers, underscores, and dashes"
             mfa_required:
               cannot_be_turned_off: "cannot be turned off once enabled"
+              requires_your_mfa: "can only be turned on after you enable MFA on your account"
         organization_team:
           attributes:
             handle:
@@ -512,7 +515,7 @@ en:
       no_organizations: You are not a member of any organizations.
     edit:
       mfa_required_label: Require MFA for gem actions
-      mfa_required_hint: Members must enable MFA to push, yank, or manage owners on this organization's gems. Once enabled, only RubyGems.org support can turn it off.
+      mfa_required_hint: Members must enable MFA to push, yank, or manage owners on this organization's gems, to transfer gems into it, and to manage its settings, members, teams, and reserved names. Once enabled, only RubyGems.org support can turn it off.
       mfa_required_locked_hint: MFA is required for this organization's gems. This can't be turned off.
     show:
       organization: Organization
@@ -526,7 +529,9 @@ en:
       transfer: Transfer
       reservations: Reserved Names
       teams: Teams
+    mfa_required: This organization requires MFA. Enable MFA on your account to change its settings.
     members:
+      mfa_required: This organization requires MFA. Enable MFA on your account to manage its members.
       create:
         user_already_invited: User already invited to the organization.
         user_not_found: User not found.
@@ -558,6 +563,7 @@ en:
         create: Create
         invite: Invite
     gem_name_reservations:
+      mfa_required: This organization requires MFA. Enable MFA on your account to manage its reserved names.
       create:
         gem_name_reserved: Gem name reserved.
       destroy:
@@ -578,6 +584,7 @@ en:
         unlimited: Your organization can reserve an unlimited number of gem names.
         disclaimer: The RubyGems.org team reserves the right to deny any requested name reservation.
     teams:
+      mfa_required: This organization requires MFA. Enable MFA on your account to manage its teams.
       create:
         team_created: Team created.
       index:
