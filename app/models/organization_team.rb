@@ -3,6 +3,8 @@
 class OrganizationTeam < ApplicationRecord
   belongs_to :organization
 
+  enum :role, { none: Access::NONE, maintainer: Access::MAINTAINER, admin: Access::ADMIN }, prefix: true, validate: true, default: :none
+
   validates :handle, presence: true,
     uniqueness: { case_sensitive: false, scope: :organization },
     length: { within: 2..40 },

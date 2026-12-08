@@ -101,6 +101,25 @@ class OrganizationTeamTest < ActiveSupport::TestCase
     end
   end
 
+  context "role" do
+    should define_enum_for(:role)
+      .with_values(none: Access::NONE, maintainer: Access::MAINTAINER, admin: Access::ADMIN)
+      .with_prefix
+      .validating
+
+    should "default to none" do
+      assert_predicate OrganizationTeam.new, :role_none?
+    end
+
+    should "be required by the database" do
+      team = create(:organization_team)
+
+      assert_raises(ActiveRecord::NotNullViolation) do
+        team.update_column(:role, nil)
+      end
+    end
+  end
+
   context "finding a team by handle" do
     setup do
       @organization = create(:organization)

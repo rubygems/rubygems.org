@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Access
+  NONE = 0
   MAINTAINER = 50
   ADMIN = 60
   OWNER = 70
