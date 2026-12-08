@@ -20,7 +20,7 @@
     </div>
 
     <% locked = @organization.mfa_required_in_database %>
-    <div class="mt-6">
+    <div class="mt-8 pt-8 border-t border-neutral-200 dark:border-neutral-800">
       <div class="flex items-center gap-2">
         <%= form.check_box :mfa_required, { disabled: locked, checked: locked || @organization.mfa_required?, include_hidden: !locked, data: { testid: "organization-mfa-required" } } %>
         <%= form.label :mfa_required, t(".mfa_required_label"), class: "text-b2 font-semibold" %>
