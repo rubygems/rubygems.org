@@ -1211,6 +1211,7 @@ en:
       show:
         title: "OIDC ID Token"
     rubygem_trusted_publishers:
+      mfa_required: This gem requires MFA. Enable MFA on your account to manage its trusted publishers.
       index:
         title: Trusted Publishers
         subtitle_owner_html: "Trusted publishers for %{gem_html}"
