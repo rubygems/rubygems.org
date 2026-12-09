@@ -38,9 +38,9 @@ class Organization < ApplicationRecord
     create_default_team!(actor: memberships.find(&:owner?)&.user)
   end
 
-  def create_default_team!(actor:)
+  def create_default_team!(actor:, handle: DEFAULT_TEAM_HANDLE)
     transaction do
-      organization_teams.create!(name: DEFAULT_TEAM_NAME, handle: DEFAULT_TEAM_HANDLE, default: true).tap do |team|
+      organization_teams.create!(name: DEFAULT_TEAM_NAME, handle:, default: true).tap do |team|
         record_event!(
           Events::OrganizationEvent::TEAM_CREATED,
           team: team.handle,
