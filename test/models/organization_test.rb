@@ -212,20 +212,11 @@ class OrganizationTest < ActiveSupport::TestCase
       end
     end
 
-    should "use the next free handle when all-members is taken" do
+    should "raise error when all all-members is taken" do
       organization = create(:organization)
-      organization.organization_teams.sole.update!(handle: "something-else")
-      create(:organization_team, organization:, handle: "all-members")
 
-      assert_equal "all-members-2", organization.create_default_team!(actor: nil).handle
-    end
-
-    should "treat a differently cased all-members handle as taken" do
-      organization = create(:organization)
-      organization.organization_teams.sole.update!(handle: "something-else")
-      create(:organization_team, organization:, handle: "All-Members")
-
-      assert_equal "all-members-2", organization.create_default_team!(actor: nil).handle
+      assert_raises(ActiveRecord::RecordInvalid) { create(:organization_team, handle: "all-members", default: true) }
+      assert_raises(ActiveRecord::RecordInvalid) { create(:organization_team, handle: "All-Members", default: true) }
     end
   end
 
