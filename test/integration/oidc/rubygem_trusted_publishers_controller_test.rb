@@ -190,6 +190,92 @@ class OIDC::RubygemTrustedPublishersControllerTest < ActionDispatch::Integration
     end
   end
 
+  context "when the gem requires MFA through its organization" do
+    setup do
+      @rubygem.update!(organization: create(:organization, mfa_required: true))
+      post(authenticate_session_path(verify_password: { password: PasswordHelpers::SECURE_TEST_PASSWORD }))
+    end
+
+    context "for an owner without MFA" do
+      should "still list trusted publishers" do
+        get rubygem_trusted_publishers_url(@rubygem.slug)
+
+        assert_response :success
+      end
+
+      should "redirect away from the new form" do
+        get new_rubygem_trusted_publisher_url(@rubygem.slug)
+
+        assert_denied_for_missing_mfa
+      end
+
+      should "not create a trusted publisher" do
+        assert_no_difference ["OIDC::RubygemTrustedPublisher.count", "OIDC::TrustedPublisher::GitHubAction.count"] do
+          post_trusted_publisher
+        end
+
+        assert_denied_for_missing_mfa
+        assert_not_requested :get, "https://api.github.com/users/example"
+      end
+
+      should "not destroy a trusted publisher" do
+        assert_no_difference "OIDC::RubygemTrustedPublisher.count" do
+          delete rubygem_trusted_publisher_url(@rubygem.slug, @trusted_publisher)
+        end
+
+        assert_denied_for_missing_mfa
+        assert OIDC::RubygemTrustedPublisher.exists?(@trusted_publisher.id)
+      end
+    end
+
+    context "for an owner with MFA" do
+      setup do
+        @user.update!(totp_seed: "123abc", mfa_level: :ui_and_api)
+      end
+
+      should "create a trusted publisher" do
+        stub_github_user
+
+        assert_difference "OIDC::RubygemTrustedPublisher.count" do
+          post_trusted_publisher
+        end
+
+        assert_redirected_to rubygem_trusted_publishers_url(@rubygem.slug)
+      end
+
+      should "destroy a trusted publisher" do
+        assert_difference "OIDC::RubygemTrustedPublisher.count", -1 do
+          delete rubygem_trusted_publisher_url(@rubygem.slug, @trusted_publisher)
+        end
+
+        assert_redirected_to rubygem_trusted_publishers_url(@rubygem.slug)
+      end
+    end
+  end
+
+  context "when the gem requires MFA through its metadata" do
+    setup do
+      create(:version, :mfa_required, rubygem: @rubygem, number: "2.0.0")
+      post(authenticate_session_path(verify_password: { password: PasswordHelpers::SECURE_TEST_PASSWORD }))
+    end
+
+    should "not create a trusted publisher for an owner without MFA" do
+      assert_no_difference "OIDC::RubygemTrustedPublisher.count" do
+        post_trusted_publisher
+      end
+
+      assert_denied_for_missing_mfa
+    end
+
+    should "not destroy a trusted publisher for an owner without MFA" do
+      assert_no_difference "OIDC::RubygemTrustedPublisher.count" do
+        delete rubygem_trusted_publisher_url(@rubygem.slug, @trusted_publisher)
+      end
+
+      assert_denied_for_missing_mfa
+    end
+  end
+
   context "without a verified session" do
     should "redirect index to verify" do
       get rubygem_trusted_publishers_url(@rubygem.slug)
@@ -257,5 +343,27 @@ class OIDC::RubygemTrustedPublishersControllerTest < ActionDispatch::Integration
         assert_response :forbidden
       end
     end
+  end
+
+  private
+
+  def stub_github_user
+    stub_request(:get, "https://api.github.com/users/example")
+      .to_return(status: 200, body: { id: "54321" }.to_json, headers: { "Content-Type" => "application/json" })
+  end
+
+  def post_trusted_publisher
+    trusted_publisher = build(:oidc_rubygem_trusted_publisher, rubygem: @rubygem)
+    post rubygem_trusted_publishers_url(@rubygem.slug), params: {
+      oidc_rubygem_trusted_publisher: {
+        trusted_publisher_type: trusted_publisher.trusted_publisher_type,
+        trusted_publisher_attributes: trusted_publisher.trusted_publisher.as_json
+      }
+    }
+  end
+
+  def assert_denied_for_missing_mfa
+    assert_redirected_to rubygem_trusted_publishers_url(@rubygem.slug)
+    assert_equal "This gem requires MFA. Enable MFA on your account to manage its trusted publishers.", flash[:error]
   end
 end

@@ -1217,6 +1217,7 @@ zh-CN:
       show:
         title:
     rubygem_trusted_publishers:
+      mfa_required:
       index:
         title:
         subtitle_owner_html:

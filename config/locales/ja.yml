@@ -1225,6 +1225,7 @@ ja:
       show:
         title: OIDC IDトークン
     rubygem_trusted_publishers:
+      mfa_required:
       index:
         title: 信頼できる発行元
         subtitle_owner_html: "%{gem_html}の信頼できる発行元"
