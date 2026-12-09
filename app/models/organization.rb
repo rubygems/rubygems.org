@@ -53,10 +53,12 @@ class Organization < ApplicationRecord
 
   def add_to_default_teams!(membership, actor:)
     return [] unless membership.confirmed?
+    return [] if deleted_at.present?
 
     transaction do
-      self.class.unscoped.lock.where(id:).pick(:id)
-      organization_teams.default_teams.where.not(id: membership.organization_team_memberships.select(:organization_team_id)).map do |team|
+      organization_teams.default_teams.each do |team|
+        next if team.team_memberships.where(membership:).present?
+
         team.team_memberships.create!(membership:).tap do
           team.record_member_event!(Events::OrganizationEvent::TEAM_MEMBER_ADDED, membership, actor)
         end
