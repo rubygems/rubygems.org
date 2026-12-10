@@ -213,7 +213,7 @@ class OrganizationTest < ActiveSupport::TestCase
     end
 
     should "raise error when all all-members is taken" do
-      organization = create(:organization)
+      create(:organization)
 
       assert_raises(ActiveRecord::RecordInvalid) { create(:organization_team, handle: "all-members", default: true) }
       assert_raises(ActiveRecord::RecordInvalid) { create(:organization_team, handle: "All-Members", default: true) }
