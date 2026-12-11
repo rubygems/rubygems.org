@@ -976,6 +976,67 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     end
   end
 
+  context "organization pages" do
+    setup do
+      @organization = create(:organization, handle: "arrakis", owners: [@user], rubygems: [create(:rubygem, number: "1.0.0")])
+    end
+
+    should "allow the request that reaches the limit" do
+      update_limit_for("organizations/ip:#{@ip_address}", Rack::Attack::ORGANIZATION_PAGE_LIMIT - 1)
+
+      get "/organizations/arrakis?sort=name", headers: { REMOTE_ADDR: @ip_address }
+
+      assert_response :success
+      assert_equal "name", response.cookies["gem_sort"]
+    end
+
+    should "throttle every organization page once the limit is reached, without running the page" do
+      update_limit_for("organizations/ip:#{@ip_address}", Rack::Attack::ORGANIZATION_PAGE_LIMIT)
+
+      get "/organizations/arrakis?sort=name", headers: { REMOTE_ADDR: @ip_address }
+
+      assert_response :too_many_requests
+      assert_nil response.cookies["gem_sort"]
+
+      get "/organizations/arrakis/gems", headers: { REMOTE_ADDR: @ip_address }
+
+      assert_response :too_many_requests
+
+      head "/organizations/arrakis", headers: { REMOTE_ADDR: @ip_address }
+
+      assert_response :too_many_requests
+    end
+
+    should "not throttle organization changes" do
+      update_limit_for("organizations/ip:#{@ip_address}", Rack::Attack::ORGANIZATION_PAGE_LIMIT)
+
+      patch "/organizations/arrakis", params: { organization: { name: "Dune" } }, headers: { REMOTE_ADDR: @ip_address }
+
+      refute_equal 429, response.status
+    end
+
+    should "not throttle other addresses or other pages" do
+      update_limit_for("organizations/ip:#{@ip_address}", Rack::Attack::ORGANIZATION_PAGE_LIMIT)
+
+      get "/organizations/arrakis", headers: { REMOTE_ADDR: "5.6.7.8" }
+
+      assert_response :success
+
+      get "/gems/#{@organization.rubygems.first.name}", headers: { REMOTE_ADDR: @ip_address }
+
+      assert_response :success
+    end
+
+    should "count each organization page request against the limit" do
+      2.times { get "/organizations/arrakis/gems", headers: { REMOTE_ADDR: @ip_address } }
+      update_limit_for("organizations/ip:#{@ip_address}", Rack::Attack::ORGANIZATION_PAGE_LIMIT - 2)
+
+      get "/organizations/arrakis", headers: { REMOTE_ADDR: @ip_address }
+
+      assert_response :too_many_requests
+    end
+  end
+
   private
 
   def sign_in_as(user)
