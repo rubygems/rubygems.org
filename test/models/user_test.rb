@@ -1058,6 +1058,19 @@ class UserTest < ActiveSupport::TestCase
         end
       end
     end
+
+    should "delete the account when one of the organizations is soft-deleted" do
+      @organization.update_column(:deleted_at, Time.current)
+
+      assert_difference [-> { Membership.count }, -> { OrganizationTeamMembership.count }], -2 do
+        assert_difference -> { @removed_events.call.count }, 2 do
+          @user.delete_account!
+        end
+      end
+
+      assert_predicate @user.reload, :discarded?
+      assert @removed_events.call.exists?(organization_id: @organization.id)
+    end
   end
 
   context "#remember_me!" do

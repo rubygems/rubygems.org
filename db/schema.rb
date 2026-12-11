@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_211609) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -611,6 +611,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.bigint "organization_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "default", default: false, null: false
     t.index "organization_id, lower((handle)::text)", name: "index_organization_team_handle_on_organizations", unique: true
   end
 

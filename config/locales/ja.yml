@@ -125,6 +125,8 @@ ja:
           attributes:
             handle:
               reserved:
+            base:
+              last_default_team:
         organization_team_membership:
           attributes:
             membership:

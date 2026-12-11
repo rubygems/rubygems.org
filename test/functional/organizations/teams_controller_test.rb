@@ -34,7 +34,7 @@ class Organizations::TeamsControllerTest < ActionDispatch::IntegrationTest
       get organization_teams_path(@organization)
 
       assert_response :success
-      assert_equal ["Alpha Team", "Zeta Team"], css_select("[data-testid=team-name]").map(&:text)
+      assert_equal ["All Organization Members", "Alpha Team", "Zeta Team"], css_select("[data-testid=team-name]").map(&:text)
       assert_equal 1, css_select("[data-testid=create-team]").size
     end
 
@@ -46,10 +46,12 @@ class Organizations::TeamsControllerTest < ActionDispatch::IntegrationTest
       end
 
       assert_response :success
-      assert_equal 2, css_select("[data-testid=team]").size
+      assert_equal 3, css_select("[data-testid=team]").size
     end
 
     should "show an empty state" do
+      OrganizationTeam.where(organization: @organization).delete_all
+
       get organization_teams_path(@organization)
 
       assert_response :success
@@ -63,7 +65,7 @@ class Organizations::TeamsControllerTest < ActionDispatch::IntegrationTest
       get organization_teams_path(@organization)
 
       assert_response :success
-      assert_equal ["Core Team"], css_select("[data-testid=team-name]").map(&:text)
+      assert_equal ["All Organization Members", "Core Team"], css_select("[data-testid=team-name]").map(&:text)
       assert_empty css_select("[data-testid=create-team]")
     end
 
@@ -144,7 +146,7 @@ class Organizations::TeamsControllerTest < ActionDispatch::IntegrationTest
 
       assert_redirected_to organization_teams_path(@organization)
       assert_equal "Team created.", flash[:notice]
-      team = @organization.organization_teams.sole
+      team = @organization.organization_teams.find_by!(handle: "core")
 
       assert_equal "core", team.handle
       assert_equal "Core Team", team.name
@@ -155,8 +157,8 @@ class Organizations::TeamsControllerTest < ActionDispatch::IntegrationTest
         post organization_teams_path(@organization), params: team_params
       end
 
-      team = @organization.organization_teams.sole
-      event = @organization.events.where(tag: Events::OrganizationEvent::TEAM_CREATED).sole
+      team = @organization.organization_teams.find_by!(handle: "core")
+      event = @organization.events.where(tag: Events::OrganizationEvent::TEAM_CREATED).order(:id).last
 
       assert_equal "core", event.additional.team
       assert_equal team, event.additional.team_gid.find

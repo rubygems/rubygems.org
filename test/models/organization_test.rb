@@ -193,4 +193,66 @@ class OrganizationTest < ActiveSupport::TestCase
       end
     end
   end
+
+  context "default team" do
+    should "be created with the organization" do
+      organization = create(:organization)
+      team = organization.organization_teams.sole
+
+      assert team.default
+      assert_equal "All Organization Members", team.name
+      assert_equal "all-members", team.handle
+      assert organization.events.exists?(tag: Events::OrganizationEvent::TEAM_CREATED)
+    end
+
+    should "roll back the organization when the default team cannot be created" do
+      OrganizationTeam.any_instance.stubs(:save!).raises(ActiveRecord::RecordInvalid)
+      assert_no_difference -> { Organization.count } do
+        assert_raises(ActiveRecord::RecordInvalid) { create(:organization) }
+      end
+    end
+
+    should "raise error when all all-members is taken" do
+      create(:organization)
+
+      assert_raises(ActiveRecord::RecordInvalid) { create(:organization_team, handle: "all-members", default: true) }
+      assert_raises(ActiveRecord::RecordInvalid) { create(:organization_team, handle: "All-Members", default: true) }
+    end
+  end
+
+  context "#add_to_default_teams!" do
+    setup do
+      @organization = create(:organization)
+      @second_default = create(:organization_team, :default, organization: @organization)
+      @actor = create(:user)
+    end
+
+    should "add a confirmed membership to every default team with an event each" do
+      membership = create(:membership, organization: @organization)
+      assert_difference -> { @organization.events.where(tag: Events::OrganizationEvent::TEAM_MEMBER_ADDED).count }, 2 do
+        @organization.add_to_default_teams!(membership, actor: @actor)
+      end
+      assert_equal 2, membership.organization_team_memberships.count
+    end
+
+    should "skip default teams that already contain the membership" do
+      membership = create(:membership, organization: @organization)
+      @second_default.team_memberships.create!(membership:)
+      assert_difference -> { @organization.events.where(tag: Events::OrganizationEvent::TEAM_MEMBER_ADDED).count }, 1 do
+        @organization.add_to_default_teams!(membership, actor: @actor)
+      end
+    end
+
+    should "not add non-default teams or unconfirmed memberships" do
+      regular = create(:organization_team, organization: @organization)
+      pending = create(:membership, :pending, organization: @organization)
+      @organization.add_to_default_teams!(pending, actor: @actor)
+
+      assert_empty pending.organization_team_memberships
+      membership = create(:membership, organization: @organization)
+      @organization.add_to_default_teams!(membership, actor: @actor)
+
+      refute_includes regular.memberships, membership
+    end
+  end
 end
