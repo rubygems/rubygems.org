@@ -51,7 +51,6 @@ gem "validates_formatting_of", "~> 0.9"
 gem "opensearch-ruby", "~> 3.4"
 gem "searchkick", "~> 6.2"
 gem "faraday_middleware-aws-sigv4", "~> 1.0"
-gem "xml-simple", "~> 1.1"
 gem "rack-attack", "~> 6.8"
 gem "rqrcode", "~> 3.2"
 gem "rotp", "~> 6.4"
@@ -66,7 +65,6 @@ gem "phlex-rails", "~> 2.4"
 gem "discard", "~> 2.0"
 gem "user_agent_parser", "~> 2.21"
 gem "pghero", "~> 4.1"
-gem "faraday-multipart", "~> 1.2"
 gem "sigstore", "~> 0.3.0"
 gem "kramdown", "~> 2.6"
 gem "zlib", "~> 3.2"
@@ -96,7 +94,6 @@ gem "pp", "0.6.4"
 
 # Former default gems
 gem "csv", "~> 3.3" # zeitwerk-2.6.12
-gem "observer", "~> 0.1.2" # launchdarkly-server-sdk-8.0.0
 
 # TODO: Remove this when the rails upstream merges the patch
 # json 3.0 dropped the positional options hash from JSON.parse, which
@@ -159,8 +156,5 @@ group :test do
   gem "simplecov", "~> 1.3", require: false
   gem "simplecov-cobertura", "~> 4.0", require: false
   gem "aggregate_assertions", "~> 0.3.0"
-  gem "minitest-gcstats", "~> 1.3"
   gem "minitest-reporters", "~> 1.8"
 end
-
-gem "avo_upgrade", "~> 0.1.1", group: :development
