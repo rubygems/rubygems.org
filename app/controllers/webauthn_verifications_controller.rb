@@ -7,8 +7,8 @@ class WebauthnVerificationsController < ApplicationController
 
   before_action :disable_cache
   before_action :set_verification_status_session, only: :authenticate
-  before_action :set_verification, :set_user, except: %i[successful_verification failed_verification]
-  before_action :check_show_verification_status, only: %i[successful_verification failed_verification]
+  before_action :set_verification, :set_user, except: %i[successful_verification failed_verification unreachable_client]
+  before_action :check_show_verification_status, only: %i[successful_verification failed_verification unreachable_client]
 
   def prompt
     port = params[:port]
@@ -34,13 +34,18 @@ class WebauthnVerificationsController < ApplicationController
     @verification.expire_path_token
 
     return render plain: "success" if browser.safari?
-    redirect_to(URI::HTTP.build(host: "localhost", port: port.to_i, query: { code: @verification.otp }.to_query).to_s,
-                allow_other_host: true)
+    callback_url = URI::HTTP.build(host: "localhost", port: port.to_i, query: { code: @verification.otp }.to_query).to_s
+    return render json: { callback_url: } if request.accepts.include?(Mime[:json])
+    redirect_to(callback_url, allow_other_host: true)
   end
 
   def failed_verification
     @message = params.permit(:error).fetch(:error, "")
     logger.info("WebAuthn Verification failed", error: @message)
+  end
+
+  def unreachable_client
+    logger.info("WebAuthn Verification succeeded but the browser could not confirm that the client received it")
   end
 
   private

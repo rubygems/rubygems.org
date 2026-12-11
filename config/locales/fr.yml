@@ -786,6 +786,10 @@ fr:
     failed_verification:
       title:
       close_browser:
+    unreachable_client:
+      title:
+      unreachable:
+      check_terminal:
   organization_onboardings:
     confirm:
       success:
