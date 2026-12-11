@@ -98,6 +98,7 @@ class ApplicationController < ActionController::Base
   def cache_expiry_headers(expiry: 60, fastly_expiry: 3600)
     expires_in expiry, public: true
     fastly_expires_in fastly_expiry
+    request.session_options[:skip] = true
   end
 
   def fastly_expires_in(seconds, stale_while_revalidate: seconds / 2, stale_if_error: seconds / 2)
