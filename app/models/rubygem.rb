@@ -74,7 +74,9 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   # will create an event
   include Events::Recordable
 
-  has_one :most_recent_version, -> { most_recent_first }, class_name: "Version", inverse_of: :rubygem
+  has_one :most_recent_version, lambda {
+    from(Version.unscoped.order(:rubygem_id).most_recent_first.select(Arel.sql("DISTINCT ON (versions.rubygem_id) versions.*")), :versions)
+  }, class_name: "Version", inverse_of: :rubygem
 
   validates :name,
     length: { maximum: Gemcutter::MAX_FIELD_LENGTH },

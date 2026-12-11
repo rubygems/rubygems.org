@@ -498,6 +498,22 @@ class RubygemTest < ActiveSupport::TestCase
       assert_equal prerelease, Rubygem.preload(:most_recent_version).find(@rubygem.id).most_recent_version
     end
 
+    should "load only each gem's most recent version when preloading" do
+      newest = %w[1.0.0 1.1.0 2.0.0].map { |number| create(:version, rubygem: @rubygem, number:) }.last
+      other = create(:rubygem)
+      other_newest = %w[0.1.0 0.2.0 0.3.0].map { |number| create(:version, rubygem: other, number:) }.last
+      loaded = 0
+      count_versions = ->(*, payload) { loaded += payload[:record_count] if payload[:class_name] == "Version" }
+
+      preloaded = ActiveSupport::Notifications.subscribed(count_versions, "instantiation.active_record") do
+        Rubygem.where(id: [@rubygem.id, other.id]).preload(:most_recent_version).index_by(&:id)
+      end
+
+      assert_equal 2, loaded
+      assert_equal newest, preloaded.fetch(@rubygem.id).most_recent_version
+      assert_equal other_newest, preloaded.fetch(other.id).most_recent_version
+    end
+
     should "return latest version on the basis of version number" do
       version = create(:version, rubygem: @rubygem, number: "0.1.1", platform: "ruby", latest: true)
       create(:version, rubygem: @rubygem, number: "0.1.2.rc1", platform: "ruby")
