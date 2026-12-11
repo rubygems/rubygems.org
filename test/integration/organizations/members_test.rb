@@ -33,4 +33,24 @@ class Organizations::MembersTest < ActionDispatch::IntegrationTest
     assert_select "li a[href=?]", edit_organization_membership_path(@organization, @owner_membership), text: "#{@owner.handle} owner"
     assert_select "li a[href=?]", edit_organization_membership_path(@organization, @maintainer_membership), text: "#{@maintainer.handle} maintainer"
   end
+
+  should "set public cache headers for unauthenticated requests" do
+    get organization_memberships_path(@organization)
+
+    assert_response :success
+    assert_nil response.headers["Set-Cookie"]
+    assert_includes response.headers["Cache-Control"], "public"
+    assert_includes response.headers["Surrogate-Control"], "max-age=60"
+    assert_equal "organization/#{@organization.handle}/members", response.headers["Surrogate-Key"]
+  end
+
+  should "not set public cache headers for authenticated users" do
+    post session_path(session: { who: @owner.handle, password: PasswordHelpers::SECURE_TEST_PASSWORD })
+
+    get organization_memberships_path(@organization)
+
+    assert_response :success
+    refute_includes response.headers["Cache-Control"], "public"
+    assert_equal "max-age=0", response.headers["Surrogate-Control"]
+  end
 end
