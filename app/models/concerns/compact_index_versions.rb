@@ -27,26 +27,30 @@ module CompactIndexVersions
       map_gem_versions(execute_raw_sql(query).map { |v| [v["name"], [v]] }, version:)
     end
 
-    def each_compact_index_public_version(updated_at, version: self::CURRENT_VERSION, &block)
+    def each_compact_index_public_version(updated_at, version: self::CURRENT_VERSION, batch_size: 1000, &block)
       # Stream one CompactIndex::Gem at a time to avoid loading every version into memory.
       # When called without a block, return an Enumerator so callers can use .to_a, .map, etc.
-      return enum_for(__method__, updated_at, version:) unless block
+      return enum_for(__method__, updated_at, version:, batch_size:) unless block
 
       config = self::VERSIONS.fetch(version)
       checksum_column = config[:checksum_column]
       yanked_checksum_column = config[:yanked_checksum_column]
 
-      query = ["SELECT r.name, v.indexed, COALESCE(v.yanked_at, v.created_at) as stamp,
-                       v.sha256, COALESCE(v.#{yanked_checksum_column}, v.#{checksum_column}) as info_checksum,
-                       v.number, v.platform, v.ruby_abi, v.content_address
-                FROM rubygems AS r, versions AS v
-                WHERE v.rubygem_id = r.id AND
-                      (v.created_at <= ? OR v.yanked_at <= ?)
-                ORDER BY r.name COLLATE \"C\", stamp, v.number, v.platform, v.ruby_abi, v.content_address", updated_at, updated_at]
+      gem_ids = execute_raw_sql(["SELECT id FROM rubygems ORDER BY name COLLATE \"C\""]).column_values(0)
+      gem_ids.each_slice(batch_size) do |batch_ids|
+        query = ["SELECT r.name, v.indexed, COALESCE(v.yanked_at, v.created_at) as stamp,
+                         v.sha256, COALESCE(v.#{yanked_checksum_column}, v.#{checksum_column}) as info_checksum,
+                         v.number, v.platform, v.ruby_abi, v.content_address
+                  FROM rubygems AS r, versions AS v
+                  WHERE v.rubygem_id = r.id AND r.id IN (?) AND
+                        (v.created_at <= ? OR v.yanked_at <= ?)
+                  ORDER BY r.name COLLATE \"C\", stamp, v.number, v.platform, v.ruby_abi, v.content_address", batch_ids, updated_at, updated_at]
 
-      execute_raw_sql(query)
-        .chunk_while { |a, b| a["name"] == b["name"] }
-        .each { |rows| public_compact_index_gem(rows.first["name"], rows, version:, &block) }
+        rows = execute_raw_sql(query)
+        rows.chunk_while { |a, b| a["name"] == b["name"] }
+          .each { |gem_rows| public_compact_index_gem(gem_rows.first["name"], gem_rows, version:, &block) }
+        rows.clear
+      end
     end
 
     def compact_index_public_versions(updated_at, version: self::CURRENT_VERSION)
