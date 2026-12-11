@@ -1024,6 +1024,42 @@ class UserTest < ActiveSupport::TestCase
     end
   end
 
+  context "removing a user from their organizations" do
+    setup do
+      @user = create(:user, handle: "leaving")
+      @organization = create(:organization)
+      @other_organization = create(:organization)
+      @memberships = [@organization, @other_organization].map { create(:membership, user: @user, organization: it) }
+      @teams = @memberships.map do |membership|
+        create(:organization_team, organization: membership.organization).tap do |team|
+          create(:organization_team_membership, organization_team: team, membership:)
+        end
+      end
+      @removed_events = -> { Events::OrganizationEvent.where(tag: Events::OrganizationEvent::TEAM_MEMBER_REMOVED) }
+    end
+
+    should "remove memberships and record a team member removed event per team on account deletion" do
+      assert_difference [-> { @user.memberships.count }, -> { OrganizationTeamMembership.count }], -2 do
+        assert_difference -> { @removed_events.call.count }, 2 do
+          @user.delete_account!
+        end
+      end
+
+      events = @removed_events.call.order(:id)
+
+      assert_equal(@teams.map(&:handle), events.map { it.additional.team })
+      assert(events.all? { it.additional.member == "leaving" && it.additional.actor == "leaving" })
+    end
+
+    should "record a team member removed event per team on destroy" do
+      assert_difference [-> { Membership.count }, -> { OrganizationTeamMembership.count }], -2 do
+        assert_difference -> { @removed_events.call.count }, 2 do
+          @user.destroy!
+        end
+      end
+    end
+  end
+
   context "#remember_me!" do
     setup do
       @user = create(:user)
