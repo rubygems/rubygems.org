@@ -12,6 +12,30 @@ class ProfilesTest < ActionDispatch::IntegrationTest
     Kaminari.config.default_per_page = @original_per_page
   end
 
+  test "visitors load only the most recent version of each profile gem" do
+    user = create(:user)
+    rubygem = create(:rubygem, owners: [user], name: "manyversions", number: "1.0.0")
+    2.upto(10) { |minor| create(:version, rubygem:, number: "1.#{minor}.0") }
+
+    loaded = count_instantiated(Version) { get profile_path(user.handle) }
+
+    assert_response :success
+    assert page.has_content? "1.10.0"
+    assert_equal 1, loaded
+  end
+
+  test "visitors see an indexed version for a profile gem without a latest version" do
+    user = create(:user)
+    rubygem = create(:rubygem, owners: [user], name: "nolatest", number: "1.0.0")
+    create(:version, rubygem:, number: "2.0.0")
+    rubygem.versions.update_all(latest: false)
+
+    get profile_path(user.handle)
+
+    assert_response :success
+    assert page.has_content? "2.0.0"
+  end
+
   test "visitors can traverse every profile gem in each stable sort order" do
     user = create(:user)
     published = Time.utc(2026, 1, 1)

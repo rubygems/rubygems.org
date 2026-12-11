@@ -127,6 +127,11 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
     where(latest: true)
   end
 
+  def self.most_recent_candidates
+    where("#{quoted_table_name}.latest OR NOT EXISTS (SELECT 1 FROM #{quoted_table_name} latest_versions " \
+          "WHERE latest_versions.rubygem_id = #{quoted_table_name}.rubygem_id AND latest_versions.latest)")
+  end
+
   # The newest release on any platform first. Each platform's newest release
   # is marked latest, and a Ruby release wins a tie with a platform release of
   # the same number. Without a latest release, an indexed version wins and

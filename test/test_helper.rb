@@ -151,6 +151,15 @@ class ActiveSupport::TestCase
     end
   end
 
+  def count_instantiated(model, &)
+    count = 0
+    callback = lambda do |*, payload|
+      count += payload[:record_count] if payload[:class_name] == model.name
+    end
+    ActiveSupport::Notifications.subscribed(callback, "instantiation.active_record", &)
+    count
+  end
+
   def assert_event(tag, expected_additional, actual)
     refute_nil actual, "Expected event with tag #{tag} but none found"
     assert_equal tag, actual.tag

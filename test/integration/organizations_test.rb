@@ -18,6 +18,19 @@ class OrganizationsTest < ActionDispatch::IntegrationTest
     assert page.has_content? "arrakis"
   end
 
+  test "should load only the most recent version of each listed gem" do
+    organization = create(:organization, owners: [@user], handle: "arrakis", name: "Arrakis")
+    rubygem = create(:rubygem, name: "arrakis", number: "1.0.0")
+    2.upto(10) { |minor| create(:version, rubygem:, number: "1.#{minor}.0") }
+    organization.rubygems << rubygem
+
+    loaded = count_instantiated(Version) { get organization_path(organization) }
+
+    assert_response :success
+    assert page.has_content? "1.10.0"
+    assert_equal 1, loaded
+  end
+
   test "should show an organization when signed out" do
     organization = create(:organization, owners: [@user], handle: "arrakis", name: "Arrakis")
     delete sign_out_path
