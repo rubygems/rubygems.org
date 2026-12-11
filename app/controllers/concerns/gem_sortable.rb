@@ -23,4 +23,8 @@ module GemSortable
         default
       end
   end
+
+  def cacheable_request?
+    super && !@gem_sort_options&.include?(cookies[COOKIE])
+  end
 end

@@ -15,6 +15,9 @@ class Organizations::MembersController < Organizations::BaseController
       @memberships = @organization.memberships.includes(:user)
       @memberships_count = @organization.memberships.count
     end
+
+    set_surrogate_key "organization/#{@organization.handle}/members"
+    cache_expiry_headers(expiry: 60, fastly_expiry: 60) if cacheable_request?
   end
 
   def new
