@@ -166,6 +166,19 @@ class RubygemsHelperTest < ActionView::TestCase
 
       assert_predicate simple_markup(text), :html_safe?
     end
+
+    should "detect headings and lists without uppercase h2 headings" do
+      {
+        "= minitest" => "<h1",
+        "== \u4f7f\u3044\u65b9" => "<h2",
+        "* one\n* two" => "<ul>",
+        "1. first\n2. second" => "<ol>"
+      }.each do |text, element|
+        rendered = simple_markup(text)
+        assert_includes rendered, element
+        assert_predicate rendered, :html_safe?
+      end
+    end
   end
 
   context "link_to_github" do
