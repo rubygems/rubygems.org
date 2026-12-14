@@ -603,6 +603,7 @@ en:
             one: Assigned 1 gem to the team.
             other: Assigned %{count} gems to the team.
           none_selected: Select at least one gem to assign.
+          conflict: Those gems could not be assigned because the team changed. Please try again.
         destroy:
           unassigned: Unassigned %{name} from the team.
       gems_component:

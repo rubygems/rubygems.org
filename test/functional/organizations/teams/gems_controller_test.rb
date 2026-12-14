@@ -94,6 +94,30 @@ class Organizations::Teams::GemsControllerTest < ActionDispatch::IntegrationTest
       assert_equal [already, @alpha].sort_by(&:id), @team.rubygems.sort_by(&:id)
     end
 
+    should "assign nothing and explain when a selected gem moved to another organization" do
+      OrganizationTeam.any_instance.stubs(:assignable_rubygems).returns(stub(where: [@alpha, @beta]))
+      @beta.update!(organization: create(:organization))
+
+      assert_no_team_changes { assign(@alpha, @beta) }
+
+      assert_redirected_to organization_team_path(@organization, @team)
+      assert_equal "Those gems could not be assigned because the team changed. Please try again.", flash[:alert]
+      assert_empty @team.rubygems
+    end
+
+    should "assign nothing and explain when a selected gem was deleted" do
+      deleted = create(:rubygem, name: "deleted", organization: @organization)
+      OrganizationTeam.any_instance.stubs(:assignable_rubygems).returns(stub(where: [@alpha, deleted]))
+      Linkset.where(rubygem_id: deleted.id).delete_all
+      Rubygem.where(id: deleted.id).delete_all
+
+      assert_no_team_changes { assign(@alpha, deleted) }
+
+      assert_redirected_to organization_team_path(@organization, @team)
+      assert_equal "Those gems could not be assigned because the team changed. Please try again.", flash[:alert]
+      assert_empty @team.rubygems
+    end
+
     should "alert when nothing selected" do
       assert_no_team_changes { post organization_team_gems_path(@organization, @team) }
 
