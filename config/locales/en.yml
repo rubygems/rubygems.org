@@ -149,6 +149,10 @@ en:
             user_id:
               already_confirmed: "is already an owner of this gem"
               already_invited: "is already invited to this gem"
+        rubygem_transfer:
+          attributes:
+            created_by:
+              requires_mfa_for_organization: "must have MFA enabled to transfer gems to an organization that requires MFA"
         user:
           attributes:
             email:

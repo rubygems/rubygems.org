@@ -158,6 +158,10 @@ de:
             user_id:
               already_confirmed: ist bereits Eigentümer dieses Gems
               already_invited: wurde bereits zu diesem Gem eingeladen
+        rubygem_transfer:
+          attributes:
+            created_by:
+              requires_mfa_for_organization:
         user:
           attributes:
             email:

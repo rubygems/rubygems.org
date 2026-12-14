@@ -145,6 +145,10 @@ ja:
             user_id:
               already_confirmed: は既にこのgemの所有者です
               already_invited: は既にこのgemに招待されています
+        rubygem_transfer:
+          attributes:
+            created_by:
+              requires_mfa_for_organization:
         user:
           attributes:
             email:

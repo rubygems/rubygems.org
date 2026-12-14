@@ -130,7 +130,7 @@ class RubygemTransfer < ApplicationRecord
     return unless organization&.mfa_required?
     return if created_by&.mfa_enabled?
 
-    errors.add(:created_by, "must have MFA enabled to transfer gems to an organization that requires MFA")
+    errors.add(:created_by, :requires_mfa_for_organization)
   end
 
   def created_by_invite_permissions
