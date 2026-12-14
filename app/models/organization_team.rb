@@ -66,6 +66,7 @@ class OrganizationTeam < ApplicationRecord
 
   def unassign_rubygem!(rubygem, actor:)
     transaction do
+      lock!
       team_gem_responsibilities.find_by!(rubygem:).destroy!.tap do
         record_gem_event!(Events::OrganizationEvent::TEAM_GEM_UNASSIGNED, rubygem, actor)
       end
