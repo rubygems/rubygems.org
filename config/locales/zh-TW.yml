@@ -600,6 +600,7 @@ zh-TW:
             one:
             other:
           none_selected:
+          conflict:
         destroy:
           unassigned:
       gems_component:
