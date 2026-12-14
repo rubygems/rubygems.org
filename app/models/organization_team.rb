@@ -52,8 +52,11 @@ class OrganizationTeam < ApplicationRecord
   def assign_rubygems!(rubygems, actor:)
     transaction do
       lock!
-      assigned_ids = team_gem_responsibilities.where(rubygem: rubygems).pluck(:rubygem_id)
-      rubygems.reject { assigned_ids.include?(it.id) }.map do |rubygem|
+      ids = rubygems.map(&:id)
+      locked = Rubygem.where(id: ids).order(:id).lock.to_a
+      raise ActiveRecord::RecordNotFound.new("Rubygem not found", Rubygem.name) if locked.size < ids.uniq.size
+      assigned_ids = team_gem_responsibilities.where(rubygem: locked).pluck(:rubygem_id)
+      locked.reject { assigned_ids.include?(it.id) }.map do |rubygem|
         team_gem_responsibilities.create!(rubygem:).tap do
           record_gem_event!(Events::OrganizationEvent::TEAM_GEM_ASSIGNED, rubygem, actor)
         end
