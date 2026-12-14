@@ -254,7 +254,7 @@ spec:
           mountPath: /var/run/secrets/sigstore
           readOnly: true
       - name: nginx
-        image: nginx:1.31.9-alpine-slim@sha256:0b98e1db810be4f78a699dd2a98fa1c52b12a71e91872a00a2537b9a8b502be9
+        image: nginx:1.31.11-alpine-slim@sha256:16e1ee2677b0d3bd86f318c5d92e53e77fd84ee60a51313f712b805367059865
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8080
