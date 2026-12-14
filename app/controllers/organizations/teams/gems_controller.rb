@@ -14,7 +14,7 @@ class Organizations::Teams::GemsController < Organizations::BaseController
 
     assigned = @team.assign_rubygems!(rubygems, actor: current_user)
     redirect_to organization_team_path(@organization, @team), notice: t(".assigned", count: assigned.size)
-  rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid, ActiveRecord::InvalidForeignKey
+  rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid, ActiveRecord::InvalidForeignKey, ActiveRecord::RecordNotFound
     redirect_to organization_team_path(@organization, @team), alert: t(".conflict")
   end
 

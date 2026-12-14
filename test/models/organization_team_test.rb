@@ -238,6 +238,26 @@ class OrganizationTeamTest < ActiveSupport::TestCase
           assert_raises(ActiveRecord::RecordInvalid) { @team.assign_rubygems!([valid, foreign], actor: @actor) }
         end
       end
+
+      should "assign nothing when a gem moved to another organization after it was loaded" do
+        stale = org_gem("stale")
+        Rubygem.find(stale.id).update!(organization: create(:organization))
+
+        assert_no_difference [-> { TeamGemResponsibility.count }, -> { Events::OrganizationEvent.count }] do
+          assert_raises(ActiveRecord::RecordInvalid) { @team.assign_rubygems!([stale], actor: @actor) }
+        end
+      end
+
+      should "assign nothing when a gem was deleted after it was loaded" do
+        kept = org_gem("kept")
+        deleted = create(:rubygem, organization: @organization)
+        Linkset.where(rubygem_id: deleted.id).delete_all
+        Rubygem.where(id: deleted.id).delete_all
+
+        assert_no_difference [-> { TeamGemResponsibility.count }, -> { Events::OrganizationEvent.count }] do
+          assert_raises(ActiveRecord::RecordNotFound) { @team.assign_rubygems!([kept, deleted], actor: @actor) }
+        end
+      end
     end
 
     context "#unassign_rubygem!" do
