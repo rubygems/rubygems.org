@@ -49,4 +49,38 @@ class OrganizationTeamConcurrencyTest < ActiveSupport::TestCase
     assert_equal 1, TeamGemResponsibility.where(organization_team: @team).count
     assert_equal 1, Events::OrganizationEvent.where(organization: @organization, tag: Events::OrganizationEvent::TEAM_GEM_ASSIGNED).count
   end
+
+  test "concurrent unassigns of the same gem unassign it once" do
+    @team.assign_rubygems!([@rubygem], actor: @actor)
+    first_done = Queue.new
+    release = Queue.new
+
+    first = Thread.new do
+      ActiveRecord::Base.connection_pool.with_connection do
+        OrganizationTeam.transaction do
+          OrganizationTeam.find(@team.id).unassign_rubygem!(Rubygem.find(@rubygem.id), actor: @actor)
+          first_done << true
+          release.pop
+        end
+      end
+    end
+
+    first_done.pop
+    second = Thread.new do
+      ActiveRecord::Base.connection_pool.with_connection do
+        OrganizationTeam.find(@team.id).unassign_rubygem!(Rubygem.find(@rubygem.id), actor: @actor)
+        nil
+      rescue StandardError => e
+        e
+      end
+    end
+
+    Timeout.timeout(5) { Thread.pass until second.status == "sleep" || !second.alive? }
+    sleep 0.2
+    release << true
+    first.join
+
+    assert_kind_of ActiveRecord::RecordNotFound, second.value
+    assert_equal 1, Events::OrganizationEvent.where(organization: @organization, tag: Events::OrganizationEvent::TEAM_GEM_UNASSIGNED).count
+  end
 end
