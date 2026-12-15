@@ -525,7 +525,6 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
     ActiveRecord::Base.connection.execute(sanitized_query)
   end
 
-  # Teams belong to one organization, so a gem leaving it drops off them all.
   def remove_from_teams
     team_gem_responsibilities.delete_all
   end
