@@ -8,7 +8,8 @@ class Organizations::MembersController < Organizations::BaseController
   rescue_from Pundit::NotAuthorizedError, with: :render_not_found
 
   def index
-    if OrganizationPolicy.new(current_user, @organization).list_memberships?
+    @can_list_memberships = OrganizationPolicy.new(current_user, @organization).list_memberships?
+    if @can_list_memberships
       @memberships = @organization.memberships_including_unconfirmed.includes(:user)
       @memberships_count = @organization.memberships_including_unconfirmed.count
     else

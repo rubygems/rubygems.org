@@ -50,6 +50,15 @@ class Organizations::MembersTest < ActionDispatch::IntegrationTest
       edit_organization_membership_path(@organization, pending), text: "MFA disabled"
   end
 
+  should "not query per member when a maintainer lists members" do
+    post session_path(session: { who: @maintainer.handle, password: PasswordHelpers::SECURE_TEST_PASSWORD })
+
+    baseline = members_index_query_count
+    create_list(:membership, 4, organization: @organization)
+
+    assert_equal baseline, members_index_query_count
+  end
+
   should "not show member MFA status to a guest" do
     get organization_memberships_path(@organization)
 
@@ -87,5 +96,18 @@ class Organizations::MembersTest < ActionDispatch::IntegrationTest
     assert_response :success
     refute_includes response.headers["Cache-Control"], "public"
     assert_equal "max-age=0", response.headers["Surrogate-Control"]
+  end
+
+  private
+
+  def members_index_query_count
+    count = 0
+    counter = ->(*, payload) { count += 1 unless %w[SCHEMA TRANSACTION].include?(payload[:name]) }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      get organization_memberships_path(@organization)
+    end
+
+    assert_response :success
+    count
   end
 end
