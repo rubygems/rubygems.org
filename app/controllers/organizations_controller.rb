@@ -72,7 +72,7 @@ class OrganizationsController < Organizations::BaseController
   end
 
   def enabling_mfa_requirement_without_mfa?
-    !@organization.mfa_required? && organization_params[:mfa_required] == "1" && !current_user.mfa_enabled?
+    !@organization.mfa_required? && ActiveModel::Type::Boolean.new.cast(organization_params[:mfa_required]) && !current_user.mfa_enabled?
   end
 
   def organization_params

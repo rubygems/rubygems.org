@@ -238,6 +238,21 @@ class OrganizationsTest < ActionDispatch::IntegrationTest
     assert_equal "Arrakis", organization.name
   end
 
+  test "owner without MFA cannot turn on the mfa requirement with another truthy value" do
+    organization = create(:organization, owners: [@user], name: "Arrakis")
+
+    %w[true on t].each do |truthy|
+      patch organization_path(organization), params: {
+        organization: { name: "New Name", mfa_required: truthy }
+      }
+
+      assert_response :success
+      assert page.has_content? "MFA requirement can only be turned on after you enable MFA on your account"
+      refute_predicate organization.reload, :mfa_required?
+      assert_equal "Arrakis", organization.name
+    end
+  end
+
   test "owner without MFA can still rename an organization that does not require MFA" do
     organization = create(:organization, owners: [@user])
 
