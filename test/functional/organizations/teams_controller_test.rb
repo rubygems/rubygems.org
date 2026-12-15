@@ -322,7 +322,7 @@ class Organizations::TeamsControllerTest < ActionDispatch::IntegrationTest
       get organization_team_path(@organization, @team)
 
       assert_response :success
-      assert_equal %w[zeta alpha], css_select("[data-testid=team-gem-name]").map(&:text)
+      assert_equal %w[zeta alpha], css_select("[data-testid=team-gem] [data-testid=gem-row-name]").map(&:text)
     end
 
     should "show the assign gems picker to an admin" do
@@ -370,7 +370,8 @@ class Organizations::TeamsControllerTest < ActionDispatch::IntegrationTest
       end
 
       assert_response :success
-      assert_equal 2, versions_loaded
+      assert_equal 3, versions_loaded
+      assert_select "[data-testid=team-gem] code", text: "1.4.0"
       picker_versions = css_select("[data-testid=add-gem-option] p").map { |line| line.text.split(" · ").first }
 
       assert_equal %w[2.0.0 2.0.0], picker_versions

@@ -29,11 +29,9 @@ class Organizations::Teams::GemsComponent < ApplicationComponent
   def gem_list(card)
     card.divided_list do
       @rubygems.each do |rubygem|
-        card.list_item(data: { testid: "team-gem" }) do
-          div(class: "flex flex-row w-full items-center justify-between gap-4") do
-            span(class: "font-semibold text-neutral-800 dark:text-white", data: { testid: "team-gem-name" }) { rubygem.name }
-            unassign_button(rubygem) if @can_manage
-          end
+        trailing = -> { unassign_button(rubygem) } if @can_manage
+        card.list_item_to(rubygem_path(rubygem.slug), trailing:, data: { turbo: false, testid: "team-gem" }) do
+          render Organizations::GemRowComponent.new(rubygem:, version: rubygem.latest_version)
         end
       end
     end
