@@ -33,6 +33,27 @@ class Rubygems::Transfer::OrganizationsControllerTest < ActionDispatch::Integrat
     assert_redirected_to rubygems_transfer_rubygems_path
   end
 
+  test "POST /rubygems/transfer/organization choosing an organization that requires MFA without MFA" do
+    @organization.update!(mfa_required: true)
+
+    assert_no_difference -> { RubygemTransfer.count } do
+      post organization_transfer_rubygems_path(as: @user), params: { rubygem_transfer: { organization: @organization.handle } }
+    end
+
+    assert_response :unprocessable_content
+    assert_select "li", text: "Created by must have MFA enabled to transfer gems to an organization that requires MFA"
+  end
+
+  test "POST /rubygems/transfer/organization choosing an organization that requires MFA with MFA" do
+    @organization.update!(mfa_required: true)
+    @user.update!(totp_seed: "123abc", mfa_level: :ui_and_api)
+
+    post organization_transfer_rubygems_path(as: @user), params: { rubygem_transfer: { organization: @organization.handle } }
+
+    assert_redirected_to rubygems_transfer_rubygems_path
+    assert RubygemTransfer.exists?(organization: @organization, created_by: @user, status: :pending)
+  end
+
   test "POST /rubygems/transfer/organization with non-owner user" do
     non_owner = create(:user)
     post organization_transfer_rubygems_path(as: non_owner), params: { rubygem_transfer: { organization: @organization.handle } }

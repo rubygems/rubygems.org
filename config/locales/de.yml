@@ -70,6 +70,8 @@ de:
       update: Aktualisiere %{model}
   activerecord:
     attributes:
+      organization:
+        mfa_required:
       linkset:
         bugs: Bug Tracker URL
         changelog: Changelog
@@ -134,6 +136,9 @@ de:
           attributes:
             handle:
               invalid:
+            mfa_required:
+              cannot_be_turned_off:
+              requires_your_mfa:
         organization_team:
           attributes:
             handle:
@@ -153,6 +158,10 @@ de:
             user_id:
               already_confirmed: ist bereits Eigentümer dieses Gems
               already_invited: wurde bereits zu diesem Gem eingeladen
+        rubygem_transfer:
+          attributes:
+            created_by:
+              requires_mfa_for_organization:
         user:
           attributes:
             email:
@@ -552,6 +561,10 @@ de:
     index:
       title:
       no_organizations:
+    edit:
+      mfa_required_label:
+      mfa_required_hint:
+      mfa_required_locked_hint:
     show:
       organization:
       gems:
@@ -564,7 +577,9 @@ de:
       transfer:
       reservations:
       teams:
+    mfa_required_html:
     members:
+      mfa_required_html:
       create:
         user_already_invited:
         user_not_found:
@@ -582,18 +597,21 @@ de:
         pending:
         invitation_expires_html:
         invitation_expired:
+        mfa_disabled:
       edit:
         update:
         delete:
         resend_invitation:
         invitation_expires_html:
         invitation_expired:
+        mfa_disabled:
       new:
         handle:
         role:
         create:
         invite:
     gem_name_reservations:
+      mfa_required_html:
       create:
         gem_name_reserved:
       destroy:
@@ -614,6 +632,7 @@ de:
         unlimited:
         disclaimer:
     teams:
+      mfa_required_html:
       create:
         team_created:
       index:
@@ -1276,6 +1295,7 @@ de:
       show:
         title:
     rubygem_trusted_publishers:
+      mfa_required_html:
       index:
         title:
         subtitle_owner_html:

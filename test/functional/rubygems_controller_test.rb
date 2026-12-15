@@ -24,6 +24,38 @@ class RubygemsControllerTest < ActionController::TestCase
       end
     end
 
+    context "On GET to show for an organization gem" do
+      setup do
+        @rubygem = create(:rubygem, number: "1.0.0")
+      end
+
+      should "show the requires MFA badge when the organization requires MFA" do
+        create(:organization, mfa_required: true, rubygems: [@rubygem])
+        get :show, params: { id: @rubygem.slug }
+
+        assert_response :success
+        assert_includes response.body, I18n.t("rubygems.aside.requires_mfa")
+      end
+
+      should "show the requires MFA badge on a yanked gem page when the organization requires MFA" do
+        yanked = create(:version, :yanked, created_at: 1.minute.ago)
+        create(:organization, mfa_required: true, rubygems: [yanked.rubygem])
+        get :show, params: { id: yanked.rubygem.slug }
+
+        assert_response :success
+        assert_includes response.body, "This gem is not currently hosted on RubyGems.org"
+        assert_includes response.body, I18n.t("rubygems.aside.requires_mfa")
+      end
+
+      should "not show the requires MFA badge when the organization does not require MFA" do
+        create(:organization, rubygems: [@rubygem])
+        get :show, params: { id: @rubygem.slug }
+
+        assert_response :success
+        refute_includes response.body, I18n.t("rubygems.aside.requires_mfa")
+      end
+    end
+
     context "On GET to show for any gem without a linkset" do
       setup do
         @owners = [@user, create(:user)]

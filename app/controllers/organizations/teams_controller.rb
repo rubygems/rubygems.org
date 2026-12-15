@@ -19,11 +19,13 @@ class Organizations::TeamsController < Organizations::BaseController
 
   def new
     authorize @organization, :create_team?
+    verify_mfa_requirement!
     @team = @organization.organization_teams.build
   end
 
   def create
     authorize @organization, :create_team?
+    verify_mfa_requirement!
     @team = @organization.organization_teams.build(team_params)
 
     if @team.save_with_creation_event(actor: current_user)
@@ -34,6 +36,10 @@ class Organizations::TeamsController < Organizations::BaseController
   end
 
   private
+
+  def verify_mfa_requirement!
+    super(redirect_path: organization_teams_path(@organization), message_key: "organizations.teams.mfa_required_html")
+  end
 
   def organization_teams_enabled?
     FeatureFlag.enabled?(FeatureFlag::ORGANIZATION_TEAMS, @organization)

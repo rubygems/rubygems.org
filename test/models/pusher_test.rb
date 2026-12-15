@@ -1078,6 +1078,130 @@ class PusherTest < ActiveSupport::TestCase
       assert_equal "Could not find organization 'no-such-org'.", cutter.message
     end
 
+    context "when the organization requires MFA" do
+      setup do
+        @mfa_org = create(:organization, handle: "mfa-org", mfa_required: true, owners: [@user])
+      end
+
+      context "when a pending trusted publisher pushes a new gem for the organization" do
+        setup do
+          pending_publisher = create(:oidc_pending_trusted_publisher, rubygem_name: "mfa-pending-gem", user: @user)
+          @trusted_publisher = pending_publisher.trusted_publisher
+          api_key = create(:api_key, owner: @trusted_publisher, scopes: %i[push_rubygem])
+          create(:oidc_trusted_publisher_id_token, api_key:, asserted_owner: @user)
+          @cutter = push_gem_named("mfa-pending-gem", organization_handle: @mfa_org.handle, api_key:)
+        end
+
+        should "deny the publisher's user without MFA and create nothing" do
+          assert_no_changes -> { @mfa_org.events.ids } do
+            assert_new_gem_push_rejected @cutter
+          end
+          assert_match(/requires owners to enable MFA/, @cutter.message)
+        end
+
+        should "add the gem when the publisher's user has MFA" do
+          @user.enable_totp!("abc123", User.mfa_levels["ui_and_api"])
+
+          assert_predicate @cutter, :process, -> { @cutter.message }
+          rubygem = Rubygem.find_by!(name: "mfa-pending-gem")
+
+          assert_equal @mfa_org, rubygem.organization
+          assert rubygem.oidc_rubygem_trusted_publishers.exists?(trusted_publisher: @trusted_publisher)
+        end
+      end
+
+      context "with an existing organization gem" do
+        setup do
+          @org_gem = create(:rubygem, name: "mfa-org-gem", number: "1.0.0", organization: @mfa_org)
+          @cutter = push_gem_named("mfa-org-gem", version: "2.0.0")
+          @cutter.pull_spec
+          @cutter.find
+        end
+
+        should "deny an organization owner without MFA" do
+          refute @cutter.verify_mfa_requirement
+          assert_equal 403, @cutter.code
+          assert_match(/requires owners to enable MFA/, @cutter.message)
+        end
+
+        should "allow an organization owner with ui_and_api MFA" do
+          @user.enable_totp!("abc123", User.mfa_levels["ui_and_api"])
+
+          assert_predicate @cutter, :verify_mfa_requirement
+        end
+
+        should "exempt a trusted publisher" do
+          trusted_publisher = create(:oidc_rubygem_trusted_publisher, rubygem: @org_gem).trusted_publisher
+          api_key = create(:api_key, owner: trusted_publisher, scopes: %i[push_rubygem])
+          cutter = push_gem_named("mfa-org-gem", version: "2.0.0", api_key:)
+          cutter.pull_spec
+          cutter.find
+
+          assert_predicate cutter, :verify_mfa_requirement
+        end
+      end
+
+      context "when a maintainer pushes a new version of an existing organization gem" do
+        setup do
+          @maintainer = create(:user)
+          create(:membership, :maintainer, user: @maintainer, organization: @mfa_org)
+          @existing_gem = create(:rubygem, name: "mfa-maintained-gem", number: "1.0.0", organization: @mfa_org)
+          @maintainer_key = create(:api_key, owner: @maintainer, scopes: %i[push_rubygem])
+          @cutter = push_gem_named("mfa-maintained-gem", version: "2.0.0", api_key: @maintainer_key)
+        end
+
+        should "deny the push without MFA and store nothing" do
+          assert_no_difference "Version.count" do
+            refute @cutter.process
+          end
+          assert_equal 403, @cutter.code
+          assert_match(/requires owners to enable MFA/, @cutter.message)
+          assert_nil RubygemFs.instance.get("gems/mfa-maintained-gem-2.0.0.gem")
+        end
+
+        should "accept the push with ui_and_api MFA" do
+          @maintainer.enable_totp!("abc123", User.mfa_levels["ui_and_api"])
+
+          assert_difference "Version.count", 1 do
+            assert_predicate @cutter, :process, -> { @cutter.message }
+          end
+          refute_nil RubygemFs.instance.get("gems/mfa-maintained-gem-2.0.0.gem")
+        end
+      end
+
+      should "reject a new gem claimed for the organization by an admin without MFA" do
+        admin = create(:user)
+        create(:membership, :admin, user: admin, organization: @mfa_org)
+        api_key = create(:api_key, owner: admin)
+        cutter = push_gem_named("mfa-new-gem", organization_handle: @mfa_org.handle, api_key: api_key)
+
+        assert_new_gem_push_rejected cutter
+        assert_match(/requires owners to enable MFA/, cutter.message)
+        assert_nil RubygemFs.instance.get("gems/mfa-new-gem-1.0.0.gem")
+      end
+
+      should "accept a new gem claimed for the organization by an admin with MFA" do
+        admin = create(:user)
+        admin.enable_totp!("abc123", User.mfa_levels["ui_and_api"])
+        create(:membership, :admin, user: admin, organization: @mfa_org)
+        api_key = create(:api_key, owner: admin)
+        cutter = push_gem_named("mfa-new-gem", organization_handle: @mfa_org.handle, api_key: api_key)
+
+        assert_predicate cutter, :process, -> { cutter.message }
+        assert_equal @mfa_org, Rubygem.find_by!(name: "mfa-new-gem").organization
+      end
+    end
+
+    should "still claim a new gem for an organization without the MFA requirement" do
+      admin = create(:user)
+      create(:membership, :admin, user: admin, organization: @organization)
+      api_key = create(:api_key, owner: admin)
+      cutter = push_gem_named("no-mfa-new-gem", organization_handle: @organization.handle, api_key: api_key)
+
+      assert_predicate cutter, :process, -> { cutter.message }
+      assert_equal @organization, Rubygem.find_by!(name: "no-mfa-new-gem").organization
+    end
+
     should "ignore organization metadata on an existing user-owned gem" do
       rubygem = create(:rubygem, name: "user-owned-gem", number: "1.0.0", owners: [@user])
       cutter = push_gem_named("user-owned-gem", version: "2.0.0", organization_handle: @organization.handle)

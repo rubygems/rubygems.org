@@ -15,7 +15,12 @@
 
 <%= render CardComponent.new do |c| %>
   <%= c.head do %>
-    <%= c.title @membership.user.handle, icon: "organizations" %>
+    <div class="flex items-center gap-3">
+      <%= c.title @membership.user.handle, icon: "organizations" %>
+      <% unless @membership.user.mfa_enabled? %>
+        <span class="text-b4 text-red-600 dark:text-red-400" data-testid="member-mfa-status"><%= t(".mfa_disabled") %></span>
+      <% end %>
+    </div>
     <% if @membership.confirmed? %>
       <div class="flex flex-col">
         <p class="text-neutral-500 capitalize">Joined: <%= nice_date_for(@membership.confirmed_at) %></p>

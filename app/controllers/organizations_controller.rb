@@ -3,9 +3,9 @@
 class OrganizationsController < Organizations::BaseController
   include GemSortable
 
-  before_action :redirect_to_signin, only: :index, unless: :signed_in?
-  before_action :redirect_to_new_mfa, only: :index, if: :mfa_required_not_yet_enabled?
-  before_action :redirect_to_settings_strong_mfa_required, only: :index, if: :mfa_required_weak_level_enabled?
+  before_action :redirect_to_signin, except: :show, unless: :signed_in?
+  before_action :redirect_to_new_mfa, except: :show, if: :mfa_required_not_yet_enabled?
+  before_action :redirect_to_settings_strong_mfa_required, except: :show, if: :mfa_required_weak_level_enabled?
 
   before_action :find_organization, only: %i[show edit update]
   before_action :set_gem_sort, only: :show
@@ -42,15 +42,20 @@ class OrganizationsController < Organizations::BaseController
     add_breadcrumb t("breadcrumbs.settings")
 
     authorize @organization
+    verify_mfa_requirement!
   end
 
   def update
     authorize @organization
+    verify_mfa_requirement!
 
-    if @organization.update(organization_params)
+    if enabling_mfa_requirement_without_mfa?
+      @organization.errors.add(:mfa_required, :requires_your_mfa)
+      render :edit, status: :unprocessable_content
+    elsif @organization.update(organization_params)
       redirect_to organization_path(@organization)
     else
-      render :edit
+      render :edit, status: :unprocessable_content
     end
   end
 
@@ -60,7 +65,15 @@ class OrganizationsController < Organizations::BaseController
     @organization = Organization.find_by_handle!(params[:id])
   end
 
+  def verify_mfa_requirement!
+    super(redirect_path: organization_path(@organization), message_key: "organizations.mfa_required_html")
+  end
+
+  def enabling_mfa_requirement_without_mfa?
+    !@organization.mfa_required? && ActiveModel::Type::Boolean.new.cast(organization_params[:mfa_required]) && !current_user.mfa_enabled?
+  end
+
   def organization_params
-    params.expect(organization: %i[name])
+    params.expect(organization: %i[name mfa_required])
   end
 end

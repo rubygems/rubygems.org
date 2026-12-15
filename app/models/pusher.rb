@@ -57,8 +57,7 @@ class Pusher # rubocop:disable Metrics/ClassLength
   end
 
   def verify_mfa_requirement
-    (!api_key.user? || owner.mfa_enabled?) || !(version_mfa_required? || rubygem.metadata_mfa_required?) ||
-      notify("Rubygem requires owners to enable MFA. You must enable MFA before pushing new version.", 403)
+    (!api_key.user? || owner.mfa_enabled?) || !(version_mfa_required? || rubygem.requires_mfa?) || notify_mfa_required
   end
 
   def validate
@@ -515,9 +514,16 @@ class Pusher # rubocop:disable Metrics/ClassLength
     return notify("Could not find organization '#{organization_handle_from_spec}'.", 404) unless claimed_organization
 
     actor = api_key.user? ? owner : pending_trusted_publisher&.user
-    return rubygem.claim_for_organization(claimed_organization, by: actor) if actor && OrganizationPolicy.new(actor, claimed_organization).add_gem?
+    unless actor && OrganizationPolicy.new(actor, claimed_organization).add_gem?
+      return notify("You do not have permission to add a gem to organization '#{claimed_organization.handle}'.", 403)
+    end
+    return notify_mfa_required if claimed_organization.mfa_required? && !actor.mfa_enabled?
 
-    notify("You do not have permission to add a gem to organization '#{claimed_organization.handle}'.", 403)
+    rubygem.claim_for_organization(claimed_organization, by: actor)
+  end
+
+  def notify_mfa_required
+    notify("Rubygem requires owners to enable MFA. You must enable MFA before pushing new version.", 403)
   end
 
   def claimed_organization

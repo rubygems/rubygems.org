@@ -58,6 +58,8 @@ zh-TW:
       update:
   activerecord:
     attributes:
+      organization:
+        mfa_required:
       linkset:
         bugs: Bug 追蹤 URL
         changelog: 更新日誌
@@ -120,6 +122,9 @@ zh-TW:
           attributes:
             handle:
               invalid:
+            mfa_required:
+              cannot_be_turned_off:
+              requires_your_mfa:
         organization_team:
           attributes:
             handle:
@@ -139,6 +144,10 @@ zh-TW:
             user_id:
               already_confirmed: 已是此 Gem 的擁有者
               already_invited: 已獲邀加入此 Gem
+        rubygem_transfer:
+          attributes:
+            created_by:
+              requires_mfa_for_organization:
         user:
           attributes:
             email:
@@ -505,6 +514,10 @@ zh-TW:
     index:
       title:
       no_organizations:
+    edit:
+      mfa_required_label:
+      mfa_required_hint:
+      mfa_required_locked_hint:
     show:
       organization:
       gems:
@@ -517,7 +530,9 @@ zh-TW:
       transfer:
       reservations:
       teams:
+    mfa_required_html:
     members:
+      mfa_required_html:
       create:
         user_already_invited:
         user_not_found:
@@ -535,18 +550,21 @@ zh-TW:
         pending:
         invitation_expires_html:
         invitation_expired:
+        mfa_disabled:
       edit:
         update:
         delete:
         resend_invitation:
         invitation_expires_html:
         invitation_expired:
+        mfa_disabled:
       new:
         handle:
         role:
         create:
         invite:
     gem_name_reservations:
+      mfa_required_html:
       create:
         gem_name_reserved:
       destroy:
@@ -567,6 +585,7 @@ zh-TW:
         unlimited:
         disclaimer:
     teams:
+      mfa_required_html:
       create:
         team_created:
       index:
@@ -1190,6 +1209,7 @@ zh-TW:
       show:
         title:
     rubygem_trusted_publishers:
+      mfa_required_html:
       index:
         title:
         subtitle_owner_html:

@@ -9,6 +9,7 @@ class Organization < ApplicationRecord
     format: { with: Patterns::ORGANIZATION_HANDLE_PATTERN }
   validates :name, presence: true, length: { within: 2..255 }
   validate :handle_not_reserved
+  validate :mfa_required_not_turned_off, on: :update
 
   has_many :memberships, -> { where.not(confirmed_at: nil) }, dependent: :destroy, inverse_of: :organization
   has_many :unconfirmed_memberships, -> { where(confirmed_at: nil) }, class_name: "Membership", dependent: :destroy, inverse_of: :organization
@@ -86,7 +87,21 @@ class Organization < ApplicationRecord
     [GemNameReservation::ORGANIZATION_LIMIT - gem_name_reservations.count, 0].max
   end
 
+  def admin_set_mfa_required!(value)
+    @admin_mfa_override = true
+    update!(mfa_required: value)
+  ensure
+    @admin_mfa_override = false
+  end
+
   private
+
+  def mfa_required_not_turned_off
+    return if @admin_mfa_override
+    return unless mfa_required_changed?(from: true, to: false)
+
+    errors.add(:mfa_required, :cannot_be_turned_off)
+  end
 
   def handle_not_reserved
     return if handle.blank?

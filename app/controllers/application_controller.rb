@@ -25,7 +25,7 @@ class ApplicationController < ActionController::Base
   before_action :set_current_request
   after_action :deny_shared_cache_when_authenticated
 
-  add_flash_types :notice_html
+  add_flash_types :notice_html, :alert_html
 
   ###
   # Content security policy override for script-src

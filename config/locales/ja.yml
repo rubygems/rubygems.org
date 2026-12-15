@@ -59,6 +59,8 @@ ja:
       update: "%{model}を更新"
   activerecord:
     attributes:
+      organization:
+        mfa_required:
       linkset:
         bugs: バグトラッカーのURL
         changelog: 更新履歴のURL
@@ -121,6 +123,9 @@ ja:
           attributes:
             handle:
               invalid: は英字から始まり、英字、数字、アンダーバー、ハイフンのみが含まれていなければなりません
+            mfa_required:
+              cannot_be_turned_off:
+              requires_your_mfa:
         organization_team:
           attributes:
             handle:
@@ -140,6 +145,10 @@ ja:
             user_id:
               already_confirmed: は既にこのgemの所有者です
               already_invited: は既にこのgemに招待されています
+        rubygem_transfer:
+          attributes:
+            created_by:
+              requires_mfa_for_organization:
         user:
           attributes:
             email:
@@ -511,6 +520,10 @@ ja:
     index:
       title: 組織
       no_organizations: どの組織のメンバーでもありません。
+    edit:
+      mfa_required_label:
+      mfa_required_hint:
+      mfa_required_locked_hint:
     show:
       organization: 組織
       gems: gem
@@ -523,7 +536,9 @@ ja:
       transfer: 移動
       reservations:
       teams:
+    mfa_required_html:
     members:
+      mfa_required_html:
       create:
         user_already_invited: ユーザーは既に組織に招待されています。
         user_not_found: ユーザーが見つかりません。
@@ -541,18 +556,21 @@ ja:
         pending: 保留
         invitation_expires_html:
         invitation_expired:
+        mfa_disabled:
       edit:
         update: 更新
         delete: 削除
         resend_invitation: 招待を再送信
         invitation_expires_html:
         invitation_expired:
+        mfa_disabled:
       new:
         handle: ハンドル名
         role: ロール
         create: 作成
         invite: 招待
     gem_name_reservations:
+      mfa_required_html:
       create:
         gem_name_reserved:
       destroy:
@@ -573,6 +591,7 @@ ja:
         unlimited:
         disclaimer:
     teams:
+      mfa_required_html:
       create:
         team_created:
       index:
@@ -1210,6 +1229,7 @@ ja:
       show:
         title: OIDC IDトークン
     rubygem_trusted_publishers:
+      mfa_required_html:
       index:
         title: 信頼できる発行元
         subtitle_owner_html: "%{gem_html}の信頼できる発行元"

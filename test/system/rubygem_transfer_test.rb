@@ -77,7 +77,7 @@ class RubygemTransferSystemTest < ApplicationSystemTestCase
     visit organization_path(@organization.handle)
     click_on "Members"
 
-    assert_text "#{maintainer.handle} Pending", normalize_ws: true
+    assert_text "#{maintainer.handle} MFA disabled Pending", normalize_ws: true
   end
 
   test "transfer a rubygem to an organization with outside contributor" do

@@ -256,6 +256,90 @@ class Organizations::TeamsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  context "in an organization that requires MFA" do
+    setup do
+      @organization.update!(mfa_required: true)
+    end
+
+    context "as an admin without MFA" do
+      should "redirect away from the new team form" do
+        get new_organization_team_path(@organization)
+
+        assert_denied_for_missing_mfa
+      end
+
+      should "not create a team" do
+        assert_no_difference [-> { OrganizationTeam.count }, -> { Events::OrganizationEvent.count }] do
+          post organization_teams_path(@organization), params: team_params
+        end
+
+        assert_denied_for_missing_mfa
+      end
+
+      should "still list teams" do
+        get organization_teams_path(@organization)
+
+        assert_response :success
+      end
+
+      should "still show a team" do
+        team = create(:organization_team, organization: @organization)
+
+        get organization_team_path(@organization, team)
+
+        assert_response :success
+      end
+    end
+
+    context "as an admin with MFA" do
+      setup do
+        @user.update!(totp_seed: "123abc", mfa_level: :ui_and_api)
+      end
+
+      should "render the new team form" do
+        get new_organization_team_path(@organization)
+
+        assert_response :success
+      end
+
+      should "create a team" do
+        assert_difference [-> { @organization.organization_teams.count }, -> { Events::OrganizationEvent.count }], 1 do
+          post organization_teams_path(@organization), params: team_params
+        end
+
+        assert_redirected_to organization_teams_path(@organization)
+      end
+    end
+
+    should "be not found for a maintainer without MFA and create no team" do
+      @membership.update!(role: :maintainer)
+
+      assert_no_difference [-> { OrganizationTeam.count }, -> { Events::OrganizationEvent.count }] do
+        post organization_teams_path(@organization), params: team_params
+      end
+
+      assert_response :not_found
+      assert_nil flash[:alert_html]
+    end
+
+    should "be not found on the new team form for a non-member without MFA" do
+      sign_in_as(create(:user))
+
+      get new_organization_team_path(@organization)
+
+      assert_response :not_found
+      assert_nil flash[:alert_html]
+    end
+
+    should "be not found when the feature is disabled for the organization" do
+      disable_feature(FeatureFlag::ORGANIZATION_TEAMS)
+
+      get new_organization_team_path(@organization)
+
+      assert_response :not_found
+    end
+  end
+
   context "GET /organizations/:organization_handle/teams/:handle" do
     setup do
       @team = create(:organization_team, organization: @organization, handle: "core", name: "Core Team")
@@ -375,5 +459,12 @@ class Organizations::TeamsControllerTest < ActionDispatch::IntegrationTest
 
       assert_select "a[href=?]", organization_teams_path(@organization), count: 0
     end
+  end
+
+  private
+
+  def assert_denied_for_missing_mfa
+    assert_redirected_to organization_teams_path(@organization)
+    assert_equal "This organization requires MFA. <a href=\"/settings/edit\">Enable MFA on your account</a> to manage its teams.", flash[:alert_html]
   end
 end

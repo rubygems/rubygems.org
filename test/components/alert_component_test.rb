@@ -51,4 +51,16 @@ class AlertComponentTest < ComponentTest
     assert_text page, "Here's some info"
     refute_selector "button[title='Hide']"
   end
+
+  test "renders an html alert in the alert style" do
+    render_page(alert(style: :alert_html) { "Alert!" })
+
+    assert_selector ".bg-yellow-200.text-neutral-800"
+  end
+
+  test "renders an html error in the error style" do
+    render_page(alert(style: :error_html) { "Error!" })
+
+    assert_selector ".bg-red-200.text-neutral-800"
+  end
 end

@@ -193,4 +193,58 @@ class OrganizationTest < ActiveSupport::TestCase
       end
     end
   end
+
+  context "mfa_required" do
+    should "default to false" do
+      refute_predicate create(:organization), :mfa_required?
+    end
+
+    should "be able to be turned on" do
+      org = create(:organization)
+      org.update!(mfa_required: true)
+
+      assert_predicate org.reload, :mfa_required?
+    end
+
+    should "not be able to be turned off" do
+      org = create(:organization)
+      org.update!(mfa_required: true)
+
+      refute org.update(mfa_required: false)
+      assert_includes org.errors.details[:mfa_required], { error: :cannot_be_turned_off }
+      assert_predicate org.reload, :mfa_required?
+    end
+
+    should "stay on when other attributes are saved" do
+      org = create(:organization)
+      org.update!(mfa_required: true)
+      org.update!(name: "Renamed")
+
+      assert_predicate org.reload, :mfa_required?
+    end
+
+    should "be turned off by an admin" do
+      org = create(:organization)
+      org.update!(mfa_required: true)
+      org.admin_set_mfa_required!(false)
+
+      refute_predicate org.reload, :mfa_required?
+    end
+
+    should "be turned on by an admin" do
+      org = create(:organization)
+      org.admin_set_mfa_required!(true)
+
+      assert_predicate org.reload, :mfa_required?
+    end
+
+    should "not persist the admin bypass on the instance" do
+      org = create(:organization)
+      org.update!(mfa_required: true)
+      org.admin_set_mfa_required!(false)
+      org.update!(mfa_required: true)
+
+      refute org.update(mfa_required: false)
+    end
+  end
 end

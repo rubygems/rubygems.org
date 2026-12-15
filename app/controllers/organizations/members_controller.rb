@@ -8,7 +8,8 @@ class Organizations::MembersController < Organizations::BaseController
   rescue_from Pundit::NotAuthorizedError, with: :render_not_found
 
   def index
-    if OrganizationPolicy.new(current_user, @organization).list_memberships?
+    @can_list_memberships = OrganizationPolicy.new(current_user, @organization).list_memberships?
+    if @can_list_memberships
       @memberships = @organization.memberships_including_unconfirmed.includes(:user)
       @memberships_count = @organization.memberships_including_unconfirmed.count
     else
@@ -25,10 +26,12 @@ class Organizations::MembersController < Organizations::BaseController
 
     @membership = @organization.memberships.build
     authorize @membership, :create?
+    verify_mfa_requirement!
   end
 
   def edit
     authorize @membership, :edit?
+    verify_mfa_requirement!
   end
 
   def create
@@ -38,6 +41,7 @@ class Organizations::MembersController < Organizations::BaseController
     @membership.user = User.find_by(handle: membership_params[:membership][:user])
     @membership.invited_by = current_user
     authorize @membership, :create?
+    verify_mfa_requirement!
 
     if @membership.save
       OrganizationMailer.user_invited(@membership).deliver_later
@@ -50,6 +54,7 @@ class Organizations::MembersController < Organizations::BaseController
   def update
     @membership.assign_attributes(membership_params[:membership])
     authorize @membership, :update?
+    verify_mfa_requirement!
     if @membership.save
       redirect_to organization_memberships_path(@organization), notice: t(".member_updated")
     else
@@ -59,6 +64,7 @@ class Organizations::MembersController < Organizations::BaseController
 
   def destroy
     authorize @membership, :destroy?
+    verify_mfa_requirement!
     return redirect_to organization_memberships_path(@organization), alert: t(".cannot_remove_self") if current_user == @membership.user
     @membership.destroy!
 
@@ -69,6 +75,7 @@ class Organizations::MembersController < Organizations::BaseController
     return redirect_to organization_memberships_path(@organization), alert: t(".already_confirmed") if @membership.confirmed?
 
     authorize @organization, :invite_member?
+    verify_mfa_requirement!
 
     @membership.refresh_invitation!
     OrganizationMailer.user_invited(@membership).deliver_later
@@ -76,6 +83,10 @@ class Organizations::MembersController < Organizations::BaseController
   end
 
   private
+
+  def verify_mfa_requirement!
+    super(redirect_path: organization_memberships_path(@organization), message_key: "organizations.members.mfa_required_html")
+  end
 
   def find_membership
     @membership = @organization.memberships_including_unconfirmed.find(params.expect(:id))

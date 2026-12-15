@@ -4,6 +4,7 @@ require "test_helper"
 
 class Api::V1::DeletionsControllerTest < ActionController::TestCase
   include ActiveJob::TestHelper
+  include ActionMailer::TestHelper
 
   context "with yank rubygem api key scope" do
     setup do
@@ -279,6 +280,52 @@ class Api::V1::DeletionsControllerTest < ActionController::TestCase
             delete :create, params: { gem_name: @rubygem.slug, version: @v1.number }
           end
           should respond_with :forbidden
+        end
+      end
+
+      context "when the owning organization requires mfa" do
+        setup do
+          @org_gem = create(:rubygem, name: "org-gem")
+          @org_v1 = create(:version, rubygem: @org_gem, number: "0.1.0", platform: "ruby")
+          RubygemFs.instance.store("gems/#{@org_v1.full_name}.gem", "")
+          create(:organization, mfa_required: true, maintainers: [@user], rubygems: [@org_gem])
+        end
+
+        context "when user has mfa enabled" do
+          setup do
+            @user.enable_totp!(ROTP::Base32.random_base32, :ui_and_api)
+            @request.env["HTTP_OTP"] = ROTP::TOTP.new(@user.totp_seed).now
+            delete :create, params: { gem_name: @org_gem.slug, version: @org_v1.number }
+          end
+
+          should respond_with :success
+
+          should "yank the version" do
+            refute_predicate @org_v1.reload, :indexed?
+          end
+        end
+
+        context "when user has not mfa enabled" do
+          should "deny the yank and keep the version indexed" do
+            assert_no_difference "Deletion.count" do
+              assert_no_enqueued_emails do
+                delete :create, params: { gem_name: @org_gem.slug, version: @org_v1.number }
+              end
+            end
+
+            assert_response :forbidden
+            assert_includes @response.body, I18n.t("multifactor_auths.api.mfa_required")
+            assert_predicate @org_v1.reload, :indexed?
+          end
+        end
+      end
+
+      context "when the gem is outside any organization and has no mfa metadata" do
+        should "still allow an owner without mfa to yank" do
+          delete :create, params: { gem_name: @rubygem.slug, version: @v1.number }
+
+          assert_response :success
+          refute_predicate @v1.reload, :indexed?
         end
       end
 

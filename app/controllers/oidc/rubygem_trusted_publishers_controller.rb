@@ -6,6 +6,7 @@ class OIDC::RubygemTrustedPublishersController < ApplicationController
 
   before_action :find_rubygem
   before_action :find_rubygem_trusted_publisher, except: %i[index new create]
+  before_action :verify_mfa_requirement, only: %i[new create destroy]
   before_action :latest_version, only: %i[index new create]
   before_action :find_versioned_links, only: %i[index new create]
 
@@ -67,6 +68,13 @@ flash: { error: @rubygem_trusted_publisher.errors.full_messages.to_sentence })
     return unless @rubygem
 
     authorize @rubygem, :configure_trusted_publishers?
+  end
+
+  def verify_mfa_requirement
+    return if @rubygem.mfa_requirement_satisfied_for?(current_user)
+
+    message = t("oidc.rubygem_trusted_publishers.mfa_required_html", settings_path: edit_settings_path)
+    redirect_to rubygem_trusted_publishers_path(@rubygem.slug), flash: { error_html: message }
   end
 
   def find_rubygem_trusted_publisher

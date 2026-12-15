@@ -154,11 +154,38 @@ class Organizations::MembersControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "GET /organizations/:organization_handle/members/:id/edit shows the member's MFA is disabled" do
+    get edit_organization_membership_path(@organization, @membership)
+
+    assert_response :success
+    assert_select "[data-testid=member-mfa-status]", text: "MFA disabled"
+  end
+
+  test "GET /organizations/:organization_handle/members/:id/edit does not flag a member with MFA enabled" do
+    secured = create(:membership, organization: @organization, user: create(:user, :mfa_enabled))
+
+    get edit_organization_membership_path(@organization, secured)
+
+    assert_response :success
+    assert_select "[data-testid=member-mfa-status]", count: 0
+    refute_match(/MFA (enabled|disabled)/, response.body)
+  end
+
+  test "GET /organizations/:organization_handle/members/:id/edit for a pending invitation shows the invitee's MFA status" do
+    pending = create(:membership, :pending, organization: @organization, user: create(:user))
+
+    get edit_organization_membership_path(@organization, pending)
+
+    assert_response :success
+    assert_select "[data-testid=member-mfa-status]", text: "MFA disabled"
+  end
+
   test "GET /organizations/:organization_handle/members/:id/edit as a maintainer" do
     @membership.update(role: "maintainer")
     get edit_organization_membership_path(@organization, @membership)
 
     assert_response :not_found
+    refute_match(/MFA disabled/, response.body)
   end
 
   test "GET /organizations/:organization_handle/members/:id/edit as a guest" do
@@ -168,6 +195,7 @@ class Organizations::MembersControllerTest < ActionDispatch::IntegrationTest
     get edit_organization_membership_path(@organization, @membership)
 
     assert_response :not_found
+    refute_match(/MFA disabled/, response.body)
   end
 
   test "POST /organizations/:organization_handle/members" do
@@ -351,5 +379,201 @@ class Organizations::MembersControllerTest < ActionDispatch::IntegrationTest
     patch resend_invitation_organization_membership_path(@organization, pending_membership)
 
     assert_response :not_found
+  end
+
+  context "in an organization that requires MFA" do
+    setup do
+      @organization.update!(mfa_required: true)
+      @maintainer = create(:membership, organization: @organization, role: :maintainer).user
+      @pending = create(:membership, :pending, organization: @organization, user: create(:user),
+        invitation_expires_at: 1.day.from_now)
+    end
+
+    context "as an admin without MFA" do
+      should "redirect away from the invite form" do
+        get new_organization_membership_path(@organization)
+
+        assert_denied_for_missing_mfa
+      end
+
+      should "not invite a member" do
+        invitee = create(:user)
+
+        assert_no_difference -> { Membership.count } do
+          assert_no_enqueued_emails do
+            post organization_memberships_path(@organization), params: { membership: { user: invitee.handle, role: "maintainer" } }
+          end
+        end
+
+        assert_denied_for_missing_mfa
+        assert_nil @organization.memberships_including_unconfirmed.find_by(user: invitee)
+      end
+
+      should "redirect away from the edit form" do
+        get edit_organization_membership_path(@organization, @maintainer.memberships.first)
+
+        assert_denied_for_missing_mfa
+      end
+
+      should "not change a member's role" do
+        membership = @maintainer.memberships.first
+
+        patch organization_membership_path(@organization, membership), params: { membership: { role: "admin" } }
+
+        assert_denied_for_missing_mfa
+        assert_equal "maintainer", membership.reload.role
+      end
+
+      should "not remove a member" do
+        membership = @maintainer.memberships.first
+
+        assert_no_difference -> { Membership.count } do
+          delete organization_membership_path(@organization, membership)
+        end
+
+        assert_denied_for_missing_mfa
+        assert Membership.exists?(membership.id)
+      end
+
+      should "not resend an invitation" do
+        expires_at = @pending.invitation_expires_at
+
+        assert_no_enqueued_emails do
+          patch resend_invitation_organization_membership_path(@organization, @pending)
+        end
+
+        assert_denied_for_missing_mfa
+        assert_equal expires_at, @pending.reload.invitation_expires_at
+      end
+
+      should "still list members" do
+        get organization_memberships_path(@organization)
+
+        assert_response :success
+      end
+    end
+
+    context "as a maintainer without MFA" do
+      setup do
+        @membership.update!(role: :maintainer)
+        @other = @maintainer.memberships.first
+      end
+
+      should "be not found on the invite form" do
+        get new_organization_membership_path(@organization)
+
+        assert_not_found_without_mfa_prompt
+      end
+
+      should "be not found when inviting and invite no one" do
+        invitee = create(:user)
+
+        assert_no_difference -> { Membership.count } do
+          assert_no_enqueued_emails do
+            post organization_memberships_path(@organization), params: { membership: { user: invitee.handle, role: "maintainer" } }
+          end
+        end
+
+        assert_not_found_without_mfa_prompt
+      end
+
+      should "be not found on the edit form" do
+        get edit_organization_membership_path(@organization, @other)
+
+        assert_not_found_without_mfa_prompt
+      end
+
+      should "be not found when changing a role and leave it unchanged" do
+        patch organization_membership_path(@organization, @other), params: { membership: { role: "admin" } }
+
+        assert_not_found_without_mfa_prompt
+        assert_equal "maintainer", @other.reload.role
+      end
+
+      should "be not found when removing a member and keep them" do
+        assert_no_difference -> { Membership.count } do
+          delete organization_membership_path(@organization, @other)
+        end
+
+        assert_not_found_without_mfa_prompt
+      end
+
+      should "be not found when resending an invitation and send nothing" do
+        expires_at = @pending.invitation_expires_at
+
+        assert_no_enqueued_emails do
+          patch resend_invitation_organization_membership_path(@organization, @pending)
+        end
+
+        assert_not_found_without_mfa_prompt
+        assert_equal expires_at, @pending.reload.invitation_expires_at
+      end
+    end
+
+    should "send a signed out visitor to sign in" do
+      delete sign_out_path
+
+      get new_organization_membership_path(@organization)
+
+      assert_redirected_to sign_in_path
+    end
+
+    context "as an admin with MFA" do
+      setup do
+        @user.update!(totp_seed: "123abc", mfa_level: :ui_and_api)
+      end
+
+      should "invite a member" do
+        invitee = create(:user)
+
+        assert_difference -> { Membership.count }, 1 do
+          assert_enqueued_emails 1 do
+            post organization_memberships_path(@organization), params: { membership: { user: invitee.handle, role: "maintainer" } }
+          end
+        end
+
+        assert_redirected_to organization_memberships_path(@organization)
+      end
+
+      should "change a member's role" do
+        membership = @maintainer.memberships.first
+
+        patch organization_membership_path(@organization, membership), params: { membership: { role: "admin" } }
+
+        assert_redirected_to organization_memberships_path(@organization)
+        assert_equal "admin", membership.reload.role
+      end
+
+      should "remove a member" do
+        membership = @maintainer.memberships.first
+
+        delete organization_membership_path(@organization, membership)
+
+        assert_redirected_to organization_memberships_path(@organization)
+        refute Membership.exists?(membership.id)
+      end
+
+      should "resend an invitation" do
+        assert_enqueued_emails 1 do
+          patch resend_invitation_organization_membership_path(@organization, @pending)
+        end
+
+        assert_redirected_to organization_memberships_path(@organization)
+        assert_operator @pending.reload.invitation_expires_at, :>, 1.day.from_now
+      end
+    end
+  end
+
+  private
+
+  def assert_denied_for_missing_mfa
+    assert_redirected_to organization_memberships_path(@organization)
+    assert_equal "This organization requires MFA. <a href=\"/settings/edit\">Enable MFA on your account</a> to manage its members.",
+                 flash[:alert_html]
+  end
+
+  def assert_not_found_without_mfa_prompt
+    assert_response :not_found
+    assert_nil flash[:alert_html]
   end
 end

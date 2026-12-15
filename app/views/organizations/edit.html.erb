@@ -19,6 +19,20 @@
       ) %>
     </div>
 
+    <% locked = @organization.mfa_required_in_database %>
+    <div class="mt-8 pt-8 border-t border-neutral-200 dark:border-neutral-800">
+      <div class="flex items-center gap-2">
+        <%= form.check_box :mfa_required, { disabled: locked, checked: locked || @organization.mfa_required?, include_hidden: !locked, data: { testid: "organization-mfa-required" } } %>
+        <%= form.label :mfa_required, t(".mfa_required_label"), class: "text-b2 font-semibold" %>
+      </div>
+      <p class="text-b3 text-neutral-600 dark:text-neutral-500 mt-2">
+        <%= locked ? t(".mfa_required_locked_hint") : t(".mfa_required_hint") %>
+      </p>
+      <% @organization.errors.full_messages_for(:mfa_required).each do |message| %>
+        <p class="text-b3 text-red-600 mt-2"><%= message %></p>
+      <% end %>
+    </div>
+
     <div class="flex mt-10">
       <%= render ButtonComponent.new("Update", type: :submit, style: :outline) %>
     </div>
