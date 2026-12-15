@@ -612,6 +612,7 @@ en:
         unassign: Unassign
         assign_gems: Assign gems
         assign_selected: Assign selected
+        confirm_unassign: Unassign %{name} from %{team}?
         other_teams:
           zero: Not assigned to team
           one: Assigned to 1 other team
