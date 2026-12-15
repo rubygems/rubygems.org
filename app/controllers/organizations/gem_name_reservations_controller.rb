@@ -4,7 +4,7 @@ class Organizations::GemNameReservationsController < Organizations::BaseControll
   PER_PAGE = 50
 
   before_action :set_page, only: :index
-  before_action :verify_mfa_requirement, only: %i[new create destroy]
+  before_action :verify_mfa_requirement!, only: %i[new create destroy]
 
   rescue_from Pundit::NotAuthorizedError, with: :render_not_found
 
@@ -43,12 +43,11 @@ class Organizations::GemNameReservationsController < Organizations::BaseControll
 
   private
 
-  def verify_mfa_requirement
-    return unless @organization.mfa_required?
-    return if current_user.mfa_enabled?
-
-    message = t("organizations.gem_name_reservations.mfa_required_html", settings_path: edit_settings_path)
-    redirect_to organization_gem_name_reservations_path(@organization), alert_html: message
+  def verify_mfa_requirement!
+    super(
+      redirect_path: organization_gem_name_reservations_path(@organization),
+      message_key: "organizations.gem_name_reservations.mfa_required_html"
+    )
   end
 
   def gem_name_reservation_params

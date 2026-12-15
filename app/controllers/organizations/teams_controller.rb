@@ -2,7 +2,7 @@
 
 class Organizations::TeamsController < Organizations::BaseController
   before_action :render_not_found, unless: :organization_teams_enabled?
-  before_action :verify_mfa_requirement, only: %i[new create]
+  before_action :verify_mfa_requirement!, only: %i[new create]
 
   rescue_from Pundit::NotAuthorizedError, with: :render_not_found
 
@@ -36,11 +36,8 @@ class Organizations::TeamsController < Organizations::BaseController
 
   private
 
-  def verify_mfa_requirement
-    return unless @organization.mfa_required?
-    return if current_user.mfa_enabled?
-
-    redirect_to organization_teams_path(@organization), alert_html: t("organizations.teams.mfa_required_html", settings_path: edit_settings_path)
+  def verify_mfa_requirement!
+    super(redirect_path: organization_teams_path(@organization), message_key: "organizations.teams.mfa_required_html")
   end
 
   def organization_teams_enabled?

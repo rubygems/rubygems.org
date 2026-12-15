@@ -8,7 +8,7 @@ class OrganizationsController < Organizations::BaseController
   before_action :redirect_to_settings_strong_mfa_required, only: :index, if: :mfa_required_weak_level_enabled?
 
   before_action :find_organization, only: %i[show edit update]
-  before_action :verify_mfa_requirement, only: %i[edit update]
+  before_action :verify_mfa_requirement!, only: %i[edit update]
   before_action :set_gem_sort, only: :show
   before_action :set_page, only: :show
 
@@ -64,11 +64,8 @@ class OrganizationsController < Organizations::BaseController
     @organization = Organization.find_by_handle!(params[:id])
   end
 
-  def verify_mfa_requirement
-    return unless @organization.mfa_required?
-    return if current_user.mfa_enabled?
-
-    redirect_to organization_path(@organization), alert_html: t("organizations.mfa_required_html", settings_path: edit_settings_path)
+  def verify_mfa_requirement!
+    super(redirect_path: organization_path(@organization), message_key: "organizations.mfa_required_html")
   end
 
   def enabling_mfa_requirement_without_mfa?
