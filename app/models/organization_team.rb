@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class OrganizationTeam < ApplicationRecord
-  belongs_to :organization
+  belongs_to :organization, -> { unscope(where: :deleted_at) }, inverse_of: :organization_teams
   has_many :team_memberships, -> { order(:created_at, :id) },
     class_name: "OrganizationTeamMembership", dependent: :destroy, inverse_of: :organization_team
   has_many :memberships, through: :team_memberships
@@ -15,6 +15,12 @@ class OrganizationTeam < ApplicationRecord
 
   validates :name, presence: true,
     length: { within: 2..255 }
+
+  validate :ensure_another_default_team_remains, on: :update, if: -> { default_changed?(from: true, to: false) }
+
+  before_destroy :ensure_another_default_team, unless: :destroyed_by_association
+
+  scope :default_teams, -> { where(default: true) }
 
   def save_with_creation_event(actor:)
     return false unless new_record?
@@ -54,7 +60,7 @@ class OrganizationTeam < ApplicationRecord
     organization.record_event!(tag,
       team: handle, team_gid: to_gid,
       member: membership.user.display_handle, member_gid: membership.user.to_gid,
-      actor: actor.display_handle, actor_gid: actor.to_gid)
+      actor: actor&.display_handle, actor_gid: actor&.to_gid)
   end
 
   private
@@ -65,5 +71,24 @@ class OrganizationTeam < ApplicationRecord
     return unless Organization::Handle::RESTFUL_ACTIONS.include?(handle.to_s.downcase)
 
     errors.add(:handle, :reserved)
+  end
+
+  def other_default_team_exists?
+    organization.organization_teams.default_teams.where.not(id:).exists?
+  end
+
+  def ensure_another_default_team
+    return unless default_in_database
+
+    organization.lock!
+    return if other_default_team_exists?
+
+    errors.add(:base, :last_default_team)
+    throw :abort
+  end
+
+  def ensure_another_default_team_remains
+    organization.lock!
+    errors.add(:base, :last_default_team) unless other_default_team_exists?
   end
 end

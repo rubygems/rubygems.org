@@ -39,6 +39,8 @@ class OrganizationOnboarding < ApplicationRecord
 
     transaction do
       onboarded_organization = create_organization!
+      owner_membership = onboarded_organization.memberships.find { it.user_id == created_by.id }
+      onboarded_organization.add_to_default_teams!(owner_membership, actor: created_by)
       onboard_rubygems!(onboarded_organization)
 
       update!(
