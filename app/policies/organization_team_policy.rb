@@ -18,4 +18,12 @@ class OrganizationTeamPolicy < ApplicationPolicy
   def remove_member?
     organization_member_with_role?(user, :admin) || deny(t(:forbidden))
   end
+
+  def assign_gem?
+    organization_member_with_role?(user, :admin) || deny(t(:forbidden))
+  end
+
+  def unassign_gem?
+    organization_member_with_role?(user, :admin) || deny(t(:forbidden))
+  end
 end

@@ -19,6 +19,11 @@ class Organizations::TeamsController < Organizations::BaseController
     @can_manage_members = policy(@team).add_member?
     @team_memberships = @team.team_memberships.includes(membership: :user).load
     @addable_memberships = @can_manage_members ? @team.addable_memberships : []
+
+    @can_manage_gems = policy(@team).assign_gem?
+    @rubygems = @team.rubygems.preload(:latest_version, :gem_download).load
+    @assignable_rubygems = @can_manage_gems ? @team.assignable_rubygems.preload(:latest_version).load : []
+    @other_team_counts = @can_manage_gems ? @team.other_team_counts(@assignable_rubygems) : {}
   end
 
   def new

@@ -169,6 +169,161 @@ class OrganizationTeamTest < ActiveSupport::TestCase
     end
   end
 
+  def org_gem(name, **)
+    create(:rubygem, name:, organization: @organization, number: "1.0.0", **)
+  end
+
+  context "gems" do
+    setup do
+      @team = create(:organization_team)
+      @organization = @team.organization
+    end
+
+    should "list gems in the order they were assigned" do
+      zeta = org_gem("zeta")
+      alpha = org_gem("alpha")
+      [zeta, alpha].each do |rubygem|
+        travel 1.minute
+        @team.team_gem_responsibilities.create!(rubygem:)
+      end
+
+      assert_equal [zeta, alpha], @team.reload.rubygems.to_a
+    end
+
+    should "remove team rows when the gem is destroyed" do
+      responsibility = create(:team_gem_responsibility, organization_team: @team)
+
+      assert_difference -> { TeamGemResponsibility.count }, -1 do
+        responsibility.rubygem.destroy!
+      end
+    end
+
+    context "#assign_rubygems!" do
+      setup do
+        @actor = create(:user)
+      end
+
+      should "assign each gem and record an assigned event per gem" do
+        first = org_gem("first")
+        second = org_gem("second")
+        assigned_events = -> { @organization.events.where(tag: Events::OrganizationEvent::TEAM_GEM_ASSIGNED) }
+
+        assert_difference [-> { @team.team_gem_responsibilities.count }, -> { assigned_events.call.count }], 2 do
+          @team.assign_rubygems!([first, second], actor: @actor)
+        end
+
+        event = assigned_events.call.find_by("additional->>'rubygem' = ?", "first")
+
+        assert_equal @team.handle, event.additional.team
+        assert_equal @team, event.additional.team_gid.find
+        assert_equal first, event.additional.rubygem_gid.find
+        assert_equal @actor.display_handle, event.additional.actor
+        assert_equal @actor, event.additional.actor_gid.find
+      end
+
+      should "skip gems already assigned to the team" do
+        assigned = create(:team_gem_responsibility, organization_team: @team).rubygem
+        fresh = org_gem("fresh")
+
+        assert_difference [-> { @team.team_gem_responsibilities.count }, -> { Events::OrganizationEvent.count }], 1 do
+          assert_equal [fresh], @team.assign_rubygems!([assigned, fresh], actor: @actor).map(&:rubygem)
+        end
+      end
+
+      should "assign nothing and record nothing if any gem is invalid" do
+        valid = org_gem("valid")
+        foreign = create(:rubygem, organization: create(:organization), number: "1.0.0")
+
+        assert_no_difference [-> { TeamGemResponsibility.count }, -> { Events::OrganizationEvent.count }] do
+          assert_raises(ActiveRecord::RecordInvalid) { @team.assign_rubygems!([valid, foreign], actor: @actor) }
+        end
+      end
+
+      should "assign nothing when a gem moved to another organization after it was loaded" do
+        stale = org_gem("stale")
+        Rubygem.find(stale.id).update!(organization: create(:organization))
+
+        assert_no_difference [-> { TeamGemResponsibility.count }, -> { Events::OrganizationEvent.count }] do
+          assert_raises(ActiveRecord::RecordInvalid) { @team.assign_rubygems!([stale], actor: @actor) }
+        end
+      end
+
+      should "assign nothing when a gem was deleted after it was loaded" do
+        kept = org_gem("kept")
+        deleted = create(:rubygem, organization: @organization)
+        Linkset.where(rubygem_id: deleted.id).delete_all
+        Rubygem.where(id: deleted.id).delete_all
+
+        assert_no_difference [-> { TeamGemResponsibility.count }, -> { Events::OrganizationEvent.count }] do
+          assert_raises(ActiveRecord::RecordNotFound) { @team.assign_rubygems!([kept, deleted], actor: @actor) }
+        end
+      end
+    end
+
+    context "#unassign_rubygem!" do
+      setup do
+        @actor = create(:user)
+      end
+
+      should "unassign the gem and record an unassigned event" do
+        rubygem = create(:team_gem_responsibility, organization_team: @team).rubygem
+        unassigned_events = -> { @organization.events.where(tag: Events::OrganizationEvent::TEAM_GEM_UNASSIGNED) }
+
+        assert_difference -> { @team.team_gem_responsibilities.count }, -1 do
+          assert_difference -> { unassigned_events.call.count }, 1 do
+            @team.unassign_rubygem!(rubygem, actor: @actor)
+          end
+        end
+
+        event = unassigned_events.call.sole
+
+        assert_equal @team.handle, event.additional.team
+        assert_equal rubygem.name, event.additional.rubygem
+        assert_equal @actor.display_handle, event.additional.actor
+      end
+
+      should "raise not found unassigning a gem not assigned to the team" do
+        rubygem = org_gem("loose")
+
+        assert_no_difference [-> { TeamGemResponsibility.count }, -> { Events::OrganizationEvent.count }] do
+          assert_raises(ActiveRecord::RecordNotFound) { @team.unassign_rubygem!(rubygem, actor: @actor) }
+        end
+      end
+    end
+
+    context "#assignable_rubygems" do
+      should "include the organization's gems with versions not on the team, ordered by name" do
+        zeta = org_gem("zeta")
+        alpha = org_gem("alpha")
+
+        assert_equal [alpha, zeta], @team.assignable_rubygems.to_a
+      end
+
+      should "exclude gems on the team, gems without versions, and other organizations' gems" do
+        assigned = create(:team_gem_responsibility, organization_team: @team).rubygem
+        create(:rubygem, name: "unpublished", organization: @organization)
+        create(:rubygem, name: "elsewhere", organization: create(:organization), number: "1.0.0")
+        assignable = org_gem("assignable")
+
+        assert_equal [assignable], @team.assignable_rubygems.to_a
+        refute_includes @team.assignable_rubygems, assigned
+      end
+    end
+
+    context "#other_team_counts" do
+      should "count the other teams each gem is on, excluding this team" do
+        a = org_gem("a-gem")
+        b = org_gem("b-gem")
+        create_list(:organization_team, 2, organization: @organization).each do |other|
+          other.team_gem_responsibilities.create!(rubygem: a)
+        end
+        @team.team_gem_responsibilities.create!(rubygem: b)
+
+        assert_equal({ a.id => 2 }, @team.other_team_counts([a, b]))
+      end
+    end
+  end
+
   context "members" do
     setup do
       @team = create(:organization_team)
