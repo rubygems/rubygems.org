@@ -39,7 +39,7 @@ class Organizations::Teams::GemsComponent < ApplicationComponent
 
   def unassign_button(rubygem)
     render ButtonComponent.new(t(".unassign"), organization_team_gem_path(organization, @team, rubygem.name),
-      method: :delete, style: :plain, color: :red, size: :small, data: { testid: "remove-team-gem" })
+      method: :delete, style: :outline, color: :red, size: :small, data: { testid: "remove-team-gem" })
   end
 
   def assign_gems_form
