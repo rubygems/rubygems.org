@@ -40,7 +40,7 @@ class Organizations::TeamsController < Organizations::BaseController
     return unless @organization.mfa_required?
     return if current_user.mfa_enabled?
 
-    redirect_to organization_teams_path(@organization), alert: t("organizations.teams.mfa_required")
+    redirect_to organization_teams_path(@organization), alert_html: t("organizations.teams.mfa_required_html", settings_path: edit_settings_path)
   end
 
   def organization_teams_enabled?

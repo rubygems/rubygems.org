@@ -82,7 +82,8 @@ class Organizations::MembersController < Organizations::BaseController
     return unless @organization.mfa_required?
     return if current_user.mfa_enabled?
 
-    redirect_to organization_memberships_path(@organization), alert: t("organizations.members.mfa_required")
+    message = t("organizations.members.mfa_required_html", settings_path: edit_settings_path)
+    redirect_to organization_memberships_path(@organization), alert_html: message
   end
 
   def find_membership

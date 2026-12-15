@@ -533,9 +533,9 @@ en:
       transfer: Transfer
       reservations: Reserved Names
       teams: Teams
-    mfa_required: This organization requires MFA. Enable MFA on your account to change its settings.
+    mfa_required_html: This organization requires MFA. <a href="%{settings_path}">Enable MFA on your account</a> to change its settings.
     members:
-      mfa_required: This organization requires MFA. Enable MFA on your account to manage its members.
+      mfa_required_html: This organization requires MFA. <a href="%{settings_path}">Enable MFA on your account</a> to manage its members.
       create:
         user_already_invited: User already invited to the organization.
         user_not_found: User not found.
@@ -567,7 +567,7 @@ en:
         create: Create
         invite: Invite
     gem_name_reservations:
-      mfa_required: This organization requires MFA. Enable MFA on your account to manage its reserved names.
+      mfa_required_html: This organization requires MFA. <a href="%{settings_path}">Enable MFA on your account</a> to manage its reserved names.
       create:
         gem_name_reserved: Gem name reserved.
       destroy:
@@ -588,7 +588,7 @@ en:
         unlimited: Your organization can reserve an unlimited number of gem names.
         disclaimer: The RubyGems.org team reserves the right to deny any requested name reservation.
     teams:
-      mfa_required: This organization requires MFA. Enable MFA on your account to manage its teams.
+      mfa_required_html: This organization requires MFA. <a href="%{settings_path}">Enable MFA on your account</a> to manage its teams.
       create:
         team_created: Team created.
       index:
@@ -1215,7 +1215,7 @@ en:
       show:
         title: "OIDC ID Token"
     rubygem_trusted_publishers:
-      mfa_required: This gem requires MFA. Enable MFA on your account to manage its trusted publishers.
+      mfa_required_html: This gem requires MFA. <a href="%{settings_path}">Enable MFA on your account</a> to manage its trusted publishers.
       index:
         title: Trusted Publishers
         subtitle_owner_html: "Trusted publishers for %{gem_html}"

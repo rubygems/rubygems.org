@@ -47,7 +47,8 @@ class Organizations::GemNameReservationsController < Organizations::BaseControll
     return unless @organization.mfa_required?
     return if current_user.mfa_enabled?
 
-    redirect_to organization_gem_name_reservations_path(@organization), alert: t("organizations.gem_name_reservations.mfa_required")
+    message = t("organizations.gem_name_reservations.mfa_required_html", settings_path: edit_settings_path)
+    redirect_to organization_gem_name_reservations_path(@organization), alert_html: message
   end
 
   def gem_name_reservation_params

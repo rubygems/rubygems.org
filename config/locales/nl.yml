@@ -525,9 +525,9 @@ nl:
       transfer:
       reservations:
       teams:
-    mfa_required:
+    mfa_required_html:
     members:
-      mfa_required:
+      mfa_required_html:
       create:
         user_already_invited:
         user_not_found:
@@ -559,7 +559,7 @@ nl:
         create:
         invite:
     gem_name_reservations:
-      mfa_required:
+      mfa_required_html:
       create:
         gem_name_reserved:
       destroy:
@@ -580,7 +580,7 @@ nl:
         unlimited:
         disclaimer:
     teams:
-      mfa_required:
+      mfa_required_html:
       create:
         team_created:
       index:
@@ -1207,7 +1207,7 @@ nl:
       show:
         title:
     rubygem_trusted_publishers:
-      mfa_required:
+      mfa_required_html:
       index:
         title:
         subtitle_owner_html:

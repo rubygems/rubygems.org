@@ -73,7 +73,8 @@ flash: { error: @rubygem_trusted_publisher.errors.full_messages.to_sentence })
   def verify_mfa_requirement
     return if @rubygem.mfa_requirement_satisfied_for?(current_user)
 
-    redirect_to rubygem_trusted_publishers_path(@rubygem.slug), flash: { error: t("oidc.rubygem_trusted_publishers.mfa_required") }
+    message = t("oidc.rubygem_trusted_publishers.mfa_required_html", settings_path: edit_settings_path)
+    redirect_to rubygem_trusted_publishers_path(@rubygem.slug), flash: { error_html: message }
   end
 
   def find_rubygem_trusted_publisher

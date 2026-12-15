@@ -364,6 +364,7 @@ class OIDC::RubygemTrustedPublishersControllerTest < ActionDispatch::Integration
 
   def assert_denied_for_missing_mfa
     assert_redirected_to rubygem_trusted_publishers_url(@rubygem.slug)
-    assert_equal "This gem requires MFA. Enable MFA on your account to manage its trusted publishers.", flash[:error]
+    assert_equal "This gem requires MFA. <a href=\"/settings/edit\">Enable MFA on your account</a> to manage its trusted publishers.",
+                 flash[:error_html]
   end
 end

@@ -68,7 +68,7 @@ class OrganizationsController < Organizations::BaseController
     return unless @organization.mfa_required?
     return if current_user.mfa_enabled?
 
-    redirect_to organization_path(@organization), alert: t("organizations.mfa_required")
+    redirect_to organization_path(@organization), alert_html: t("organizations.mfa_required_html", settings_path: edit_settings_path)
   end
 
   def enabling_mfa_requirement_without_mfa?

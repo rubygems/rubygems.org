@@ -253,7 +253,17 @@ class OrganizationsTest < ActionDispatch::IntegrationTest
     get edit_organization_path(organization)
 
     assert_redirected_to organization_path(organization)
-    assert_equal "This organization requires MFA. Enable MFA on your account to change its settings.", flash[:alert]
+    assert_equal "This organization requires MFA. <a href=\"/settings/edit\">Enable MFA on your account</a> to change its settings.",
+                 flash[:alert_html]
+  end
+
+  test "owner without MFA sees a link to set up MFA after being redirected from the settings" do
+    organization = create(:organization, owners: [@user], mfa_required: true)
+
+    get edit_organization_path(organization)
+    follow_redirect!
+
+    assert_select "#flash_alert_html a[href=?]", edit_settings_path, text: "Enable MFA on your account"
   end
 
   test "owner without MFA cannot update an organization that requires MFA" do
@@ -262,7 +272,8 @@ class OrganizationsTest < ActionDispatch::IntegrationTest
     patch organization_path(organization), params: { organization: { name: "New Name" } }
 
     assert_redirected_to organization_path(organization)
-    assert_equal "This organization requires MFA. Enable MFA on your account to change its settings.", flash[:alert]
+    assert_equal "This organization requires MFA. <a href=\"/settings/edit\">Enable MFA on your account</a> to change its settings.",
+                 flash[:alert_html]
     assert_equal "Arrakis", organization.reload.name
     assert_predicate organization, :mfa_required?
   end

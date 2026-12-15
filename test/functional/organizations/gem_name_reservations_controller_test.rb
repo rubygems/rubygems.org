@@ -329,6 +329,7 @@ class Organizations::GemNameReservationsControllerTest < ActionDispatch::Integra
 
   def assert_denied_for_missing_mfa
     assert_redirected_to organization_gem_name_reservations_path(@organization)
-    assert_equal "This organization requires MFA. Enable MFA on your account to manage its reserved names.", flash[:alert]
+    assert_equal "This organization requires MFA. <a href=\"/settings/edit\">Enable MFA on your account</a> to manage its reserved names.",
+                 flash[:alert_html]
   end
 end

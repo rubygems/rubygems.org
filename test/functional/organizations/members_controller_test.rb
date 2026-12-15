@@ -503,6 +503,7 @@ class Organizations::MembersControllerTest < ActionDispatch::IntegrationTest
 
   def assert_denied_for_missing_mfa
     assert_redirected_to organization_memberships_path(@organization)
-    assert_equal "This organization requires MFA. Enable MFA on your account to manage its members.", flash[:alert]
+    assert_equal "This organization requires MFA. <a href=\"/settings/edit\">Enable MFA on your account</a> to manage its members.",
+                 flash[:alert_html]
   end
 end

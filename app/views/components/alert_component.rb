@@ -5,8 +5,7 @@ class AlertComponent < ApplicationComponent
 
   def initialize(style: :notice, closeable: false)
     super()
-    @style = style.to_sym
-    @style = :notice if @style == :notice_html
+    @style = style.to_s.delete_suffix("_html").to_sym
     @style = :neutral unless STYLES.key?(@style)
     @closeable = closeable
   end
@@ -17,7 +16,7 @@ class AlertComponent < ApplicationComponent
     p(data:, class: "flex flex-row items-center p-4 mb-10 rounded border text-b2 #{color} justify-between") do
       span(class: "flex flex-row items-center") do
         icon_tag(icon, size: 8, class: "#{icon_color} mr-3 h-8 w-8")
-        span(class: "align-middle", &)
+        span(class: "align-middle [&_a]:text-orange-700 [&_a]:underline dark:[&_a]:text-orange-400", &)
       end
       if closeable
         button(data: { action: "click->reveal#hide" }, title: t("hide"), class: "h-8 w-8 ml-6 items-center justify-center outline-none") do
