@@ -53,7 +53,7 @@ class CardComponent < ApplicationComponent
         span(class: "flex-1", &)
         render_icon("arrow-forward-ios", class: "w-8 h-8 ml-2 -mr-2 text-neutral-800 dark:text-white fill-current")
       end
-      div(class: "self-end px-4 pb-3 sm:self-auto sm:p-0") { trailing.call } if trailing
+      div(class: "self-end px-4 pt-3 pb-3 sm:self-auto sm:p-0") { trailing.call } if trailing
     end
   end
 
