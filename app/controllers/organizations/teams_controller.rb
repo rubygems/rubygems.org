@@ -2,7 +2,6 @@
 
 class Organizations::TeamsController < Organizations::BaseController
   before_action :render_not_found, unless: :organization_teams_enabled?
-  before_action :verify_mfa_requirement!, only: %i[new create]
 
   rescue_from Pundit::NotAuthorizedError, with: :render_not_found
 
@@ -20,11 +19,13 @@ class Organizations::TeamsController < Organizations::BaseController
 
   def new
     authorize @organization, :create_team?
+    verify_mfa_requirement!
     @team = @organization.organization_teams.build
   end
 
   def create
     authorize @organization, :create_team?
+    verify_mfa_requirement!
     @team = @organization.organization_teams.build(team_params)
 
     if @team.save_with_creation_event(actor: current_user)

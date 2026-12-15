@@ -303,6 +303,54 @@ class Organizations::GemNameReservationsControllerTest < ActionDispatch::Integra
       end
     end
 
+    context "as a maintainer without MFA" do
+      setup do
+        @membership.update!(role: :maintainer)
+      end
+
+      should "be not found on the reserve form" do
+        get new_organization_gem_name_reservation_path(@organization)
+
+        assert_not_found_without_mfa_prompt
+      end
+
+      should "be not found when reserving and reserve nothing" do
+        assert_no_difference -> { GemNameReservation.count } do
+          post organization_gem_name_reservations_path(@organization), params: { gem_name_reservation: { name: "new-gem" } }
+        end
+
+        assert_not_found_without_mfa_prompt
+      end
+
+      should "be not found when removing and keep the reservation" do
+        assert_no_difference -> { GemNameReservation.count } do
+          delete organization_gem_name_reservation_path(@organization, @reservation)
+        end
+
+        assert_not_found_without_mfa_prompt
+      end
+    end
+
+    should "be not found for a non-member without MFA" do
+      delete sign_out_path
+      outsider = create(:user)
+      post session_path(session: { who: outsider.handle, password: PasswordHelpers::SECURE_TEST_PASSWORD })
+
+      assert_no_difference -> { GemNameReservation.count } do
+        post organization_gem_name_reservations_path(@organization), params: { gem_name_reservation: { name: "new-gem" } }
+      end
+
+      assert_not_found_without_mfa_prompt
+    end
+
+    should "send a signed out visitor to sign in" do
+      delete sign_out_path
+
+      get new_organization_gem_name_reservation_path(@organization)
+
+      assert_redirected_to sign_in_path
+    end
+
     context "as an admin with MFA" do
       setup do
         @user.update!(totp_seed: "123abc", mfa_level: :ui_and_api)
@@ -331,5 +379,10 @@ class Organizations::GemNameReservationsControllerTest < ActionDispatch::Integra
     assert_redirected_to organization_gem_name_reservations_path(@organization)
     assert_equal "This organization requires MFA. <a href=\"/settings/edit\">Enable MFA on your account</a> to manage its reserved names.",
                  flash[:alert_html]
+  end
+
+  def assert_not_found_without_mfa_prompt
+    assert_response :not_found
+    assert_nil flash[:alert_html]
   end
 end

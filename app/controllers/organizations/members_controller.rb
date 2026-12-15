@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 class Organizations::MembersController < Organizations::BaseController
-  before_action :verify_mfa_requirement!, only: %i[new create edit update destroy resend_invitation]
   before_action :find_membership, only: %i[edit update destroy resend_invitation]
 
   skip_before_action :redirect_to_signin, only: %i[index]
@@ -26,10 +25,12 @@ class Organizations::MembersController < Organizations::BaseController
 
     @membership = @organization.memberships.build
     authorize @membership, :create?
+    verify_mfa_requirement!
   end
 
   def edit
     authorize @membership, :edit?
+    verify_mfa_requirement!
   end
 
   def create
@@ -39,6 +40,7 @@ class Organizations::MembersController < Organizations::BaseController
     @membership.user = User.find_by(handle: membership_params[:membership][:user])
     @membership.invited_by = current_user
     authorize @membership, :create?
+    verify_mfa_requirement!
 
     if @membership.save
       OrganizationMailer.user_invited(@membership).deliver_later
@@ -51,6 +53,7 @@ class Organizations::MembersController < Organizations::BaseController
   def update
     @membership.assign_attributes(membership_params[:membership])
     authorize @membership, :update?
+    verify_mfa_requirement!
     if @membership.save
       redirect_to organization_memberships_path(@organization), notice: t(".member_updated")
     else
@@ -60,6 +63,7 @@ class Organizations::MembersController < Organizations::BaseController
 
   def destroy
     authorize @membership, :destroy?
+    verify_mfa_requirement!
     return redirect_to organization_memberships_path(@organization), alert: t(".cannot_remove_self") if current_user == @membership.user
     @membership.destroy!
 
@@ -70,6 +74,7 @@ class Organizations::MembersController < Organizations::BaseController
     return redirect_to organization_memberships_path(@organization), alert: t(".already_confirmed") if @membership.confirmed?
 
     authorize @organization, :invite_member?
+    verify_mfa_requirement!
 
     @membership.refresh_invitation!
     OrganizationMailer.user_invited(@membership).deliver_later

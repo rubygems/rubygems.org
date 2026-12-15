@@ -311,14 +311,24 @@ class Organizations::TeamsControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
-    should "not create a team for a maintainer without MFA" do
+    should "be not found for a maintainer without MFA and create no team" do
       @membership.update!(role: :maintainer)
 
       assert_no_difference [-> { OrganizationTeam.count }, -> { Events::OrganizationEvent.count }] do
         post organization_teams_path(@organization), params: team_params
       end
 
-      assert_denied_for_missing_mfa
+      assert_response :not_found
+      assert_nil flash[:alert_html]
+    end
+
+    should "be not found on the new team form for a non-member without MFA" do
+      sign_in_as(create(:user))
+
+      get new_organization_team_path(@organization)
+
+      assert_response :not_found
+      assert_nil flash[:alert_html]
     end
 
     should "be not found when the feature is disabled for the organization" do

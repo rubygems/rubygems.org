@@ -253,6 +253,45 @@ class OrganizationsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "signed out visitor is sent to sign in from the settings of an organization that requires MFA" do
+    organization = create(:organization, mfa_required: true, name: "Arrakis")
+    delete sign_out_path
+
+    get edit_organization_path(organization)
+
+    assert_redirected_to sign_in_path
+
+    patch organization_path(organization), params: { organization: { name: "New Name" } }
+
+    assert_redirected_to sign_in_path
+    assert_equal "Arrakis", organization.reload.name
+  end
+
+  test "member without MFA who cannot manage settings is forbidden rather than asked for MFA" do
+    organization = create(:organization, owners: [create(:user)], admins: [@user], mfa_required: true, name: "Arrakis")
+
+    get edit_organization_path(organization)
+
+    assert_response :forbidden
+    assert_nil flash[:alert_html]
+
+    patch organization_path(organization), params: { organization: { name: "New Name" } }
+
+    assert_response :forbidden
+    assert_nil flash[:alert_html]
+    assert_equal "Arrakis", organization.reload.name
+  end
+
+  test "non-member without MFA is forbidden from the settings of an organization that requires MFA" do
+    organization = create(:organization, owners: [create(:user)], mfa_required: true, name: "Arrakis")
+
+    patch organization_path(organization), params: { organization: { name: "New Name" } }
+
+    assert_response :forbidden
+    assert_nil flash[:alert_html]
+    assert_equal "Arrakis", organization.reload.name
+  end
+
   test "owner without MFA can still rename an organization that does not require MFA" do
     organization = create(:organization, owners: [@user])
 

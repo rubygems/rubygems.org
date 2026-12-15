@@ -4,7 +4,6 @@ class Organizations::GemNameReservationsController < Organizations::BaseControll
   PER_PAGE = 50
 
   before_action :set_page, only: :index
-  before_action :verify_mfa_requirement!, only: %i[new create destroy]
 
   rescue_from Pundit::NotAuthorizedError, with: :render_not_found
 
@@ -19,11 +18,13 @@ class Organizations::GemNameReservationsController < Organizations::BaseControll
   def new
     @gem_name_reservation = @organization.gem_name_reservations.build
     authorize @gem_name_reservation, :new?
+    verify_mfa_requirement!
   end
 
   def create
     @gem_name_reservation = @organization.gem_name_reservations.build(gem_name_reservation_params)
     authorize @gem_name_reservation, :create?
+    verify_mfa_requirement!
 
     if @gem_name_reservation.save
       redirect_to organization_gem_name_reservations_path(@organization), notice: t(".gem_name_reserved")
@@ -35,6 +36,7 @@ class Organizations::GemNameReservationsController < Organizations::BaseControll
   def destroy
     @gem_name_reservation = @organization.gem_name_reservations.find(params.expect(:id))
     authorize @gem_name_reservation, :destroy?
+    verify_mfa_requirement!
 
     @gem_name_reservation.destroy!
 
