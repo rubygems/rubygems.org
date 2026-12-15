@@ -19,7 +19,23 @@ class Organizations::Teams::GemsComponentTest < ComponentTest
   should "list gems in the given order" do
     render_component(rubygems: [org_gem("zeta"), org_gem("alpha")])
 
-    assert_equal %w[zeta alpha], page.all("[data-testid=team-gem-name]").map(&:text)
+    assert_equal %w[zeta alpha], page.all("[data-testid=team-gem] [data-testid=gem-row-name]").map(&:text)
+  end
+
+  should "link each gem to its gem page and show its latest version" do
+    render_component(rubygems: [org_gem("acme.client", number: "2.3.4")], can_manage: false)
+
+    link = page.find("[data-testid=team-gem][href='/gems/acme.client']")
+
+    assert_equal "acme.client", link.find("[data-testid=gem-row-name]").text
+    assert_includes link.text, "2.3.4"
+  end
+
+  should "keep the unassign button outside the gem link" do
+    render_component(rubygems: [org_gem("acme.client")])
+
+    assert_selector "[data-testid=remove-team-gem]", count: 1
+    assert_no_selector "[data-testid=team-gem] [data-testid=remove-team-gem]"
   end
 
   should "show unassign buttons and the picker when the viewer can manage" do

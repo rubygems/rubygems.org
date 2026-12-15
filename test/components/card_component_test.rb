@@ -28,6 +28,18 @@ class CardComponentTest < ComponentTest
     refute_text "View all"
   end
 
+  should "render trailing content beside a list item link, outside it" do
+    render_page CardComponent.new do |c|
+      c.list do
+        c.list_item_to("rubygem_path(1)", trailing: -> { c.button(data: { testid: "trailing" }) { "Remove" } }) { "RubyGem1" }
+      end
+    end
+
+    assert_link "RubyGem1", href: "rubygem_path(1)"
+    assert_selector "li [data-testid=trailing]", text: "Remove"
+    assert_no_selector "a [data-testid=trailing]"
+  end
+
   should "render a card with custom title and scrollable content" do
     render_page CardComponent.new do |c|
       c.head do

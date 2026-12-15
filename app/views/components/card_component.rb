@@ -46,13 +46,14 @@ class CardComponent < ApplicationComponent
     end
   end
 
-  def list_item_to(url = nil, **options, &)
-    options[:class] = "#{options[:class]} #{LIST_ITEM_CLASSES}"
-    li do
+  def list_item_to(url = nil, trailing: nil, **options, &)
+    options[:class] = "#{options[:class]} #{LIST_ITEM_CLASSES}#{' flex-1 min-w-0' if trailing}"
+    li(class: ("flex flex-col sm:flex-row sm:items-center sm:gap-2" if trailing)) do
       link_to(url, **options) do
         span(class: "flex-1", &)
         render_icon("arrow-forward-ios", class: "w-8 h-8 ml-2 -mr-2 text-neutral-800 dark:text-white fill-current")
       end
+      div(class: "self-end px-4 pb-3 sm:self-auto sm:p-0") { trailing.call } if trailing
     end
   end
 

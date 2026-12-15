@@ -15,6 +15,21 @@ class Organizations::GemRowComponentTest < ComponentTest
     assert_text "42,000"
   end
 
+  should "show the given version instead of the most recent one" do
+    older = create(:version, rubygem: @rubygem, number: "0.9.0")
+    render Organizations::GemRowComponent.new(rubygem: @rubygem, version: older)
+
+    assert_selector "code", text: "0.9.0"
+    assert_no_text "1.2.3"
+  end
+
+  should "show only the name and downloads for a gem without versions" do
+    render Organizations::GemRowComponent.new(rubygem: create(:rubygem, name: "no-versions"))
+
+    assert_selector "[data-testid=gem-row-name]", text: "no-versions"
+    assert_no_selector "code"
+  end
+
   should "show the latest version's release date" do
     render Organizations::GemRowComponent.new(rubygem: @rubygem)
 
