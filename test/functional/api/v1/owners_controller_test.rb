@@ -365,7 +365,9 @@ class Api::V1::OwnersControllerTest < ActionController::TestCase
         context "api user has not enabled mfa" do
           should "refuse to add other user as gem owner" do
             assert_no_difference "Ownership.count" do
-              post :create, params: { rubygem_id: @org_gem.slug, email: @second_user.email }
+              assert_no_enqueued_emails do
+                post :create, params: { rubygem_id: @org_gem.slug, email: @second_user.email }
+              end
             end
 
             assert_response :forbidden
@@ -816,7 +818,9 @@ class Api::V1::OwnersControllerTest < ActionController::TestCase
         context "api user has not enabled mfa" do
           should "refuse to remove the gem owner" do
             assert_no_difference "Ownership.count" do
-              delete :destroy, params: { rubygem_id: @org_gem.slug, email: @second_user.email }
+              assert_no_enqueued_emails do
+                delete :destroy, params: { rubygem_id: @org_gem.slug, email: @second_user.email }
+              end
             end
 
             assert_response :forbidden
@@ -1097,7 +1101,9 @@ class Api::V1::OwnersControllerTest < ActionController::TestCase
       end
 
       should "refuse to update the role when the api user has not enabled mfa" do
-        patch :update, params: { rubygem_id: @rubygem.slug, email: @maintainer.email, role: :maintainer }
+        assert_no_enqueued_emails do
+          patch :update, params: { rubygem_id: @rubygem.slug, email: @maintainer.email, role: :maintainer }
+        end
 
         assert_response :forbidden
         assert_includes @response.body, I18n.t("multifactor_auths.api.mfa_required")

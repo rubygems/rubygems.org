@@ -4,6 +4,7 @@ require "test_helper"
 
 class Api::V1::DeletionsControllerTest < ActionController::TestCase
   include ActiveJob::TestHelper
+  include ActionMailer::TestHelper
 
   context "with yank rubygem api key scope" do
     setup do
@@ -307,7 +308,9 @@ class Api::V1::DeletionsControllerTest < ActionController::TestCase
         context "when user has not mfa enabled" do
           should "deny the yank and keep the version indexed" do
             assert_no_difference "Deletion.count" do
-              delete :create, params: { gem_name: @org_gem.slug, version: @org_v1.number }
+              assert_no_enqueued_emails do
+                delete :create, params: { gem_name: @org_gem.slug, version: @org_v1.number }
+              end
             end
 
             assert_response :forbidden

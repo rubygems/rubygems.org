@@ -150,7 +150,9 @@ class OwnersControllerTest < ActionController::TestCase
           context "owner has not enabled mfa" do
             should "forbid adding an owner" do
               assert_no_difference "Ownership.count" do
-                post :create, params: { handle: @new_owner.display_id, rubygem_id: @org_gem.name, role: :owner }
+                assert_no_enqueued_emails do
+                  post :create, params: { handle: @new_owner.display_id, rubygem_id: @org_gem.name, role: :owner }
+                end
               end
 
               assert_response :forbidden
@@ -179,7 +181,9 @@ class OwnersControllerTest < ActionController::TestCase
 
             should "forbid adding an owner" do
               assert_no_difference "Ownership.count" do
-                post :create, params: { handle: @new_owner.display_id, rubygem_id: @org_gem.name, role: :owner }
+                assert_no_enqueued_emails do
+                  post :create, params: { handle: @new_owner.display_id, rubygem_id: @org_gem.name, role: :owner }
+                end
               end
 
               assert_response :forbidden
