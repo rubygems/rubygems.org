@@ -22,16 +22,7 @@
           title: short_info(rubygem.most_recent_version),
           data: { turbo: false },
         ) do %>
-          <div class="flex flex-col w-full justify-between">
-            <div class="flex flex-row w-full items-center justify-between">
-              <h4 class="text-b1 flex"><%= rubygem.name %></h4>
-              <%= version_number(rubygem.most_recent_version) %>
-            </div>
-            <div class="flex flex-row w-full items-center justify-between">
-              <%= download_count_component(rubygem, class: "flex") %>
-              <div class="flex text-neutral-600"><%= version_date_component(rubygem.most_recent_version) %></div>
-            </div>
-          </div>
+          <%= render Organizations::GemRowComponent.new(rubygem:) %>
         <% end %>
       <% end %>
     <% end %>
