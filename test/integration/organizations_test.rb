@@ -186,7 +186,7 @@ class OrganizationsTest < ActionDispatch::IntegrationTest
       organization: { name: organization.name, mfa_required: "0" }
     }
 
-    assert_response :success
+    assert_response :unprocessable_content
     assert_predicate organization.reload, :mfa_required?
     assert page.has_content? "cannot be turned off once enabled"
     assert_select "[data-testid=organization-mfa-required][disabled][checked]"
@@ -232,7 +232,7 @@ class OrganizationsTest < ActionDispatch::IntegrationTest
       organization: { name: "New Name", mfa_required: "1" }
     }
 
-    assert_response :success
+    assert_response :unprocessable_content
     assert page.has_content? "MFA requirement can only be turned on after you enable MFA on your account"
     refute_predicate organization.reload, :mfa_required?
     assert_equal "Arrakis", organization.name
@@ -246,7 +246,7 @@ class OrganizationsTest < ActionDispatch::IntegrationTest
         organization: { name: "New Name", mfa_required: truthy }
       }
 
-      assert_response :success
+      assert_response :unprocessable_content
       assert page.has_content? "MFA requirement can only be turned on after you enable MFA on your account"
       refute_predicate organization.reload, :mfa_required?
       assert_equal "Arrakis", organization.name

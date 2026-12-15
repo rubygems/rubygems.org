@@ -51,11 +51,11 @@ class OrganizationsController < Organizations::BaseController
 
     if enabling_mfa_requirement_without_mfa?
       @organization.errors.add(:mfa_required, :requires_your_mfa)
-      render :edit
+      render :edit, status: :unprocessable_content
     elsif @organization.update(organization_params)
       redirect_to organization_path(@organization)
     else
-      render :edit
+      render :edit, status: :unprocessable_content
     end
   end
 
