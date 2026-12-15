@@ -133,4 +133,39 @@ class MembershipTest < ActiveSupport::TestCase
       refute_predicate membership.reload, :push_notifier?
     end
   end
+  context "#remove_from_organization!" do
+    setup do
+      @membership = create(:membership, organization: @organization, user: @user)
+      @teams = create_list(:organization_team, 2, organization: @organization)
+      @teams.each { |team| create(:organization_team_membership, organization_team: team, membership: @membership) }
+    end
+
+    should "destroy the membership and record a team member removed event for each team" do
+      removed_events = -> { @organization.events.where(tag: Events::OrganizationEvent::TEAM_MEMBER_REMOVED) }
+
+      assert_difference -> { Membership.count }, -1 do
+        assert_difference -> { OrganizationTeamMembership.count }, -2 do
+          assert_difference -> { removed_events.call.count }, 2 do
+            @membership.remove_from_organization!(actor: @owner)
+          end
+        end
+      end
+
+      events = removed_events.call.order(:id)
+
+      assert_equal(@teams.map(&:handle), events.map { it.additional.team })
+      assert(events.all? { it.additional.member == @user.display_handle })
+      assert(events.all? { it.additional.actor == @owner.display_handle })
+    end
+
+    should "record no events for a membership on no teams" do
+      other = create(:membership, organization: @organization)
+
+      assert_difference -> { Membership.count }, -1 do
+        assert_no_difference -> { Events::OrganizationEvent.count } do
+          other.remove_from_organization!(actor: @owner)
+        end
+      end
+    end
+  end
 end

@@ -289,6 +289,35 @@ class Organizations::MembersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Member removed successfully.", flash[:notice]
   end
 
+  test "DELETE /organizations/:organization_handle/members/:id records a team member removed event for each of the member's teams" do
+    membership = create(:membership, organization: @organization)
+    teams = create_list(:organization_team, 2, organization: @organization)
+    teams.each { |team| create(:organization_team_membership, organization_team: team, membership:) }
+    removed_events = -> { @organization.events.where(tag: Events::OrganizationEvent::TEAM_MEMBER_REMOVED) }
+
+    assert_difference -> { OrganizationTeamMembership.count }, -2 do
+      assert_difference -> { removed_events.call.count }, 2 do
+        delete organization_membership_path(@organization, membership)
+      end
+    end
+
+    assert_redirected_to organization_memberships_path(@organization)
+    assert_equal teams.map(&:handle).sort, removed_events.call.map { it.additional.team }.sort
+    assert(removed_events.call.all? { it.additional.actor == @user.display_handle })
+  end
+
+  test "DELETE /organizations/:organization_handle/members/:id as a maintainer does not remove the member from teams" do
+    target = create(:membership, organization: @organization)
+    create(:organization_team_membership, organization_team: create(:organization_team, organization: @organization), membership: target)
+    @membership.update!(role: "maintainer")
+
+    assert_no_difference [-> { Membership.count }, -> { OrganizationTeamMembership.count }, -> { Events::OrganizationEvent.count }] do
+      delete organization_membership_path(@organization, target)
+    end
+
+    assert_response :not_found
+  end
+
   test "DELETE /organizations/:organization_handle/members/:id as a guest" do
     guest = create(:user)
     post session_path(session: { who: guest.handle, password: PasswordHelpers::SECURE_TEST_PASSWORD })

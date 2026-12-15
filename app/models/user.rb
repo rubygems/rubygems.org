@@ -25,8 +25,10 @@ class User < ApplicationRecord
   before_discard :yank_gems, unless: :keep_gems_published?
   before_discard :expire_all_api_keys
   before_discard :destroy_associations_for_discard
+  before_discard :remove_from_organizations
   before_discard :clear_personal_attributes
   before_destroy :yank_gems
+  before_destroy :remove_from_organizations
 
   scope :not_deleted, -> { kept }
   scope :deleted, -> { with_discarded.discarded }
@@ -376,6 +378,10 @@ class User < ApplicationRecord
     web_hooks.destroy_all
     webauthn_credentials.destroy_all
     webauthn_verification&.destroy!
+  end
+
+  def remove_from_organizations
+    memberships.includes(:organization).find_each { it.remove_from_organization!(actor: self) }
   end
 
   def clear_personal_attributes
