@@ -89,6 +89,19 @@ class Organizations::Teams::GemsComponentTest < ComponentTest
     assert_selector "[data-testid=add-gem-other-teams]", text: "Assigned to 1 other team"
   end
 
+  should "ask for confirmation before unassigning a gem" do
+    @team.name = "Core Team"
+    render_component(rubygems: [org_gem("alpha")])
+
+    assert_selector "[data-testid=remove-team-gem][data-confirm='Unassign alpha from Core Team?']"
+  end
+
+  should "assign without asking for confirmation" do
+    render_component(assignable_rubygems: [org_gem("alpha")])
+
+    assert_no_selector "[data-testid=add-team-gems-submit][data-confirm]"
+  end
+
   should "omit the picker when no gems are assignable" do
     render_component(rubygems: [org_gem("zeta")])
 

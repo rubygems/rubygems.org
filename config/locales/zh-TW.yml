@@ -609,6 +609,7 @@ zh-TW:
         unassign:
         assign_gems:
         assign_selected:
+        confirm_unassign:
         other_teams:
           zero:
           one:
