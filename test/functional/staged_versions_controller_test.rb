@@ -59,6 +59,19 @@ class StagedVersionsControllerTest < ActionController::TestCase
       assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
       assert_still_staged
     end
+
+    should "leave the version staged when the stored spec differs" do
+      RubygemFs.instance.store(@version.staged_spec_storage_key, "tampered-spec", public_acl: false)
+
+      assert_no_enqueued_jobs only: Rstuf::AddJob do
+        post :approve, params: version_params
+      end
+
+      assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
+      assert_equal I18n.t("staged_versions.mismatch"), flash[:alert]
+      assert_still_staged
+      assert_nil RubygemFs.instance.get(@version.spec_storage_key)
+    end
   end
 
   context "on DELETE to reject" do
@@ -146,5 +159,6 @@ class StagedVersionsControllerTest < ActionController::TestCase
     assert_equal "staged", @version.status
     refute_predicate @version, :indexed
     assert_nil RubygemFs.instance.get("gems/#{@version.gem_file_name}")
+    assert_nil RubygemFs.instance.get("quick/Marshal.4.8/#{@version.full_name}.gemspec.rz")
   end
 end
