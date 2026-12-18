@@ -58,6 +58,32 @@ class Api::V1::StagedVersionsControllerTest < ActionController::TestCase
       assert_still_staged
     end
 
+    should "refuse approval when the gem requires MFA and the approver has MFA disabled" do
+      @rubygem.versions.find_by!(number: "1.0.0").update!(metadata: { "rubygems_mfa_required" => "true" })
+      @owner.disable_totp!
+
+      assert_no_publish do
+        post :approve, params: version_params
+      end
+
+      assert_response :forbidden
+      assert_includes response.body, I18n.t("multifactor_auths.api.mfa_required")
+      assert_still_staged
+    end
+
+    should "refuse approval when the account requires MFA and the approver has only UI MFA" do
+      GemDownload.increment(Rubygem::MFA_REQUIRED_THRESHOLD + 1, rubygem_id: @rubygem.id)
+      @owner.enable_totp!(ROTP::Base32.random_base32, :ui_only)
+
+      assert_no_publish do
+        post :approve, params: version_params
+      end
+
+      assert_response :forbidden
+      assert_includes response.body, I18n.t("multifactor_auths.api.mfa_required_weak_level_enabled").chomp
+      assert_still_staged
+    end
+
     should "refuse a yank key" do
       create(:api_key, owner: @owner, key: "yank-key", scopes: %i[yank_rubygem])
       @request.env["HTTP_AUTHORIZATION"] = "yank-key"
