@@ -131,6 +131,28 @@ class Api::V1::StagedVersionsControllerTest < ActionController::TestCase
       assert_still_staged
     end
 
+    should "leave the version staged when the stored spec differs" do
+      RubygemFs.instance.store(@version.staged_spec_storage_key, "tampered-spec", public_acl: false)
+
+      assert_no_publish do
+        post :approve, params: version_params
+      end
+
+      assert_response :unprocessable_content
+      assert_still_staged
+    end
+
+    should "leave the version staged when the staged spec is missing" do
+      RubygemFs.instance.remove(@version.staged_spec_storage_key)
+
+      assert_no_publish do
+        post :approve, params: version_params
+      end
+
+      assert_response :unprocessable_content
+      assert_still_staged
+    end
+
     should "refuse a user who does not own the gem" do
       stranger = create(:user)
       stranger.enable_totp!(ROTP::Base32.random_base32, :ui_and_api)
