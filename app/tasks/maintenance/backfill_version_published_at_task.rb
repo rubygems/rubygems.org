@@ -6,11 +6,7 @@ class Maintenance::BackfillVersionPublishedAtTask < MaintenanceTasks::Task
   end
 
   def process(version)
-    version.transaction do
-      version.reload
-      return if version.published_at.present? || !version.indexed?
-
-      version.update_column(:published_at, version.created_at)
-    end
+    Version.where(id: version.id, published_at: nil, indexed: true)
+      .update_all(Arel.sql("published_at = created_at"))
   end
 end
