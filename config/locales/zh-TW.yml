@@ -215,6 +215,7 @@ zh-TW:
       index_rubygems:
       push_rubygem: 推送 rubygem
       yank_rubygem: 移除 rubygem
+      approve_rubygem:
       add_owner: 新增擁有者
       remove_owner: 移除擁有者
       access_webhooks: 存取 Webhooks
@@ -771,6 +772,37 @@ zh-TW:
   organization_onboardings:
     confirm:
       success:
+  staged_publishing:
+    show:
+      title:
+      info:
+      setting_title:
+      enabled_status:
+      disabled_status:
+      enable:
+      disable:
+      held_versions:
+      none_held:
+      held_since:
+      download:
+      approve:
+      reject:
+      cancel:
+      confirm_reject:
+      confirm_cancel:
+    update:
+      enabled:
+      disabled:
+      never_published:
+      unavailable:
+  staged_versions:
+    missing:
+    not_staged:
+    missing_version:
+    discarded:
+    published:
+    mismatch:
+    failed:
   owners:
     edit:
       role:
@@ -937,6 +969,7 @@ zh-TW:
             name:
             new:
         trusted_publishers:
+        staged_publishing:
     reserved:
       reserved_namespace: 此命名空間被 rubygems.org 保留。
     dependencies:

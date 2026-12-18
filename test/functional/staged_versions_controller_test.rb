@@ -1,0 +1,150 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+class StagedVersionsControllerTest < ActionController::TestCase
+  include ActiveJob::TestHelper
+
+  HELD_GEM = "held-ui-bytes"
+  HELD_SPEC = "held-ui-spec"
+
+  setup do
+    RubygemFs.mock!
+    @owner = create(:user)
+    @rubygem = create(:rubygem, name: "held-ui-actions", owners: [@owner], staged_publishing: true)
+    create(:version, rubygem: @rubygem, number: "1.0.0", status: "published")
+    @pusher = create(:api_key, owner: @owner, key: "ui-pusher-key", scopes: %i[push_rubygem])
+    @version = stage_held_version
+    verified_sign_in_as(@owner)
+    setup_rstuf
+  end
+
+  teardown do
+    session[:verification] = nil
+    session[:verified_user] = nil
+    teardown_rstuf
+  end
+
+  context "on GET to show" do
+    should "download the staged gem" do
+      get :show, params: version_params
+
+      assert_response :success
+      assert_equal HELD_GEM, response.body
+      assert_equal "attachment", response.headers["Content-Disposition"].split(";").first
+    end
+  end
+
+  context "on POST to approve" do
+    should "publish the staged version" do
+      assert_enqueued_jobs 1, only: Rstuf::AddJob do
+        post :approve, params: version_params
+      end
+
+      assert_redirected_to rubygem_path(@rubygem.slug)
+      @version.reload
+
+      assert_equal "published", @version.status
+      assert_predicate @version, :indexed
+      assert_equal @version.sha256, Digest::SHA2.base64digest(RubygemFs.instance.get("gems/#{@version.gem_file_name}"))
+    end
+
+    should "leave the version staged when bytes differ" do
+      RubygemFs.instance.store(@version.staged_gem_storage_key, "tampered", public_acl: false)
+
+      assert_no_enqueued_jobs only: Rstuf::AddJob do
+        post :approve, params: version_params
+      end
+
+      assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
+      assert_still_staged
+    end
+  end
+
+  context "on DELETE to reject" do
+    should "delete the staged version without a yank" do
+      delete :reject, params: version_params
+
+      assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
+      assert_nil @rubygem.versions.find_by(number: "2.0.0")
+      assert_equal 0, Deletion.where(rubygem: @rubygem.name, number: "2.0.0").count
+    end
+  end
+
+  context "on POST to cancel" do
+    should "delete the staged version" do
+      post :cancel, params: version_params
+
+      assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
+      assert_nil @rubygem.versions.find_by(number: "2.0.0")
+    end
+  end
+
+  context "when unverified" do
+    setup do
+      session[:verification] = nil
+      session[:verified_user] = nil
+      sign_in_as(@owner)
+    end
+
+    should "not publish without verification" do
+      assert_no_enqueued_jobs only: Rstuf::AddJob do
+        post :approve, params: version_params
+      end
+
+      assert_redirected_to verify_session_path
+      assert_still_staged
+    end
+  end
+
+  context "when a stranger is verified" do
+    setup do
+      stranger = create(:user)
+      verified_sign_in_as(stranger)
+    end
+
+    should "refuse approve" do
+      assert_no_enqueued_jobs only: Rstuf::AddJob do
+        post :approve, params: version_params
+      end
+
+      assert_redirected_to rubygem_path(@rubygem.slug)
+      assert_still_staged
+    end
+  end
+
+  private
+
+  def version_params
+    { rubygem_id: @rubygem.name, number: @version.number }
+  end
+
+  def stage_held_version
+    version = create(
+      :version,
+      rubygem: @rubygem,
+      number: "2.0.0",
+      indexed: false,
+      status: "staged",
+      pusher_api_key: @pusher,
+      sha256: Digest::SHA2.base64digest(HELD_GEM),
+      spec_sha256: Digest::SHA2.base64digest(HELD_SPEC)
+    )
+    RubygemFs.instance.store(version.staged_gem_storage_key, HELD_GEM, public_acl: false, checksum_sha256: version.sha256)
+    RubygemFs.instance.store(
+      version.staged_spec_storage_key,
+      HELD_SPEC,
+      public_acl: false,
+      checksum_sha256: version.spec_sha256
+    )
+    version
+  end
+
+  def assert_still_staged
+    @version.reload
+
+    assert_equal "staged", @version.status
+    refute_predicate @version, :indexed
+    assert_nil RubygemFs.instance.get("gems/#{@version.gem_file_name}")
+  end
+end

@@ -215,6 +215,7 @@ nl:
       index_rubygems:
       push_rubygem:
       yank_rubygem:
+      approve_rubygem:
       add_owner:
       remove_owner:
       access_webhooks:
@@ -772,6 +773,37 @@ nl:
   organization_onboardings:
     confirm:
       success:
+  staged_publishing:
+    show:
+      title:
+      info:
+      setting_title:
+      enabled_status:
+      disabled_status:
+      enable:
+      disable:
+      held_versions:
+      none_held:
+      held_since:
+      download:
+      approve:
+      reject:
+      cancel:
+      confirm_reject:
+      confirm_cancel:
+    update:
+      enabled:
+      disabled:
+      never_published:
+      unavailable:
+  staged_versions:
+    missing:
+    not_staged:
+    missing_version:
+    discarded:
+    published:
+    mismatch:
+    failed:
   owners:
     edit:
       role:
@@ -936,6 +968,7 @@ nl:
             name:
             new:
         trusted_publishers:
+        staged_publishing:
     reserved:
       reserved_namespace:
     dependencies:

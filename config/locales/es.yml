@@ -225,6 +225,7 @@ es:
       index_rubygems: Índice de rubygems
       push_rubygem: Añadir a rubygems
       yank_rubygem: Eliminar de rubygems
+      approve_rubygem:
       add_owner: Añadir propietario
       remove_owner: Eliminar propietario
       access_webhooks: Acceso a webhooks
@@ -844,6 +845,37 @@ es:
   organization_onboardings:
     confirm:
       success:
+  staged_publishing:
+    show:
+      title:
+      info:
+      setting_title:
+      enabled_status:
+      disabled_status:
+      enable:
+      disable:
+      held_versions:
+      none_held:
+      held_since:
+      download:
+      approve:
+      reject:
+      cancel:
+      confirm_reject:
+      confirm_cancel:
+    update:
+      enabled:
+      disabled:
+      never_published:
+      unavailable:
+  staged_versions:
+    missing:
+    not_staged:
+    missing_version:
+    discarded:
+    published:
+    mismatch:
+    failed:
   owners:
     edit:
       role:
@@ -1031,6 +1063,7 @@ es:
             name: 'OIDC: %{name}'
             new: 'OIDC: Crear'
         trusted_publishers:
+        staged_publishing:
     reserved:
       reserved_namespace: Este namespace está reservado por rubygems.org.
     dependencies:
