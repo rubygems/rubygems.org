@@ -3,6 +3,7 @@
 require "test_helper"
 
 class VersionTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
   should belong_to :rubygem
   should have_many :dependencies
 
@@ -1819,6 +1820,23 @@ class VersionTest < ActiveSupport::TestCase
       assert_equal "gem-bytes", RubygemFs.instance.get(version.gem_storage_key)
       assert_equal "spec-bytes", RubygemFs.instance.get(version.spec_storage_key)
       assert_equal "published", version.reload.status
+    end
+
+    should "return failed and retry public-key cleanup when delete fails" do
+      version = staged_version_whose_publish_raises
+      RubygemFs.instance.stubs(:remove).raises(RubygemFs::S3::DeleteError, "failed to delete gems/gem")
+
+      reports = capture_error_reports do
+        assert_equal :failed, version.publish_staged!
+      end
+      version.reload
+
+      assert_equal 2, reports.size
+      assert_equal "staged", version.status
+      refute_predicate version, :indexed
+      assert_equal "gem-bytes", RubygemFs.instance.get(version.gem_storage_key)
+      assert_equal "spec-bytes", RubygemFs.instance.get(version.spec_storage_key)
+      assert_enqueued_with job: RemoveStagedPublicKeysJob, args: [version:]
     end
 
     should "skip deleting public bytes when the staged row is already gone" do
