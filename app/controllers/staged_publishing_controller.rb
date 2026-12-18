@@ -30,7 +30,10 @@ class StagedPublishingController < ApplicationController
       end
     end
 
-    @rubygem.update!(staged_publishing: enabling)
+    @rubygem.transaction do
+      @rubygem.lock_version_writes!
+      @rubygem.update!(staged_publishing: enabling)
+    end
     redirect_to rubygem_staged_publishing_path(@rubygem.slug),
                 notice: enabling ? t(".enabled") : t(".disabled")
   end

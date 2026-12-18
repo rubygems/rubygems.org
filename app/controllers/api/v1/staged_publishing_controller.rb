@@ -28,7 +28,10 @@ class Api::V1::StagedPublishingController < Api::BaseController
       return
     end
 
-    @rubygem.update!(staged_publishing: enabling)
+    @rubygem.transaction do
+      @rubygem.lock_version_writes!
+      @rubygem.update!(staged_publishing: enabling)
+    end
     render plain: enabling ? "Staged publishing is enabled." : "Staged publishing is disabled."
   end
 end
