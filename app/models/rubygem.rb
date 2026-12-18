@@ -387,7 +387,9 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
     end
   end
 
-  delegate :count, to: :versions, prefix: true
+  def versions_count
+    versions.not_staged.count
+  end
 
   def yanked_versions?
     versions.yanked.exists?
