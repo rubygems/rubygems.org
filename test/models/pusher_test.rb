@@ -1499,9 +1499,51 @@ class PusherTest < ActiveSupport::TestCase
       assert_match(/support@rubygems.org/, cutter.message)
       assert_equal "pushing", rubygem.versions.find_by!(number: "1.0.1").status
     end
+
+    should "remove staged bytes before destroying a version when the spec upload fails" do
+      rubygem = create(:rubygem, name: "spec-fail-gem", owners: [@user], staged_publishing: true)
+      create(:version, rubygem:, number: "1.0.0")
+      cutter = Pusher.new(@api_key, build_gem(new_gemspec("spec-fail-gem", "1.0.1", "Gemcutter", "ruby")))
+      fail_spec_upload
+
+      refute cutter.process
+
+      version = cutter.version
+
+      assert_equal 500, cutter.code
+      assert_nil Version.find_by(id: version.id)
+      assert_nil RubygemFs.instance.get(version.staged_gem_storage_key)
+      assert_nil RubygemFs.instance.get(version.staged_spec_storage_key)
+      assert_nil RubygemFs.instance.get(version.gem_storage_key)
+      assert_nil RubygemFs.instance.get(version.spec_storage_key)
+    end
+
+    should "keep the staged row when cleanup cannot delete the upload" do
+      rubygem = create(:rubygem, name: "spec-fail-gem", owners: [@user], staged_publishing: true)
+      create(:version, rubygem:, number: "1.0.0")
+      cutter = Pusher.new(@api_key, build_gem(new_gemspec("spec-fail-gem", "1.0.1", "Gemcutter", "ruby")))
+      fail_spec_upload
+      RubygemFs.instance.stubs(:remove).raises(RubygemFs::S3::DeleteError, "failed to delete staged/gem")
+
+      refute cutter.process
+
+      version = cutter.version.reload
+
+      assert_equal "staged", version.status
+      assert RubygemFs.instance.get(version.staged_gem_storage_key)
+    end
   end
 
   private
+
+  def fail_spec_upload
+    original_store = RubygemFs.instance.method(:store)
+    RubygemFs.instance.define_singleton_method(:store) do |key, body, **kwargs|
+      raise "spec upload failed" if key.end_with?(".gemspec.rz")
+
+      original_store.call(key, body, **kwargs)
+    end
+  end
 
   def authorized_pusher(user, number)
     cutter = Pusher.new(create(:api_key, owner: user), build_gem(new_gemspec(@rubygem.name, number, "Gemcutter", "ruby")))
