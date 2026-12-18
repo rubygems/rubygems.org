@@ -26,8 +26,7 @@ class Maintenance::BackfillVersionStatusTask < MaintenanceTasks::Task
   def matching_deletion?(version)
     return true if version.deletion.present?
 
-    Deletion.where(version_id: nil, rubygem: version.rubygem.name, number: version.number, platform: version.platform)
-      .where("ruby_abi IS NULL OR ruby_abi = ?", version.ruby_abi)
-      .exists?
+    Deletion.exists?(version_id: nil, rubygem: version.rubygem.name, number: version.number,
+      platform: version.platform, ruby_abi: version.ruby_abi)
   end
 end
