@@ -38,6 +38,10 @@ FactoryBot.define do
     end
 
     after(:create) do |version|
+      if version.indexed? && version.published_at.nil?
+        version.update_column(:published_at, version.created_at)
+        version.published_at = version.created_at
+      end
       if version.info_checksum_v2.blank?
         checksum = GemInfo.new(version.rubygem.name).info_checksum
         version.update_attribute :info_checksum_v2, checksum
