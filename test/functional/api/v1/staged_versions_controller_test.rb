@@ -235,6 +235,21 @@ class Api::V1::StagedVersionsControllerTest < ActionController::TestCase
       assert_nil RubygemFs.instance.get("gems/#{@version.gem_file_name}")
     end
 
+    should "refuse a non-owner with a push key" do
+      stranger = create(:user)
+      stranger.enable_totp!(ROTP::Base32.random_base32, :ui_and_api)
+      create(:api_key, owner: stranger, key: "stranger-push-key", scopes: %i[push_rubygem])
+      @request.env["HTTP_AUTHORIZATION"] = "stranger-push-key"
+      @request.env["HTTP_OTP"] = ROTP::TOTP.new(stranger.totp_seed).now
+
+      get :show, params: version_params
+
+      assert_response :forbidden
+      refute_equal HELD_GEM, response.body
+      assert_equal HELD_GEM, RubygemFs.instance.get(@version.staged_gem_storage_key)
+      assert_still_staged
+    end
+
     should "refuse a stranger the same way for staged, published, and missing numbers" do
       stranger = create(:user)
       stranger.enable_totp!(ROTP::Base32.random_base32, :ui_and_api)
