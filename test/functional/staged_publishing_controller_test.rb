@@ -84,6 +84,16 @@ class StagedPublishingControllerTest < ActionController::TestCase
         end
       end
 
+      should "refuse enable for a stranger" do
+        stranger = create(:user)
+        verified_sign_in_as(stranger)
+
+        patch :update, params: { rubygem_id: @rubygem.name, enabled: "true" }
+
+        assert_redirected_to rubygem_path(@rubygem.slug)
+        refute @rubygem.reload.staged_publishing
+      end
+
       should "disable when the feature flag is off" do
         @rubygem.update!(staged_publishing: true)
 
