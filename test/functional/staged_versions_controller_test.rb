@@ -124,6 +124,48 @@ class StagedVersionsControllerTest < ActionController::TestCase
       assert_redirected_to rubygem_path(@rubygem.slug)
       assert_still_staged
     end
+
+    should "refuse staged, published, and missing numbers the same way" do
+      get :show, params: version_params
+      staged_redirect = [response.status, response.location, flash[:alert]]
+
+      get :show, params: { rubygem_id: @rubygem.name, number: "1.0.0" }
+      published_redirect = [response.status, response.location, flash[:alert]]
+
+      get :show, params: { rubygem_id: @rubygem.name, number: "9.9.9" }
+      missing_redirect = [response.status, response.location, flash[:alert]]
+
+      assert_equal staged_redirect, published_redirect
+      assert_equal staged_redirect, missing_redirect
+      refute_equal HELD_GEM, response.body
+      assert_equal HELD_GEM, RubygemFs.instance.get(@version.staged_gem_storage_key)
+      assert_still_staged
+    end
+  end
+
+  context "when signed out" do
+    setup do
+      @controller.send(:sign_out)
+      session.clear
+    end
+
+    should "send staged, published, and missing numbers to sign in" do
+      get :show, params: version_params
+      staged_redirect = [response.status, response.location, flash[:alert]]
+
+      get :show, params: { rubygem_id: @rubygem.name, number: "1.0.0" }
+      published_redirect = [response.status, response.location, flash[:alert]]
+
+      get :show, params: { rubygem_id: @rubygem.name, number: "9.9.9" }
+      missing_redirect = [response.status, response.location, flash[:alert]]
+
+      assert_redirected_to sign_in_path
+      assert_equal staged_redirect, published_redirect
+      assert_equal staged_redirect, missing_redirect
+      refute_equal HELD_GEM, response.body
+      assert_equal HELD_GEM, RubygemFs.instance.get(@version.staged_gem_storage_key)
+      assert_still_staged
+    end
   end
 
   private

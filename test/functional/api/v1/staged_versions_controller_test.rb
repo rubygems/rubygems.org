@@ -234,6 +234,30 @@ class Api::V1::StagedVersionsControllerTest < ActionController::TestCase
       assert_equal HELD_GEM, RubygemFs.instance.get(@version.staged_gem_storage_key)
       assert_nil RubygemFs.instance.get("gems/#{@version.gem_file_name}")
     end
+
+    should "refuse a stranger the same way for staged, published, and missing numbers" do
+      stranger = create(:user)
+      stranger.enable_totp!(ROTP::Base32.random_base32, :ui_and_api)
+      create(:api_key, owner: stranger, key: "stranger-download-key", scopes: %i[approve_rubygem])
+      @request.env["HTTP_AUTHORIZATION"] = "stranger-download-key"
+      @request.env["HTTP_OTP"] = ROTP::TOTP.new(stranger.totp_seed).now
+
+      get :show, params: version_params
+      staged_response = [response.status, response.body]
+
+      get :show, params: { rubygem_id: @rubygem.name, number: "1.0.0" }
+      published_response = [response.status, response.body]
+
+      get :show, params: { rubygem_id: @rubygem.name, number: "9.9.9" }
+      missing_response = [response.status, response.body]
+
+      assert_response :forbidden
+      assert_equal staged_response, published_response
+      assert_equal staged_response, missing_response
+      refute_equal HELD_GEM, response.body
+      assert_equal HELD_GEM, RubygemFs.instance.get(@version.staged_gem_storage_key)
+      assert_still_staged
+    end
   end
 
   context "on DELETE to reject" do
