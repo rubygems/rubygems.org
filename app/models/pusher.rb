@@ -92,7 +92,7 @@ class Pusher # rubocop:disable Metrics/ClassLength
     Rails.error.report(e, handled: true)
     notify("There was a problem saving your gem. #{e}", 400)
   rescue StandardError => e
-    @version&.destroy
+    destroy_failed_push
     Rails.error.report(e, handled: true)
     notify("There was a problem saving your gem. Please try again.", 500)
   else
@@ -228,6 +228,32 @@ class Pusher # rubocop:disable Metrics/ClassLength
     return version.full_name == spec.original_name && version.gem_full_name == spec.full_name unless version.content_addressable?
 
     version.platform == spec.original_platform.to_s && version.gem_platform == spec.platform.to_s
+  end
+
+  def destroy_failed_push
+    version = @version
+    return unless version
+
+    unless version.staged?
+      version.destroy
+      return
+    end
+
+    version.rubygem.transaction do
+      version.rubygem.lock_version_writes!
+      version.reload
+      if version.staged?
+        RubygemFs.instance.remove(
+          version.staged_gem_storage_key,
+          version.staged_spec_storage_key,
+          version.gem_storage_key,
+          version.spec_storage_key
+        )
+        version.destroy!
+      end
+    end
+  rescue RubygemFs::S3::DeleteError, ActiveRecord::RecordNotFound
+    nil
   end
 
   def after_write
