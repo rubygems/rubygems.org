@@ -169,6 +169,28 @@ class Api::V1::StagedVersionsControllerTest < ActionController::TestCase
       assert_still_staged
     end
 
+    should "refuse approval when the OTP is missing" do
+      @request.env["HTTP_OTP"] = nil
+
+      assert_no_publish do
+        post :approve, params: version_params
+      end
+
+      assert_response :unauthorized
+      assert_still_staged
+    end
+
+    should "refuse approval when the OTP is wrong" do
+      @request.env["HTTP_OTP"] = "000000"
+
+      assert_no_publish do
+        post :approve, params: version_params
+      end
+
+      assert_response :unauthorized
+      assert_still_staged
+    end
+
     should "delete the public copies when publishing is not saved" do
       Version.any_instance.stubs(:update!).raises(ActiveRecord::ActiveRecordError)
 
@@ -247,6 +269,26 @@ class Api::V1::StagedVersionsControllerTest < ActionController::TestCase
       assert_response :forbidden
       refute_equal HELD_GEM, response.body
       assert_equal HELD_GEM, RubygemFs.instance.get(@version.staged_gem_storage_key)
+      assert_still_staged
+    end
+
+    should "refuse download when the OTP is missing" do
+      @request.env["HTTP_OTP"] = nil
+
+      get :show, params: version_params
+
+      assert_response :unauthorized
+      refute_equal HELD_GEM, response.body
+      assert_still_staged
+    end
+
+    should "refuse download when the OTP is wrong" do
+      @request.env["HTTP_OTP"] = "000000"
+
+      get :show, params: version_params
+
+      assert_response :unauthorized
+      refute_equal HELD_GEM, response.body
       assert_still_staged
     end
 
