@@ -376,11 +376,41 @@ class Pusher # rubocop:disable Metrics/ClassLength
 
   def notify_staged_republish(existing, incoming)
     if existing.sha256 == incoming.sha256 && existing.spec_sha256 == incoming.spec_sha256
+      return notify("There was a problem saving your gem. Please try again.", 500) unless restore_staged_bytes(existing)
+
       notify("The staged version #{existing.to_title} already has these bytes.", 200)
     else
       notify("A staged version of #{existing.full_name} is waiting for approval. " \
              "Pushing different bytes for this version is not allowed.", 409)
     end
+  end
+
+  def restore_staged_bytes(existing)
+    restored = existing.rubygem.transaction do
+      existing.rubygem.lock_version_writes!
+      existing.reload
+      rewrite_staged_bytes(existing) if existing.staged?
+    end
+    restored
+  rescue StandardError => e
+    Rails.error.report(e, handled: true)
+    false
+  end
+
+  def rewrite_staged_bytes(existing)
+    gem_body = RubygemFs.instance.get(existing.staged_gem_storage_key)
+    spec_body = RubygemFs.instance.get(existing.staged_spec_storage_key)
+    unless staged_bytes_match?(gem_body, existing.sha256) && staged_bytes_match?(spec_body, existing.spec_sha256)
+      RubygemFs.instance.store(existing.staged_gem_storage_key, body.string, public_acl: false,
+                               checksum_sha256: existing.sha256, metadata: existing.gem_object_metadata)
+      RubygemFs.instance.store(existing.staged_spec_storage_key, spec_contents, public_acl: false,
+                               checksum_sha256: existing.spec_sha256)
+    end
+    true
+  end
+
+  def staged_bytes_match?(bytes, checksum)
+    bytes.present? && Digest::SHA2.base64digest(bytes) == checksum
   end
 
   def notify_reserved

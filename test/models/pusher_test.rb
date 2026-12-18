@@ -1504,9 +1504,9 @@ class PusherTest < ActiveSupport::TestCase
       rubygem = create(:rubygem, name: "spec-fail-gem", owners: [@user], staged_publishing: true)
       create(:version, rubygem:, number: "1.0.0")
       cutter = Pusher.new(@api_key, build_gem(new_gemspec("spec-fail-gem", "1.0.1", "Gemcutter", "ruby")))
-      fail_spec_upload
-
-      refute cutter.process
+      fail_spec_upload do
+        refute cutter.process
+      end
 
       version = cutter.version
 
@@ -1518,14 +1518,34 @@ class PusherTest < ActiveSupport::TestCase
       assert_nil RubygemFs.instance.get(version.spec_storage_key)
     end
 
+    should "restore missing staged bytes when the same push is retried" do
+      rubygem = create(:rubygem, name: "held-gem", owners: [@user], staged_publishing: true)
+      create(:version, rubygem:, number: "1.0.0")
+      bytes = build_gem(new_gemspec("held-gem", "1.0.1", "Gemcutter", "ruby")).read
+      first = Pusher.new(@api_key, StringIO.new(bytes))
+
+      assert first.process
+
+      version = first.version.reload
+      RubygemFs.instance.remove(version.staged_spec_storage_key)
+      second = Pusher.new(@api_key, StringIO.new(bytes))
+      second.process
+      version.reload
+
+      assert_equal 200, second.code
+      assert_equal "staged", version.status
+      assert_equal version.sha256, Digest::SHA2.base64digest(RubygemFs.instance.get(version.staged_gem_storage_key))
+      assert_equal version.spec_sha256, Digest::SHA2.base64digest(RubygemFs.instance.get(version.staged_spec_storage_key))
+    end
+
     should "keep the staged row when cleanup cannot delete the upload" do
       rubygem = create(:rubygem, name: "spec-fail-gem", owners: [@user], staged_publishing: true)
       create(:version, rubygem:, number: "1.0.0")
       cutter = Pusher.new(@api_key, build_gem(new_gemspec("spec-fail-gem", "1.0.1", "Gemcutter", "ruby")))
-      fail_spec_upload
       RubygemFs.instance.stubs(:remove).raises(RubygemFs::S3::DeleteError, "failed to delete staged/gem")
-
-      refute cutter.process
+      fail_spec_upload do
+        refute cutter.process
+      end
 
       version = cutter.version.reload
 
@@ -1543,6 +1563,9 @@ class PusherTest < ActiveSupport::TestCase
 
       original_store.call(key, body, **kwargs)
     end
+    yield
+  ensure
+    RubygemFs.instance.define_singleton_method(:store, original_store)
   end
 
   def authorized_pusher(user, number)
