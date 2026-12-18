@@ -35,6 +35,22 @@ class StagedVersionsControllerTest < ActionController::TestCase
     end
   end
 
+  context "on GET to show when a stranger is verified" do
+    setup do
+      stranger = create(:user)
+      verified_sign_in_as(stranger)
+    end
+
+    should "refuse the download" do
+      get :show, params: version_params
+
+      assert_redirected_to rubygem_path(@rubygem.slug)
+      refute_equal HELD_GEM, response.body
+      assert_equal HELD_GEM, RubygemFs.instance.get(@version.staged_gem_storage_key)
+      assert_still_staged
+    end
+  end
+
   context "on POST to approve" do
     should "publish the staged version" do
       assert_enqueued_jobs 1, only: Rstuf::AddJob do
@@ -106,6 +122,15 @@ class StagedVersionsControllerTest < ActionController::TestCase
       end
 
       assert_redirected_to verify_session_path
+      assert_still_staged
+    end
+
+    should "not download without verification" do
+      get :show, params: version_params
+
+      assert_redirected_to verify_session_path
+      refute_equal HELD_GEM, response.body
+      assert_equal HELD_GEM, RubygemFs.instance.get(@version.staged_gem_storage_key)
       assert_still_staged
     end
   end
