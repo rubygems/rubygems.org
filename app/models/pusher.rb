@@ -97,7 +97,11 @@ class Pusher # rubocop:disable Metrics/ClassLength
     notify("There was a problem saving your gem. Please try again.", 500)
   else
     after_write
-    notify("Successfully registered gem: #{version.to_title}", 200)
+    if version.staged?
+      notify("Gem version #{version.to_title} was pushed and is waiting for approval.", 200)
+    else
+      notify("Successfully registered gem: #{version.to_title}", 200)
+    end
     true
   end
 
@@ -131,7 +135,7 @@ class Pusher # rubocop:disable Metrics/ClassLength
       end
 
     version = @rubygem.versions
-      .create_with(indexed: false, status: Version::PUSHING, cert_chain: spec.cert_chain)
+      .create_with(indexed: false, cert_chain: spec.cert_chain)
       .find_or_initialize_by(
         number: spec.version.to_s,
         platform: spec.original_platform.to_s,
@@ -153,7 +157,7 @@ class Pusher # rubocop:disable Metrics/ClassLength
       # If the gem is yanked, we can't repush it
       # Additionally, we don't allow overwriting existing versions
       if (existing = @rubygem.versions.find_by(number: version.number, platform: version.platform, ruby_abi: version.ruby_abi))
-        return republish_notification(existing)
+        return republish_notification(existing, version)
       end
 
       if @rubygem.name != name && @rubygem.indexed_versions?
@@ -161,6 +165,8 @@ class Pusher # rubocop:disable Metrics/ClassLength
                       "Please delete all versions first with `gem yank`.", 409)
       end
     end
+
+    assign_new_version_status(version)
 
     # Update the name to reflect a valid case change
     @rubygem.name = name
@@ -225,8 +231,13 @@ class Pusher # rubocop:disable Metrics/ClassLength
   end
 
   def after_write
-    GemCachePurger.call(rubygem.name)
     RackAttackReset.gem_push_backoff(@request.remote_ip, owner.to_gid) if @request&.remote_ip.present?
+    if version.staged?
+      StatsD.increment "push.success"
+      return
+    end
+
+    GemCachePurger.call(rubygem.name)
     trace("gemcutter.pusher.after_version_write") do
       AfterVersionWriteJob.new(version:).perform(version:)
     end
@@ -249,6 +260,9 @@ class Pusher # rubocop:disable Metrics/ClassLength
       # Pushes are serialized from here; re-read the claim and re-check authorization.
       remove_instance_variable(:@pending_trusted_publisher) if defined?(@pending_trusted_publisher)
       raise ActiveRecord::Rollback unless authorize
+
+      refresh_staged_publishing_flag
+      assign_new_version_status(version) if version
 
       rubygem.disown if reset_ownership?
       persist_version
@@ -317,18 +331,29 @@ class Pusher # rubocop:disable Metrics/ClassLength
     end
   end
 
-  def republish_notification(version)
-    if version.indexed?
+  def republish_notification(existing, incoming)
+    if existing.indexed?
       notify("Repushing of gem versions is not allowed.\n" \
              "Please bump the version number and push a new different release.\n" \
              "See also `gem yank` if you want to unpublish the bad release.", 409)
-    elsif version.deletion.nil?
-      notify("It appears that #{version.full_name} did not finish pushing.\n" \
+    elsif existing.staged?
+      notify_staged_republish(existing, incoming)
+    elsif existing.deletion.nil?
+      notify("It appears that #{existing.full_name} did not finish pushing.\n" \
              "Please contact support@rubygems.org for assistance if you pushed this gem more than a minute ago.", 409)
     else
-      different_owner = "pushed by a previous owner of this gem " unless owner.owns_gem?(version.rubygem)
-      notify("A yanked version #{different_owner}already exists (#{version.full_name}).\n" \
+      different_owner = "pushed by a previous owner of this gem " unless owner.owns_gem?(existing.rubygem)
+      notify("A yanked version #{different_owner}already exists (#{existing.full_name}).\n" \
              "Repushing of gem versions is not allowed. Please use a new version and retry", 409)
+    end
+  end
+
+  def notify_staged_republish(existing, incoming)
+    if existing.sha256 == incoming.sha256 && existing.spec_sha256 == incoming.spec_sha256
+      notify("The staged version #{existing.to_title} already has these bytes.", 200)
+    else
+      notify("A staged version of #{existing.full_name} is waiting for approval. " \
+             "Pushing different bytes for this version is not allowed.", 409)
     end
   end
 
@@ -411,21 +436,35 @@ class Pusher # rubocop:disable Metrics/ClassLength
 
   # we validate that the version full_name == spec.original_name
   def write_gem(body, spec_contents)
-    gem_path = "gems/#{@version.gem_file_name}"
     gem_contents = body.string
+    metadata = version.gem_object_metadata
 
-    spec_path = "quick/Marshal.4.8/#{@version.full_name}.gemspec.rz"
+    if version.staged?
+      RubygemFs.instance.store(version.staged_gem_storage_key, gem_contents, public_acl: false, checksum_sha256: version.sha256, metadata:)
+      RubygemFs.instance.store(version.staged_spec_storage_key, spec_contents, public_acl: false, checksum_sha256: version.spec_sha256)
+    else
+      RubygemFs.instance.store(version.gem_storage_key, gem_contents, checksum_sha256: version.sha256, metadata:)
+      RubygemFs.instance.store(version.spec_storage_key, spec_contents, checksum_sha256: version.spec_sha256)
 
-    # do all processing _before_ we upload anything to S3, so we lower the chances of orphaned files
-    RubygemFs.instance.store(gem_path, gem_contents, checksum_sha256: version.sha256,
-                             metadata: {
-                               "gem" => version.rubygem.name, "version" => version.number, "platform" => version.platform,
-                               "surrogate-key" => "gem/#{version.rubygem.name}", "sha256" => version.sha256
-                             })
-    RubygemFs.instance.store(spec_path, spec_contents, checksum_sha256: version.spec_sha256)
+      Fastly.purge(path: version.gem_storage_key)
+      Fastly.purge(path: version.spec_storage_key)
+    end
+  end
 
-    Fastly.purge(path: gem_path)
-    Fastly.purge(path: spec_path)
+  def assign_new_version_status(version)
+    return unless version.new_record?
+
+    version.status = stage_release? ? Version::STAGED : Version::PUSHING
+  end
+
+  def stage_release?
+    rubygem.staged_publishing? && FeatureFlag.enabled?(FeatureFlag::STAGED_PUBLISHING)
+  end
+
+  def refresh_staged_publishing_flag
+    return if rubygem.new_record?
+
+    rubygem.staged_publishing = Rubygem.where(id: rubygem.id).pick(:staged_publishing)
   end
 
   def log_pushing
