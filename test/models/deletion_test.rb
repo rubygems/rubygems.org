@@ -95,6 +95,7 @@ class DeletionTest < ActiveSupport::TestCase
 
       should "keep the yanked time" do
         assert @version.reload.yanked_at
+        assert_equal "yanked", @version.status
       end
 
       should "set the yanked info checksum" do
@@ -216,12 +217,16 @@ class DeletionTest < ActiveSupport::TestCase
     context "when gem is deleted and restored" do
       setup do
         @deletion = delete_gem
+        @version.update_column(:published_at, 2.days.ago)
+        @published_at_before_restore = @version.reload.published_at
         @deletion.restore!
       end
 
       should "index rubygem and version" do
         assert_predicate @version.rubygem, :indexed?
         assert_predicate @version, :indexed?
+        assert_equal "published", @version.reload.status
+        assert_operator @version.published_at, :>, @published_at_before_restore
       end
 
       should "reorder versions" do
