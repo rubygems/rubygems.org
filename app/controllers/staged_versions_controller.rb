@@ -4,16 +4,15 @@ class StagedVersionsController < ApplicationController
   include SessionVerifiable
 
   before_action :find_rubygem
-  before_action :find_staged_version
   verify_session_before only: %i[show approve cancel reject]
+  before_action :authorize_staged_publishing
+  before_action :find_staged_version
 
   rescue_from(Pundit::NotAuthorizedError) do |e|
     redirect_to rubygem_path(@rubygem.slug), alert: e.policy.error
   end
 
   def show
-    authorize @rubygem, :show_staged_publishing?
-
     body = RubygemFs.instance.get(@version.staged_gem_storage_key)
     if body.nil?
       redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: t("staged_versions.missing")
@@ -24,7 +23,6 @@ class StagedVersionsController < ApplicationController
   end
 
   def approve
-    authorize @rubygem, :manage_staged_publishing?
     publish_staged_version
   end
 
@@ -39,8 +37,6 @@ class StagedVersionsController < ApplicationController
   private
 
   def discard_staged_version(past_tense)
-    authorize @rubygem, :manage_staged_publishing?
-
     if @version.discard_staged!
       redirect_to rubygem_staged_publishing_path(@rubygem.slug),
                   notice: t("staged_versions.discarded", version: @version.to_title, action: past_tense)
@@ -61,6 +57,10 @@ class StagedVersionsController < ApplicationController
     else
       redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: t("staged_versions.not_staged")
     end
+  end
+
+  def authorize_staged_publishing
+    authorize @rubygem, :show_staged_publishing?
   end
 
   def find_staged_version

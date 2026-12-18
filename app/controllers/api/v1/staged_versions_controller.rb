@@ -3,11 +3,10 @@
 class Api::V1::StagedVersionsController < Api::BaseController
   before_action :authenticate_with_api_key
   before_action :find_rubygem
+  before_action :authorize_staged_access
   before_action :find_staged_version
 
   def show
-    authorize @rubygem, :download_staged_version?
-    return unless gem_owner?("You do not have permission to download this staged version.")
     return unless fresh_otp?
 
     body = RubygemFs.instance.get(@version.staged_gem_storage_key)
@@ -47,8 +46,6 @@ class Api::V1::StagedVersionsController < Api::BaseController
   end
 
   def authorized_staged_action?(verb)
-    authorize @rubygem, :approve_staged_version?
-    return false unless gem_owner?("You do not have permission to #{verb} this staged version.")
     return false unless fresh_otp?
     return false unless different_uploader?(verb)
 
@@ -67,6 +64,20 @@ class Api::V1::StagedVersionsController < Api::BaseController
     else
       render plain: "This version is not staged.", status: :not_found
     end
+  end
+
+  def authorize_staged_access
+    if action_name == "show"
+      authorize @rubygem, :download_staged_version?
+      gem_owner?("You do not have permission to download this staged version.")
+    else
+      authorize @rubygem, :approve_staged_version?
+      gem_owner?("You do not have permission to #{staged_action_verb} this staged version.")
+    end
+  end
+
+  def staged_action_verb
+    action_name == "approve" ? "publish" : action_name
   end
 
   def find_staged_version
