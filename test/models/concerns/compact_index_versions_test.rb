@@ -65,6 +65,27 @@ class CompactIndexVersionsTest < ActiveSupport::TestCase
       assert_equal expected_versions, versions
     end
 
+    should "omit a staged version whose created_at is after the watermark" do
+      rubygem = create(:rubygem, name: "held")
+      create(:version, rubygem:, number: "1.0.1", indexed: false, status: "staged",
+        created_at: 1.day.ago, info_checksum_v2: "held-info")
+
+      versions = GemInfo.compact_index_versions(4.days.ago)
+
+      assert_empty versions.select { |compact_index_gem| compact_index_gem.name == "held" }
+    end
+
+    should "include a published version by published_at" do
+      rubygem = create(:rubygem, name: "released")
+      create(:version, rubygem:, number: "1.0.0", created_at: 10.days.ago,
+        published_at: 1.day.ago, info_checksum_v2: "released-info")
+
+      versions = GemInfo.compact_index_versions(4.days.ago)
+      gem = versions.find { |compact_index_gem| compact_index_gem.name == "released" }
+
+      assert_equal "1.0.0", gem.versions.first.number
+    end
+
     should "return yanked versions" do
       rubygem = create(:rubygem, name: "bar")
       create(:version, :yanked, rubygem: rubygem, number: "1.0.0", created_at: 10.days.ago,
@@ -126,6 +147,20 @@ class CompactIndexVersionsTest < ActiveSupport::TestCase
       )]
 
       assert_equal expected_versions, versions
+    end
+
+    should "keep the published checksum when a newer version is staged" do
+      rubygem = create(:rubygem, name: "held-snap")
+      indexed_version = create(:version, rubygem:, number: "1.0.0", created_at: 10.minutes.ago, info_checksum_v2: "published-info")
+      create(:version, rubygem:, number: "1.0.1", indexed: false, status: "staged",
+        created_at: 1.minute.ago, info_checksum_v2: "staged-info")
+
+      versions = GemInfo.compact_index_public_versions(@ts)
+
+      assert_includes versions, CompactIndex::Gem.new(
+        "held-snap",
+        [CompactIndex::GemVersionV2.new("1.0.0", "ruby", indexed_version.sha256, "published-info")]
+      )
     end
 
     should "not return yanked versions" do

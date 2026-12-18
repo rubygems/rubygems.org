@@ -30,6 +30,23 @@ class Api::V1::TimeframeVersionsControllerTest < ActionController::TestCase
         assert_equal Time.zone.iso8601("2017-11-11"), gems[1]["created_at"]
       end
 
+      should "omit a staged version and keep a yanked version created inside the window" do
+        staged = create(:version, rubygem: @rails, number: "9.9.9", indexed: false, status: "staged",
+          created_at: Time.zone.parse("2017-11-10"))
+        yanked = create(:version, :yanked, rubygem: @rails, number: "8.8.8",
+          created_at: Time.zone.parse("2017-11-10"))
+
+        get :index, format: :json, params: {
+          from: Time.parse("2017-11-09").iso8601,
+          to: Time.parse("2017-11-12").iso8601
+        }
+
+        numbers = JSON.parse(@response.body).map { |gem| gem["version"] }
+
+        refute_includes numbers, staged.number
+        assert_includes numbers, yanked.number
+      end
+
       should "allow paging through results" do
         get :index, format: :json, params: {
           from: Time.zone.parse("2017-11-09").iso8601,

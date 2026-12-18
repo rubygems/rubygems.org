@@ -169,11 +169,20 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def self.yanked
-    where(indexed: false)
+    where(indexed: false).where("status IS NULL OR status = ?", YANKED)
   end
 
   def self.pushing
-    where(indexed: false, yanked_at: nil, created_at: PUSH_GRACE_PERIOD.ago..)
+    where(indexed: false, yanked_at: nil)
+      .where("status = ? OR (status IS NULL AND created_at >= ?)", PUSHING, PUSH_GRACE_PERIOD.ago)
+  end
+
+  def self.staged
+    where(status: STAGED)
+  end
+
+  def self.not_staged
+    where("versions.status IS DISTINCT FROM ?", STAGED)
   end
 
   def self.by_position
@@ -252,7 +261,7 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def self.rubygem_name_for(full_name)
-    find_by(full_name: full_name)&.rubygem&.name
+    not_staged.find_by(full_name: full_name)&.rubygem&.name
   end
 
   # id is added to ORDER to return stable results for gems pushed at the same time
@@ -314,7 +323,7 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def previous_and_next_in_display_order
-    ids = rubygem.versions.by_display_order.pluck(:id)
+    ids = rubygem.versions.not_staged.by_display_order.pluck(:id)
     current_index = ids.index(id)
     return [nil, nil] unless current_index
 
@@ -327,7 +336,13 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def yanked?
-    !indexed
+    return !indexed if status.nil?
+
+    status == YANKED
+  end
+
+  def staged?
+    status == STAGED
   end
 
   def cert_chain_valid_not_before

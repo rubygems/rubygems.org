@@ -16,4 +16,13 @@ class StuckPushStatsJobTest < ActiveJob::TestCase
       StuckPushStatsJob.perform_now
     end
   end
+
+  test "counts a pushing version and skips a staged version" do
+    create(:version, indexed: false, yanked_at: nil, status: "pushing", created_at: 1.hour.ago)
+    create(:version, indexed: false, yanked_at: nil, status: "staged", created_at: 1.hour.ago)
+
+    assert_statsd_gauge("push.stuck_versions", 1) do
+      StuckPushStatsJob.perform_now
+    end
+  end
 end

@@ -422,6 +422,12 @@ class RubygemTest < ActiveSupport::TestCase
       assert_nil @rubygem.most_recent_version
     end
 
+    should "not treat a staged version as the most recent" do
+      create(:version, rubygem: @rubygem, number: "1.0.1", indexed: false, status: "staged", created_at: 1.minute.ago)
+
+      assert_nil @rubygem.reload.most_recent_version
+    end
+
     should "return the ruby version for most_recent if one exists" do
       create(:version,
         rubygem: @rubygem,
@@ -1155,6 +1161,16 @@ class RubygemTest < ActiveSupport::TestCase
 
         assert_predicate @haml, :pushable?
       end
+
+      should "not be pushable while a version is staged" do
+        owner = create(:user)
+        create(:ownership, rubygem: @haml, user: owner)
+        create(:version, :yanked, rubygem: @haml, number: "1.0.0")
+        create(:version, rubygem: @haml, number: "1.0.1", indexed: false, yanked_at: nil, status: "staged", created_at: 11.minutes.ago)
+
+        refute_predicate @haml.reload, :pushable?
+        assert_equal [owner], @haml.owners
+      end
     end
 
     should "only return the latest gems with versions" do
@@ -1702,6 +1718,20 @@ class RubygemTest < ActiveSupport::TestCase
       assert_predicate @version_one, :yanked?
       refute_predicate @version_two, :yanked?
       refute_predicate @version_three, :yanked?
+    end
+
+    should "yank the published version and leave pushing and staged rows" do
+      pushing = create(:version, rubygem: @rubygem, indexed: false, yanked_at: nil, status: "pushing", created_at: 11.minutes.ago)
+      staged = create(:version, rubygem: @rubygem, indexed: false, yanked_at: nil, status: "staged", created_at: 2.days.ago)
+
+      @rubygem.yank_versions!
+
+      assert_predicate @version_one.reload, :yanked?
+      assert_equal "yanked", @version_one.status
+      assert_equal "pushing", pushing.reload.status
+      assert_equal "staged", staged.reload.status
+      assert_nil pushing.deletion
+      assert_nil staged.deletion
     end
   end
 

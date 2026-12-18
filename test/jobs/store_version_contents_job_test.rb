@@ -78,7 +78,7 @@ class StoreVersionContentsJobTest < ActiveJob::TestCase
 
   context "a yanked gem" do
     setup do
-      @version.update!(indexed: false, yanked_at: Time.now.utc)
+      @version.update!(indexed: false, yanked_at: Time.now.utc, status: "yanked")
     end
 
     should "exit processing before doing anything" do
