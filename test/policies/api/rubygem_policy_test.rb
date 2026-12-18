@@ -106,6 +106,7 @@ class Api::RubygemPolicyTest < ApiPolicyTestCase
     action = :approve_staged_version?
 
     should_require_user_key scope, action
+    should_require_mfa scope, action
     should_require_scope scope, action
     should_require_rubygem_scope scope, action
 
