@@ -188,7 +188,7 @@ module RubygemsHelper
   end
 
   def show_all_versions_link?(rubygem)
-    rubygem.versions.size > 5 || rubygem.yanked_versions?
+    rubygem.versions.not_staged.size > 5 || rubygem.yanked_versions?
   end
 
   def latest_version_number(rubygem)
