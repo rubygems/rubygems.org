@@ -6,11 +6,11 @@ class Maintenance::BackfillVersionStatusTask < MaintenanceTasks::Task
   end
 
   def process(version)
-    version.transaction do
-      version.reload
-      return if version.status.present?
+    Version.transaction do
+      locked = Version.lock.find_by(id: version.id)
+      next if locked.nil? || locked.status.present?
 
-      version.update_column(:status, status_for(version))
+      locked.update_column(:status, status_for(locked))
     end
   end
 
