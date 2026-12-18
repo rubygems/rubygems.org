@@ -78,19 +78,64 @@ class Maintenance::BackfillVersionStatusTaskTest < ActiveSupport::TestCase
 
     should "mark a deletion with a null version_id as yanked" do
       version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: nil)
-      Deletion.insert!({
-        user_id: create(:user).id,
-        rubygem: version.rubygem.name,
-        number: version.number,
-        platform: version.platform,
-        ruby_abi: nil,
-        created_at: Time.current,
-        updated_at: Time.current
-      })
+      insert_deletion(version, ruby_abi: nil)
 
       Maintenance::BackfillVersionStatusTask.process(version)
 
       assert_equal "yanked", version.reload.status
     end
+
+    should "mark a row yanked when its deletion still points at it" do
+      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: nil)
+      insert_deletion(version, ruby_abi: nil, version_id: version.id)
+
+      Maintenance::BackfillVersionStatusTask.process(version)
+
+      assert_equal "yanked", version.reload.status
+    end
+
+    should "leave an abi sibling pushing when the orphan deletion has a null ruby_abi" do
+      version = abi_version("abi-sibling-null-deletion")
+      insert_deletion(version, ruby_abi: nil)
+
+      Maintenance::BackfillVersionStatusTask.process(version)
+
+      assert_equal "pushing", version.reload.status
+    end
+
+    should "mark an abi row yanked when the orphan deletion has the same ruby_abi" do
+      version = abi_version("abi-sibling-matching-deletion")
+      insert_deletion(version, ruby_abi: "3.4")
+
+      Maintenance::BackfillVersionStatusTask.process(version)
+
+      assert_equal "yanked", version.reload.status
+    end
+  end
+
+  private
+
+  def abi_version(sha_source)
+    create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: nil,
+      platform: "x86_64-linux", gem_platform: "x86_64-linux",
+      required_ruby_version: "~> 3.4.0",
+      required_rubygems_version: Version::CONTENT_ADDRESSABLE_REQUIRED_RUBYGEMS_VERSION,
+      ruby_abi: "3.4",
+      sha256: Digest::SHA2.base64digest(sha_source))
+  end
+
+  def insert_deletion(version, ruby_abi:, version_id: nil)
+    Deletion.insert!(
+      {
+        user_id: create(:user).id,
+        rubygem: version.rubygem.name,
+        number: version.number,
+        platform: version.platform,
+        ruby_abi: ruby_abi,
+        version_id: version_id,
+        created_at: Time.current,
+        updated_at: Time.current
+      }
+    )
   end
 end
