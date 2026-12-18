@@ -173,6 +173,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090544) do
     t.datetime "updated_at", precision: nil, null: false
     t.integer "user_id"
     t.bigint "version_id"
+    t.index ["rubygem"], name: "index_deletions_on_rubygem"
     t.index ["user_id"], name: "index_deletions_on_user_id"
     t.index ["version_id"], name: "index_deletions_on_version_id"
   end
@@ -803,6 +804,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090544) do
     t.datetime "updated_at", precision: nil
     t.datetime "yanked_at", precision: nil
     t.string "yanked_info_checksum_v2"
+    t.string "status"
+    t.datetime "published_at"
     t.index "lower((full_name)::text)", name: "index_versions_on_lower_full_name"
     t.index "lower((gem_full_name)::text)", name: "index_versions_on_lower_gem_full_name"
     t.index ["built_at"], name: "index_versions_on_built_at"
