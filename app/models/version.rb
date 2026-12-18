@@ -583,9 +583,20 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
       reload
       publish_staged_upload!
     end
-  rescue StandardError
-    RubygemFs.instance.remove(gem_storage_key, spec_storage_key)
+  rescue StandardError => e
+    Rails.error.report(e, handled: true)
+    remove_public_keys_if_still_staged
     :failed
+  end
+
+  def remove_public_keys_if_still_staged
+    rubygem.transaction do
+      rubygem.lock_version_writes!
+      reload
+      RubygemFs.instance.remove(gem_storage_key, spec_storage_key) if staged?
+    end
+  rescue ActiveRecord::RecordNotFound
+    nil
   end
 
   def publish_staged_upload!
@@ -600,7 +611,7 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
     AfterVersionWriteJob.new(version: self).perform(version: self)
     :published
   end
-  private :discard_staged_upload!, :publish_staged_upload!
+  private :discard_staged_upload!, :publish_staged_upload!, :remove_public_keys_if_still_staged
 
   def after_staged_publish!
     Fastly.purge(path: gem_storage_key)
