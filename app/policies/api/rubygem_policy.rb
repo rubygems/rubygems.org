@@ -52,8 +52,9 @@ class Api::RubygemPolicy < Api::ApplicationPolicy
 
   def download_staged_version?
     return deny(t(:api_key_forbidden)) unless plain_user_key?
+    return true if api_key.scope?(:push_rubygem, rubygem) || api_key.scope?(:approve_rubygem, rubygem)
 
-    true
+    deny(t(:api_key_insufficient_scope))
   end
 
   def configure_trusted_publishers?

@@ -161,6 +161,31 @@ class Api::V1::StagedVersionsControllerTest < ActionController::TestCase
       assert_response :forbidden
       assert_nil RubygemFs.instance.get("gems/#{@version.gem_file_name}")
     end
+
+    should "refuse a key scoped to another gem" do
+      other = create(:rubygem, owners: [@owner])
+      create(:api_key, owner: @owner, key: "other-gem-key", scopes: %i[push_rubygem], rubygem: other)
+      @request.env["HTTP_AUTHORIZATION"] = "other-gem-key"
+
+      get :show, params: version_params
+
+      assert_response :forbidden
+      refute_equal HELD_GEM, response.body
+      assert_equal HELD_GEM, RubygemFs.instance.get(@version.staged_gem_storage_key)
+      assert_nil RubygemFs.instance.get("gems/#{@version.gem_file_name}")
+    end
+
+    should "refuse a show_dashboard key" do
+      create(:api_key, owner: @owner, key: "dashboard-key", scopes: %i[show_dashboard])
+      @request.env["HTTP_AUTHORIZATION"] = "dashboard-key"
+
+      get :show, params: version_params
+
+      assert_response :forbidden
+      refute_equal HELD_GEM, response.body
+      assert_equal HELD_GEM, RubygemFs.instance.get(@version.staged_gem_storage_key)
+      assert_nil RubygemFs.instance.get("gems/#{@version.gem_file_name}")
+    end
   end
 
   context "on DELETE to reject" do
