@@ -47,6 +47,35 @@ class Maintenance::BackfillVersionStatusTaskTest < ActiveSupport::TestCase
       assert_equal "pushing", version.reload.status
     end
 
+    should "keep a status committed after the row was loaded" do
+      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: nil)
+      stale = Maintenance::BackfillVersionStatusTask.collection.find(version.id)
+      version.update_column(:status, "published")
+
+      Maintenance::BackfillVersionStatusTask.process(stale)
+
+      assert_equal "published", version.reload.status
+    end
+
+    should "keep a yank committed after the row was loaded" do
+      version = create(:version, indexed: true, status: nil)
+      stale = Maintenance::BackfillVersionStatusTask.collection.find(version.id)
+      version.update_columns(indexed: false, yanked_at: Time.current, status: "yanked")
+
+      Maintenance::BackfillVersionStatusTask.process(stale)
+
+      assert_equal "yanked", version.reload.status
+    end
+
+    should "skip a version deleted after it was loaded" do
+      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: nil)
+      version.delete
+
+      Maintenance::BackfillVersionStatusTask.process(version)
+
+      assert_nil Version.find_by(id: version.id)
+    end
+
     should "mark a deletion with a null version_id as yanked" do
       version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: nil)
       Deletion.insert!({
