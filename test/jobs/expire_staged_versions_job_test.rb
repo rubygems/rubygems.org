@@ -69,6 +69,47 @@ class ExpireStagedVersionsJobTest < ActiveJob::TestCase
     assert_equal "published-bytes", RubygemFs.instance.get(version.gem_storage_key)
   end
 
+  test "continues the sweep when one delete fails" do
+    stuck = staged_version("2.0.0", created_at: 8.days.ago)
+    later = staged_version("3.0.0", created_at: 8.days.ago)
+    original_remove = RubygemFs.instance.method(:remove)
+    RubygemFs.instance.define_singleton_method(:remove) do |*keys|
+      raise RubygemFs::S3::DeleteError, "failed to delete staged/gem" if keys.flatten.include?(stuck.staged_gem_storage_key)
+
+      original_remove.call(*keys)
+    end
+
+    assert_error_reported(RubygemFs::S3::DeleteError) do
+      ExpireStagedVersionsJob.perform_now
+    end
+
+    assert_equal "staged", stuck.reload.status
+    assert_nil Version.find_by(id: later.id)
+  end
+
+  test "continues the sweep when a row was discarded already" do
+    gone = staged_version("2.0.0", created_at: 8.days.ago)
+    later = staged_version("3.0.0", created_at: 8.days.ago)
+    deleted = false
+    original_lock = Rubygem.method(:advisory_xact_lock!)
+    Rubygem.define_singleton_method(:advisory_xact_lock!) do |name, lock_id|
+      original_lock.call(name, lock_id)
+      return if deleted || lock_id != gone.rubygem_id
+
+      Version.where(id: gone.id).delete_all
+      deleted = true
+    end
+
+    reports = capture_error_reports do
+      ExpireStagedVersionsJob.perform_now
+    end
+
+    assert_empty reports
+    assert_nil Version.find_by(id: later.id)
+  ensure
+    Rubygem.define_singleton_method(:advisory_xact_lock!, original_lock)
+  end
+
   private
 
   def staged_version(number, created_at:)
