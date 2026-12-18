@@ -16,7 +16,7 @@ class AfterVersionWriteJob < ApplicationJob
       UploadNamesFileJob.perform_later
       ReindexRubygemJob.perform_later(rubygem:)
       StoreVersionContentsJob.perform_later(version:)
-      version.update!(indexed: true, status: Version::PUBLISHED, published_at: Time.now.utc)
+      version.update!(indexed: true, status: Version::PUBLISHED, published_at: version.published_at || Time.now.utc)
       gem_info = GemInfo.new(rubygem.name, cached: false)
 
       version.info_checksum_v2 = gem_info.info_checksum
