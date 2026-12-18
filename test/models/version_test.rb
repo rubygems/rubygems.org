@@ -1631,6 +1631,60 @@ class VersionTest < ActiveSupport::TestCase
   end
 
   context "status" do
+    should "read an indexed row as published after backfill and leave indexed true" do
+      version = create(:version, indexed: true)
+
+      Maintenance::BackfillVersionStatusTask.process(version)
+
+      assert_equal "published", version.reload.status
+      assert_predicate version, :indexed?
+    end
+
+    should "read an unindexed row with yanked_at as yanked" do
+      version = create(:version, :yanked)
+
+      Maintenance::BackfillVersionStatusTask.process(version)
+
+      assert_equal "yanked", version.reload.status
+      assert_predicate version, :yanked?
+      assert_predicate version.yanked_at, :present?
+    end
+
+    should "read an old unindexed row without a yank as pushing" do
+      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago)
+
+      Maintenance::BackfillVersionStatusTask.process(version)
+
+      assert_equal "pushing", version.reload.status
+      refute_predicate version, :yanked?
+      assert_nil version.deletion
+    end
+
+    should "leave an already classified row alone" do
+      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: "pushing")
+
+      Maintenance::BackfillVersionStatusTask.process(version)
+
+      assert_equal "pushing", version.reload.status
+    end
+
+    should "mark a deletion with a null version_id as yanked" do
+      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: nil)
+      Deletion.insert!({
+        user_id: create(:user).id,
+        rubygem: version.rubygem.name,
+        number: version.number,
+        platform: version.platform,
+        ruby_abi: nil,
+        created_at: Time.current,
+        updated_at: Time.current
+      })
+
+      Maintenance::BackfillVersionStatusTask.process(version)
+
+      assert_equal "yanked", version.reload.status
+    end
+
     should "treat a pushing row as pushing after the grace period" do
       version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: "pushing")
 
@@ -1638,17 +1692,44 @@ class VersionTest < ActiveSupport::TestCase
       refute_includes Version.yanked, version
     end
 
+    should "roll back a publish that fails after the row is marked published" do
+      RubygemFs.mock!
+      version = create(:version, indexed: false, status: "staged", yanked_at: nil)
+      body = "gem-bytes"
+      spec = "spec-bytes"
+      version.update_columns(
+        sha256: Digest::SHA2.base64digest(body),
+        spec_sha256: Digest::SHA2.base64digest(spec)
+      )
+      RubygemFs.instance.store(version.staged_gem_storage_key, body)
+      RubygemFs.instance.store(version.staged_spec_storage_key, spec)
+      AfterVersionWriteJob.any_instance.stubs(:perform).with do |version:|
+        version.update!(indexed: true, status: Version::PUBLISHED, published_at: Time.now.utc)
+        raise "disk full"
+      end
+
+      assert_equal :failed, version.publish_staged!
+      version.reload
+
+      assert_equal "staged", version.status
+      refute_predicate version, :indexed
+      assert_nil RubygemFs.instance.get(version.gem_storage_key)
+    end
+
+    should "keep the row when discarding a staged version fails to delete storage" do
+      version = create(:version, indexed: false, status: "staged", yanked_at: nil)
+      RubygemFs.instance.stubs(:remove).raises(RubygemFs::S3::DeleteError, "failed to delete staged/gem")
+
+      assert_raises(RubygemFs::S3::DeleteError) { version.discard_staged! }
+
+      assert_equal "staged", version.reload.status
+    end
+
     should "keep an unclassified unindexed row in the legacy yanked scope" do
       version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: nil)
 
       assert_includes Version.yanked, version
       assert_predicate version, :yanked?
-    end
-
-    should "not treat a classified pushing row as yanked" do
-      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: "pushing")
-
-      refute_predicate version, :yanked?
     end
   end
 

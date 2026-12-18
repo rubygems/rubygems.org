@@ -428,6 +428,13 @@ class RubygemTest < ActiveSupport::TestCase
       assert_nil @rubygem.reload.most_recent_version
     end
 
+    should "leave the published release at position 0 when a higher version is staged" do
+      published = create(:version, rubygem: @rubygem, number: "1.0.0")
+      create(:version, rubygem: @rubygem, number: "2.0.0", indexed: false, status: "staged")
+
+      assert_equal 0, published.reload.position
+    end
+
     should "return the ruby version for most_recent if one exists" do
       create(:version,
         rubygem: @rubygem,
@@ -1258,6 +1265,14 @@ class RubygemTest < ActiveSupport::TestCase
       should "create a rubygem and associated records" do
         refute_predicate @rubygem, :new_record?
         assert_predicate @rubygem.versions, :present?
+      end
+
+      should "keep staged publishing when the gem specification is saved" do
+        @rubygem.update!(staged_publishing: true)
+
+        @rubygem.update_attributes_from_gem_specification!(@version, @specification)
+
+        assert @rubygem.reload.staged_publishing
       end
     end
 

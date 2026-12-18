@@ -153,6 +153,8 @@ module RubygemFs
   end
 
   class S3
+    class DeleteError < StandardError; end
+
     attr_reader :bucket
 
     def initialize(config = {})
@@ -217,9 +219,11 @@ module RubygemFs
             quiet: true # only return errors
           }
         )
-        errors << resp.errors.map(&:key)
+        errors.concat(resp.errors.map(&:key))
       end
-      errors.flatten
+      raise DeleteError, "failed to delete #{errors.join(", ")}" if errors.any?
+
+      []
     end
 
     def restore(key)

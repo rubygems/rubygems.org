@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -685,6 +685,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.string "name"
     t.bigint "organization_id"
     t.datetime "updated_at", precision: nil
+    t.boolean "staged_publishing", default: false, null: false
     t.index "lower((name)::text)", name: "index_rubygems_on_lower_name"
     t.index "regexp_replace(upper((name)::text), '[_-]'::text, ''::text, 'g'::text)", name: "dashunderscore_typos_idx"
     t.index "upper((name)::text) varchar_pattern_ops", name: "index_rubygems_upcase"
@@ -808,6 +809,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.index ["canonical_number", "rubygem_id", "platform"], name: "index_versions_canonical_platform"
     t.index ["canonical_number", "rubygem_id", "platform"], name: "index_versions_canonical_platform_no_abi", unique: true, where: "(ruby_abi IS NULL)"
     t.index ["created_at"], name: "index_versions_on_created_at"
+    t.index ["created_at"], name: "index_versions_on_created_at_staged", where: "((status)::text = 'staged'::text)"
     t.index ["full_name"], name: "index_versions_on_full_name"
     t.index ["id"], name: "index_versions_on_id_for_indexed_position_zero", where: "(indexed AND (\"position\" = 0))", include: ["rubygem_id"]
     t.index ["indexed", "yanked_at"], name: "index_versions_on_indexed_and_yanked_at"
