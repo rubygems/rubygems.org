@@ -3,8 +3,28 @@
 require "test_helper"
 
 class VersionAfterWriteTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @admin = create(:admin_github_user, :is_admin)
+  end
+
+  test "does not publish a staged version" do
+    version = create(:version, indexed: false, yanked_at: nil, status: "staged", created_at: 2.days.ago)
+
+    assert_no_enqueued_jobs do
+      Avo::Actions::VersionAfterWrite.new.handle(
+        fields: { comment: "finish the push" },
+        current_user: @admin,
+        resource: nil,
+        records: [version],
+        query: nil
+      )
+    end
+
+    version.reload
+    assert_equal "staged", version.status
+    refute version.indexed
   end
 
   test "finishes a pushing version" do

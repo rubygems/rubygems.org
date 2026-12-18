@@ -186,7 +186,7 @@ module RubygemsHelper
 
   def latest_version_number(rubygem)
     return rubygem.version if rubygem.respond_to?(:version)
-    (rubygem.latest_version || rubygem.versions.last)&.number
+    (rubygem.latest_version || rubygem.versions.not_staged.last)&.number
   end
 
   def link_to_github(rubygem)

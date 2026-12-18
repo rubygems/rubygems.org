@@ -16,6 +16,8 @@ class Avo::Actions::VersionAfterWrite < Avo::Actions::ApplicationAction
 
   class ActionHandler < Avo::Actions::ActionHandler
     def handle_record(version)
+      return error("A staged version is not published by this action.") if version.staged?
+
       AfterVersionWriteJob.new(version: version).perform(version: version)
     end
   end
