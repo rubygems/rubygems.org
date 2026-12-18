@@ -132,5 +132,23 @@ class Api::RubygemPolicyTest < ApiPolicyTestCase
 
       refute_authorized api_key, :download_staged_version?, I18n.t(:api_key_forbidden)
     end
+
+    should "allow a push key scoped to this gem" do
+      assert_authorized key_with_scope(:push_rubygem, rubygem: @rubygem), :download_staged_version?
+    end
+
+    should "allow an approve key scoped to this gem" do
+      assert_authorized key_with_scope(:approve_rubygem, rubygem: @rubygem), :download_staged_version?
+    end
+
+    should "deny a push key scoped to another gem" do
+      other = create(:rubygem, owners: [@owner])
+
+      refute_authorized key_with_scope(:push_rubygem, rubygem: other), :download_staged_version?
+    end
+
+    should "deny a show_dashboard key" do
+      refute_authorized key_with_scope(:show_dashboard), :download_staged_version?
+    end
   end
 end
