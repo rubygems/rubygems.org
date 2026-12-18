@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -173,6 +173,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.datetime "updated_at", precision: nil, null: false
     t.integer "user_id"
     t.bigint "version_id"
+    t.index ["rubygem"], name: "index_deletions_on_rubygem"
     t.index ["user_id"], name: "index_deletions_on_user_id"
     t.index ["version_id"], name: "index_deletions_on_version_id"
   end
@@ -798,6 +799,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.datetime "updated_at", precision: nil
     t.datetime "yanked_at", precision: nil
     t.string "yanked_info_checksum_v2"
+    t.string "status"
+    t.datetime "published_at"
     t.index "lower((full_name)::text)", name: "index_versions_on_lower_full_name"
     t.index "lower((gem_full_name)::text)", name: "index_versions_on_lower_gem_full_name"
     t.index ["built_at"], name: "index_versions_on_built_at"
