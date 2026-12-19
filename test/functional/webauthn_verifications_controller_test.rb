@@ -5,6 +5,8 @@ require "test_helper"
 # Not to be confused with Api::V1::WebauthnVerificationsControllerTest. This is for the UI.
 
 class WebauthnVerificationsControllerTest < ActionController::TestCase
+  CLI_PAGE_ACCEPT = "application/json"
+
   context "#prompt" do
     context "when given an invalid webauthn token" do
       setup do
@@ -153,11 +155,15 @@ class WebauthnVerificationsControllerTest < ActionController::TestCase
           client: @client
         )
         @generated_time = Time.utc(2023, 1, 1, 0, 0, 3)
-        authenticate_request(time: @generated_time)
+        authenticate_request(time: @generated_time, accept: CLI_PAGE_ACCEPT)
         @verification.reload
       end
 
-      should redirect_to("localhost with provided port and verification code") { "http://localhost:#{@port}?code=#{@verification.otp}" }
+      should respond_with :success
+
+      should "return the localhost callback URL with the port and verification code instead of redirecting" do
+        assert_equal({ "callback_url" => "http://localhost:#{@port}?code=#{@verification.otp}" }, response.parsed_body)
+      end
 
       should "set OTP with expiry" do
         assert_equal 16, @user.webauthn_verification.otp.length
@@ -168,6 +174,29 @@ class WebauthnVerificationsControllerTest < ActionController::TestCase
         verification = WebauthnVerification.find_by!(path_token: @token)
 
         assert_equal Time.utc(2023, 1, 1, 0, 0, 2), verification.path_token_expires_at
+      end
+
+      should "set show_webauthn_status in session" do
+        assert @controller.session[:show_webauthn_status]
+      end
+    end
+
+    context "when verifying the challenge from a page that does not ask for JSON" do
+      setup do
+        @challenge = session[:webauthn_authentication]["challenge"]
+        @origin = WebAuthn.configuration.allowed_origins.first
+        @rp_id = URI.parse(@origin).host
+        @client = WebAuthn::FakeClient.new(@origin, encoding: false)
+        WebauthnHelpers.create_credential(
+          webauthn_credential: @webauthn_credential,
+          client: @client
+        )
+        authenticate_request
+        @verification.reload
+      end
+
+      should "redirect to the localhost callback URL with the port and verification code" do
+        assert_redirected_to "http://localhost:#{@port}?code=#{@verification.otp}"
       end
 
       should "set show_webauthn_status in session" do
@@ -313,6 +342,26 @@ class WebauthnVerificationsControllerTest < ActionController::TestCase
       end
     end
 
+    context "when the webauthn token has expired and the page asks for JSON" do
+      setup do
+        @challenge = session[:webauthn_authentication]["challenge"]
+        @origin = WebAuthn.configuration.allowed_origins.first
+        @rp_id = URI.parse(@origin).host
+        @client = WebAuthn::FakeClient.new(@origin, encoding: false)
+        WebauthnHelpers.create_credential(
+          webauthn_credential: @webauthn_credential,
+          client: @client
+        )
+        authenticate_request(time: Time.utc(2023, 1, 1, 0, 3, 0), accept: CLI_PAGE_ACCEPT)
+      end
+
+      should respond_with :unauthorized
+
+      should "say the token is consumed or expired" do
+        assert_equal "The token in the link you used has either expired or been used already.", response.body
+      end
+    end
+
     context "when no port is given" do
       setup do
         @challenge = session[:webauthn_authentication]["challenge"]
@@ -428,9 +477,45 @@ class WebauthnVerificationsControllerTest < ActionController::TestCase
     end
   end
 
+  context "#unreachable_client" do
+    context "when proceeding authentication request" do
+      setup do
+        post(
+          :authenticate,
+          params: {
+            webauthn_token: create(:webauthn_verification).path_token
+          },
+          format: :text
+        )
+        get :unreachable_client
+      end
+
+      should respond_with :success
+
+      should "say the security device was verified and the gem command could not be confirmed" do
+        assert_includes response.body, "Security Device Verified"
+        assert_includes response.body, "this browser could not confirm that the gem command on this computer received it"
+        assert_includes response.body, "Check your terminal."
+      end
+
+      should "clear show_webauthn_status" do
+        refute @controller.session[:show_webauthn_status]
+      end
+    end
+
+    context "when not proceeding authentication request" do
+      setup do
+        get :unreachable_client
+      end
+
+      should respond_with :not_found
+    end
+  end
+
   private
 
-  def authenticate_request(time: @verification_created_at + 3.seconds, token: @token, challenge: @challenge)
+  def authenticate_request(time: @verification_created_at + 3.seconds, token: @token, challenge: @challenge, accept: nil)
+    @request.headers["Accept"] = accept if accept
     travel_to time do
       post(
         :authenticate,

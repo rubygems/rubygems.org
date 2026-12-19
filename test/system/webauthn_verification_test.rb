@@ -19,9 +19,23 @@ class WebAuthnVerificationTest < ApplicationSystemTestCase
 
     click_on "Authenticate"
 
-    assert redirect_to("http://localhost:#{@port}?code=#{@verification.otp}")
-    assert redirect_to(successful_verification_webauthn_verification_path)
     assert_text "Success!"
+    assert_current_path(successful_verification_webauthn_verification_path)
+    assert_link_is_expired
+    assert_successful_verification_not_found
+  end
+
+  test "when a server that does not answer with JSON redirects to the client" do
+    visit webauthn_verification_path(webauthn_token: @verification.path_token, params: { port: @port })
+
+    assert_text "Authenticate with Security Device"
+    assert_text "Authenticating as #{@user.handle}"
+
+    ActionDispatch::Request.any_instance.stubs(:accepts).returns([Mime::ALL])
+    click_on "Authenticate"
+
+    assert_text "Success!"
+    assert_current_path(successful_verification_webauthn_verification_path)
     assert_link_is_expired
     assert_successful_verification_not_found
   end
@@ -46,6 +60,7 @@ class WebAuthnVerificationTest < ApplicationSystemTestCase
   end
 
   test "when client closes connection during verification" do
+    assert_poll_status("pending")
     visit webauthn_verification_path(webauthn_token: @verification.path_token, params: { port: @port })
 
     assert_text "Authenticate with Security Device"
@@ -54,12 +69,13 @@ class WebAuthnVerificationTest < ApplicationSystemTestCase
     @mock_client.kill_server
     click_on "Authenticate"
 
-    assert redirect_to("http://localhost:#{@port}?code=#{@verification.otp}")
-    assert redirect_to(failed_verification_webauthn_verification_path)
-    assert_text "Failed to fetch"
-    assert_text "Please close this browser and try again."
+    assert_text "Security Device Verified"
+    assert_text "this browser could not confirm that the gem command on this computer received it"
+    assert_current_path(unreachable_client_webauthn_verification_path)
+    assert_no_text "Verification Failed"
     assert_link_is_expired
-    assert_failed_verification_not_found
+    assert_poll_status("success")
+    assert_unreachable_client_not_found
   end
 
   test "when port given does not match the client port" do
@@ -71,12 +87,12 @@ class WebAuthnVerificationTest < ApplicationSystemTestCase
 
     click_on "Authenticate"
 
-    assert redirect_to("http://localhost:#{wrong_port}?code=#{@verification.otp}")
-    assert redirect_to(failed_verification_webauthn_verification_path)
-    assert_text "Failed to fetch"
-    assert_text "Please close this browser and try again."
+    assert_text "Security Device Verified"
+    assert_current_path(unreachable_client_webauthn_verification_path)
+    assert_no_text "Verification Failed"
     assert_link_is_expired
-    assert_failed_verification_not_found
+    assert_poll_status("success")
+    assert_unreachable_client_not_found
   end
 
   test "when there is a client error" do
@@ -88,11 +104,26 @@ class WebAuthnVerificationTest < ApplicationSystemTestCase
 
     click_on "Authenticate"
 
-    assert redirect_to(failed_verification_webauthn_verification_path)
-    assert_text "Failed to fetch"
+    assert_text "Error - Verification Failed"
+    assert_text "missing code parameter"
     assert_text "Please close this browser and try again."
     assert_link_is_expired
     assert_failed_verification_not_found
+  end
+
+  test "when the client response does not allow this origin" do
+    @mock_client.response = @mock_client.mismatched_origin_response
+    visit webauthn_verification_path(webauthn_token: @verification.path_token, params: { port: @port })
+
+    assert_text "Authenticate with Security Device"
+    assert_text "Authenticating as #{@user.handle}"
+
+    click_on "Authenticate"
+
+    assert_text "Security Device Verified"
+    assert_current_path(unreachable_client_webauthn_verification_path)
+    assert_link_is_expired
+    assert_poll_status("success")
   end
 
   test "when webauthn verification is expired during verification" do
@@ -148,6 +179,12 @@ class WebAuthnVerificationTest < ApplicationSystemTestCase
 
   def assert_failed_verification_not_found
     visit failed_verification_webauthn_verification_path
+
+    assert_text "Page not found."
+  end
+
+  def assert_unreachable_client_not_found
+    visit unreachable_client_webauthn_verification_path
 
     assert_text "Page not found."
   end
@@ -216,11 +253,25 @@ class WebAuthnVerificationTest < ApplicationSystemTestCase
       RESPONSE
     end
 
+    def mismatched_origin_response
+      <<~RESPONSE
+        HTTP/1.1 200 OK\r
+        connection: close\r
+        access-control-allow-origin: rubygems.example\r
+        access-control-allow-methods: POST\r
+        access-control-allow-headers: Content-Type, Authorization, x-csrf-token\r
+        content-type: text/plain\r
+        content-length: 7\r
+        \r
+        success
+      RESPONSE
+    end
+
     def bad_request_response
       <<~RESPONSE
         HTTP/1.1 400 Bad Request\r
         connection: close\r
-        access-control-allow-origin: rubygems.example\r
+        access-control-allow-origin: *\r
         access-control-allow-methods: POST\r
         access-control-allow-headers: Content-Type, Authorization, x-csrf-token\r
         content-type: text/plain\r

@@ -768,6 +768,10 @@ zh-TW:
     failed_verification:
       title: 錯誤 - 驗證失敗
       close_browser: 請關閉此瀏覽器並重試。
+    unreachable_client:
+      title:
+      unreachable:
+      check_terminal:
   organization_onboardings:
     confirm:
       success:
