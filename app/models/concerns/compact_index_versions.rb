@@ -10,10 +10,11 @@ module CompactIndexVersions
       yanked_checksum_column = config[:yanked_checksum_column]
 
       query = ["SELECT * FROM (
-                  (SELECT r.name, v.created_at as date, v.#{checksum_column} as info_checksum, v.number, v.platform, v.ruby_abi, v.content_address
+                  (SELECT r.name, v.published_at as date, v.#{checksum_column} as info_checksum, v.number, v.platform, v.ruby_abi, v.content_address
                   FROM rubygems AS r, versions AS v
                   WHERE v.rubygem_id = r.id AND
-                        v.created_at > ?)
+                        v.indexed is true AND
+                        v.published_at > ?)
                   UNION
                   (SELECT r.name, v.yanked_at as date, v.#{yanked_checksum_column} as info_checksum, '-'||v.number,
                           v.platform, v.ruby_abi, v.content_address
@@ -36,13 +37,16 @@ module CompactIndexVersions
       checksum_column = config[:checksum_column]
       yanked_checksum_column = config[:yanked_checksum_column]
 
-      query = ["SELECT r.name, v.indexed, COALESCE(v.yanked_at, v.created_at) as stamp,
+      query = ["SELECT r.name, v.indexed, COALESCE(v.yanked_at, v.published_at) as stamp,
                        v.sha256, COALESCE(v.#{yanked_checksum_column}, v.#{checksum_column}) as info_checksum,
                        v.number, v.platform, v.ruby_abi, v.content_address
                 FROM rubygems AS r, versions AS v
                 WHERE v.rubygem_id = r.id AND
-                      (v.created_at <= ? OR v.yanked_at <= ?)
-                ORDER BY r.name COLLATE \"C\", stamp, v.number, v.platform, v.ruby_abi, v.content_address", updated_at, updated_at]
+                      (v.published_at <= ? OR v.yanked_at <= ?) AND
+                      (v.indexed IS TRUE OR v.yanked_at IS NOT NULL OR v.status = ?) AND
+                      v.status IS DISTINCT FROM ?
+                ORDER BY r.name COLLATE \"C\", stamp, v.number, v.platform, v.ruby_abi, v.content_address",
+               updated_at, updated_at, Version::YANKED, Version::STAGED]
 
       execute_raw_sql(query)
         .chunk_while { |a, b| a["name"] == b["name"] }

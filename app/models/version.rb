@@ -8,6 +8,7 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   CONTENT_ADDRESS_FORMAT = /\A[0-9a-f]{#{DEFAULT_CONTENT_ADDRESS_LENGTH},64}\z/
   CONTENT_ADDRESSABLE_REQUIRED_RUBYGEMS_VERSION = ">= 4.1.0.a"
   PUSH_GRACE_PERIOD = 10.minutes
+  STAGED_EXPIRY = 7.days
   PUSHING = "pushing"
   STAGED = "staged"
   PUBLISHED = "published"
@@ -35,9 +36,10 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   before_save :create_link_verifications, if: :metadata_changed?
   before_save :update_prerelease, if: :number_changed?
   # TODO: Remove this once we move to GemDownload only
-  after_create :create_gem_download
-  after_create :record_push_event
+  after_create :create_gem_download, unless: :staged?
+  after_create :record_push_event, unless: :staged?
   before_destroy :serialize_indexed_writes_per_gem, prepend: true
+  after_save :announce_publication, if: :became_installable?
   after_save :reorder_versions, if: -> { saved_change_to_indexed? || saved_change_to_id? }
   after_save :enqueue_web_hook_jobs, if: -> { saved_change_to_indexed? && (!saved_change_to_id? || indexed?) }
   after_save :refresh_rubygem_indexed, if: -> { saved_change_to_indexed? || saved_change_to_id? }
@@ -169,11 +171,20 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def self.yanked
-    where(indexed: false)
+    where(indexed: false).where("status IS NULL OR status = ?", YANKED)
   end
 
   def self.pushing
-    where(indexed: false, yanked_at: nil, created_at: PUSH_GRACE_PERIOD.ago..)
+    where(indexed: false, yanked_at: nil)
+      .where("status = ? OR (status IS NULL AND created_at >= ?)", PUSHING, PUSH_GRACE_PERIOD.ago)
+  end
+
+  def self.staged
+    where(status: STAGED)
+  end
+
+  def self.not_staged
+    where("versions.status IS DISTINCT FROM ?", STAGED)
   end
 
   def self.by_position
@@ -252,7 +263,7 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def self.rubygem_name_for(full_name)
-    find_by(full_name: full_name)&.rubygem&.name
+    not_staged.find_by(full_name: full_name)&.rubygem&.name
   end
 
   # id is added to ORDER to return stable results for gems pushed at the same time
@@ -314,7 +325,7 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def previous_and_next_in_display_order
-    ids = rubygem.versions.by_display_order.pluck(:id)
+    ids = rubygem.versions.not_staged.by_display_order.pluck(:id)
     current_index = ids.index(id)
     return [nil, nil] unless current_index
 
@@ -327,7 +338,13 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def yanked?
-    !indexed
+    return !indexed if status.nil?
+
+    status == YANKED
+  end
+
+  def staged?
+    status == STAGED
   end
 
   def cert_chain_valid_not_before
@@ -529,6 +546,102 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
     "#{full_name}.gem"
   end
 
+  def gem_storage_key
+    "gems/#{gem_file_name}"
+  end
+
+  def spec_storage_key
+    "quick/Marshal.4.8/#{full_name}.gemspec.rz"
+  end
+
+  def staged_gem_storage_key
+    "staged/#{gem_file_name}"
+  end
+
+  def staged_spec_storage_key
+    "staged/#{full_name}.gemspec.rz"
+  end
+
+  def discard_staged!
+    rubygem.transaction do
+      rubygem.lock_version_writes!
+      reload
+      discard_staged_upload!
+    end
+  end
+
+  def discard_staged_upload!
+    return unless staged?
+
+    RubygemFs.instance.remove(staged_gem_storage_key, staged_spec_storage_key, gem_storage_key, spec_storage_key)
+    destroy!
+  end
+
+  def publish_staged!
+    rubygem.transaction do
+      rubygem.lock_version_writes!
+      reload
+      publish_staged_upload!
+    end
+  rescue StandardError => e
+    Rails.error.report(e, handled: true)
+    cleanup_failed_publish
+    :failed
+  end
+
+  def remove_staged_public_keys!
+    remove_public_keys_if_still_staged
+  end
+
+  def remove_public_keys_if_still_staged
+    rubygem.transaction do
+      rubygem.lock_version_writes!
+      reload
+      RubygemFs.instance.remove(gem_storage_key, spec_storage_key) if staged?
+    end
+  rescue ActiveRecord::RecordNotFound
+    nil
+  end
+
+  def cleanup_failed_publish
+    remove_public_keys_if_still_staged
+  rescue RubygemFs::S3::DeleteError => e
+    Rails.error.report(e, handled: true)
+    RemoveStagedPublicKeysJob.perform_later(version: self)
+  end
+
+  def publish_staged_upload!
+    return :not_staged unless staged?
+
+    gem_body = RubygemFs.instance.get(staged_gem_storage_key)
+    spec_body = RubygemFs.instance.get(staged_spec_storage_key)
+    return :mismatch unless staged_bytes_match?(gem_body, sha256) && staged_bytes_match?(spec_body, spec_sha256)
+
+    RubygemFs.instance.store(gem_storage_key, gem_body, checksum_sha256: sha256, metadata: gem_object_metadata)
+    RubygemFs.instance.store(spec_storage_key, spec_body, checksum_sha256: spec_sha256)
+    AfterVersionWriteJob.new(version: self).perform(version: self)
+    :published
+  end
+  private :discard_staged_upload!, :publish_staged_upload!, :remove_public_keys_if_still_staged, :cleanup_failed_publish
+
+  def after_staged_publish!
+    Fastly.purge(path: gem_storage_key)
+    Fastly.purge(path: spec_storage_key)
+    GemCachePurger.call(rubygem.name)
+    Rstuf::AddJob.perform_later(version: self)
+  end
+
+  def gem_object_metadata
+    {
+      "gem" => rubygem.name, "version" => number, "platform" => platform,
+      "surrogate-key" => "gem/#{rubygem.name}", "sha256" => sha256
+    }
+  end
+
+  def staged_route_params
+    { platform: platformed? ? platform : nil, ruby_abi: ruby_abi }
+  end
+
   def content_addressable?
     platformed? && ruby_abi.present?
   end
@@ -721,6 +834,15 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
     end
   end
 
+  def became_installable?
+    indexed? && status == PUBLISHED && saved_change_to_status&.first == STAGED
+  end
+
+  def announce_publication
+    create_gem_download unless gem_download
+    record_push_event
+  end
+
   def record_push_event
     rubygem.record_event!(Events::RubygemEvent::VERSION_PUSHED, number: number, platform: platform, ruby_abi: ruby_abi,
       sha256: sha256_hex, pushed_by: pusher&.display_handle, version_gid: to_gid, actor_gid: pusher&.to_gid)
@@ -731,5 +853,9 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
     jobs.find_each do |job|
       job.fire(Gemcutter::PROTOCOL, Gemcutter::HOST, self)
     end
+  end
+
+  def staged_bytes_match?(body, checksum)
+    body.present? && Digest::SHA2.base64digest(body) == checksum
   end
 end

@@ -3,6 +3,7 @@
 require "test_helper"
 
 class VersionTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
   should belong_to :rubygem
   should have_many :dependencies
 
@@ -1630,6 +1631,169 @@ class VersionTest < ActiveSupport::TestCase
     end
   end
 
+  context "status" do
+    should "read an indexed row as published after backfill and leave indexed true" do
+      version = create(:version, indexed: true)
+
+      Maintenance::BackfillVersionStatusTask.process(version)
+
+      assert_equal "published", version.reload.status
+      assert_predicate version, :indexed?
+    end
+
+    should "read an unindexed row with yanked_at as yanked" do
+      version = create(:version, :yanked)
+
+      Maintenance::BackfillVersionStatusTask.process(version)
+
+      assert_equal "yanked", version.reload.status
+      assert_predicate version, :yanked?
+      assert_predicate version.yanked_at, :present?
+    end
+
+    should "read an old unindexed row without a yank as pushing" do
+      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago)
+
+      Maintenance::BackfillVersionStatusTask.process(version)
+
+      assert_equal "pushing", version.reload.status
+      refute_predicate version, :yanked?
+      assert_nil version.deletion
+    end
+
+    should "leave an already classified row alone" do
+      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: "pushing")
+
+      Maintenance::BackfillVersionStatusTask.process(version)
+
+      assert_equal "pushing", version.reload.status
+    end
+
+    should "mark a deletion with a null version_id as yanked" do
+      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: nil)
+      Deletion.insert!({
+        user_id: create(:user).id,
+        rubygem: version.rubygem.name,
+        number: version.number,
+        platform: version.platform,
+        ruby_abi: nil,
+        created_at: Time.current,
+        updated_at: Time.current
+      })
+
+      Maintenance::BackfillVersionStatusTask.process(version)
+
+      assert_equal "yanked", version.reload.status
+    end
+
+    should "treat a pushing row as pushing after the grace period" do
+      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: "pushing")
+
+      assert_includes Version.pushing, version
+      refute_includes Version.yanked, version
+    end
+
+    should "roll back a publish that fails after the row is marked published" do
+      RubygemFs.mock!
+      version = create(:version, indexed: false, status: "staged", yanked_at: nil)
+      body = "gem-bytes"
+      spec = "spec-bytes"
+      version.update_columns(
+        sha256: Digest::SHA2.base64digest(body),
+        spec_sha256: Digest::SHA2.base64digest(spec)
+      )
+      RubygemFs.instance.store(version.staged_gem_storage_key, body)
+      RubygemFs.instance.store(version.staged_spec_storage_key, spec)
+      AfterVersionWriteJob.any_instance.stubs(:perform).with do |version:|
+        version.update!(indexed: true, status: Version::PUBLISHED, published_at: Time.now.utc)
+        raise "disk full"
+      end
+
+      report = assert_error_reported(RuntimeError) do
+        assert_equal :failed, version.publish_staged!
+      end
+      version.reload
+
+      assert_equal "disk full", report.error.message
+      assert_predicate report, :handled?
+      assert_equal "staged", version.status
+      refute_predicate version, :indexed
+      assert_nil RubygemFs.instance.get(version.gem_storage_key)
+      assert_nil RubygemFs.instance.get(version.spec_storage_key)
+    end
+
+    should "keep public bytes when another publish wins before cleanup" do
+      version = staged_version_whose_publish_raises
+      reloads = 0
+      original_reload = version.method(:reload)
+      version.define_singleton_method(:reload) do |*args, **kwargs|
+        reloads += 1
+        update_columns(indexed: true, status: "published", published_at: Time.current) if reloads > 1
+        original_reload.call(*args, **kwargs)
+      end
+
+      assert_error_reported(RuntimeError) do
+        assert_equal :failed, version.publish_staged!
+      end
+
+      assert_equal "gem-bytes", RubygemFs.instance.get(version.gem_storage_key)
+      assert_equal "spec-bytes", RubygemFs.instance.get(version.spec_storage_key)
+      assert_equal "published", version.reload.status
+    end
+
+    should "return failed and retry public-key cleanup when delete fails" do
+      version = staged_version_whose_publish_raises
+      RubygemFs.instance.stubs(:remove).raises(RubygemFs::S3::DeleteError, "failed to delete gems/gem")
+
+      reports = capture_error_reports do
+        assert_equal :failed, version.publish_staged!
+      end
+      version.reload
+
+      assert_equal 2, reports.size
+      assert_equal "staged", version.status
+      refute_predicate version, :indexed
+      assert_equal "gem-bytes", RubygemFs.instance.get(version.gem_storage_key)
+      assert_equal "spec-bytes", RubygemFs.instance.get(version.spec_storage_key)
+      assert_enqueued_with job: RemoveStagedPublicKeysJob, args: [version:]
+    end
+
+    should "skip deleting public bytes when the staged row is already gone" do
+      version = staged_version_whose_publish_raises
+      reloads = 0
+      original_reload = version.method(:reload)
+      version.define_singleton_method(:reload) do |*args, **kwargs|
+        reloads += 1
+        raise ActiveRecord::RecordNotFound if reloads > 1
+
+        original_reload.call(*args, **kwargs)
+      end
+
+      assert_error_reported(RuntimeError) do
+        assert_equal :failed, version.publish_staged!
+      end
+
+      assert_equal "gem-bytes", RubygemFs.instance.get(version.gem_storage_key)
+      assert_equal "spec-bytes", RubygemFs.instance.get(version.spec_storage_key)
+    end
+
+    should "keep the row when discarding a staged version fails to delete storage" do
+      version = create(:version, indexed: false, status: "staged", yanked_at: nil)
+      RubygemFs.instance.stubs(:remove).raises(RubygemFs::S3::DeleteError, "failed to delete staged/gem")
+
+      assert_raises(RubygemFs::S3::DeleteError) { version.discard_staged! }
+
+      assert_equal "staged", version.reload.status
+    end
+
+    should "keep an unclassified unindexed row in the legacy yanked scope" do
+      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: nil)
+
+      assert_includes Version.yanked, version
+      assert_predicate version, :yanked?
+    end
+  end
+
   private
 
   def derived_abi(required_ruby_version, platform: "x86_64-linux")
@@ -1650,5 +1814,20 @@ class VersionTest < ActiveSupport::TestCase
 
   def encoded_sha256_with_hex_prefix(hex_sha256)
     [[hex_sha256].pack("H*")].pack("m0")
+  end
+
+  def staged_version_whose_publish_raises
+    RubygemFs.mock!
+    version = create(:version, indexed: false, status: "staged", yanked_at: nil)
+    body = "gem-bytes"
+    spec = "spec-bytes"
+    version.update_columns(
+      sha256: Digest::SHA2.base64digest(body),
+      spec_sha256: Digest::SHA2.base64digest(spec)
+    )
+    RubygemFs.instance.store(version.staged_gem_storage_key, body)
+    RubygemFs.instance.store(version.staged_spec_storage_key, spec)
+    AfterVersionWriteJob.any_instance.stubs(:perform).raises("disk full")
+    version
   end
 end

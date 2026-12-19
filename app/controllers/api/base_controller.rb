@@ -35,8 +35,21 @@ class Api::BaseController < ApplicationController
   def verify_with_otp
     otp = request.headers["HTTP_OTP"]
     return if @api_key.mfa_authorized?(otp)
-    prompt_text = otp.present? ? t(:otp_incorrect) : t(:otp_missing)
-    render plain: prompt_text, status: :unauthorized
+
+    render_otp_prompt(otp)
+  end
+
+  def fresh_otp?
+    otp = request.headers["HTTP_OTP"]
+    return true if @api_key.mfa_authorized?(otp)
+
+    render_otp_prompt(otp)
+    false
+  end
+
+  def render_otp_prompt(otp)
+    prompt = otp.present? ? t(:otp_incorrect) : t(:otp_missing)
+    render plain: prompt, status: :unauthorized
   end
 
   def response_with_mfa_warning(message)

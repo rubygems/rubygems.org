@@ -65,6 +65,14 @@ class Gemcutter::Middleware::HostessTest < ActiveSupport::TestCase
       assert_equal 1, @rubygem.reload.downloads
       assert_equal 1, @version.reload.downloads_count
     end
+
+    should "not increase download count for a staged version" do
+      staged = create(:version, rubygem: @rubygem, number: "1.0.0", indexed: false, status: "staged")
+
+      get "/gems/#{staged.full_name}.gem"
+
+      assert_equal @download_count, GemDownload.total_count
+    end
   end
 
   should "not be able to find bad gem" do

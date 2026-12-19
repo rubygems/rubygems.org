@@ -343,6 +343,36 @@ class VersionsControllerTest < ActionController::TestCase
     end
   end
 
+  context "with a staged version" do
+    setup do
+      @rubygem = create(:rubygem)
+      @published = create(:version, rubygem: @rubygem, number: "1.0.0")
+      @staged = create(:version, rubygem: @rubygem, number: "1.0.1", indexed: false, status: "staged")
+    end
+
+    should "leave the staged number off the history" do
+      get :index, params: { rubygem_id: @rubygem.name }
+
+      assert_response :success
+      assert page.has_content?(@published.number)
+      refute page.has_content?(@staged.number)
+    end
+
+    should "not find the staged version" do
+      get :show, params: { rubygem_id: @rubygem.name, id: @staged.number }
+
+      assert_response :not_found
+    end
+
+    should "still open a yanked version" do
+      yanked = create(:version, :yanked, rubygem: @rubygem, number: "0.9.0")
+
+      get :show, params: { rubygem_id: @rubygem.name, id: yanked.number }
+
+      assert_response :success
+    end
+  end
+
   private
 
   def create_content_addressable_version(number:, platform:, ruby_abi:)

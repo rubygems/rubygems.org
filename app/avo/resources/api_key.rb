@@ -40,6 +40,7 @@ class Avo::Resources::ApiKey < Avo::BaseResource
         field :index_rubygems, as: :boolean
         field :push_rubygem, as: :boolean
         field :yank_rubygem, as: :boolean
+        field :approve_rubygem, as: :boolean
         field :add_owner, as: :boolean
         field :remove_owner, as: :boolean
         field :access_webhooks, as: :boolean

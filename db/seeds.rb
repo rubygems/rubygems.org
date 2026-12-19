@@ -334,6 +334,7 @@ author.webauthn_credentials.create_with(nickname: "segiddins development")
 IpAddress.find_or_create_by!(ip_address: "127.0.0.1")
 
 FeatureFlag.enable_globally(:organizations)
+FeatureFlag.enable_globally(:staged_publishing)
 
 puts <<~MESSAGE # rubocop:disable Rails/Output
   Four users were created, you can login with following combinations:
