@@ -131,7 +131,7 @@ class Pusher # rubocop:disable Metrics/ClassLength
       end
 
     version = @rubygem.versions
-      .create_with(indexed: false, cert_chain: spec.cert_chain)
+      .create_with(indexed: false, status: Version::PUSHING, cert_chain: spec.cert_chain)
       .find_or_initialize_by(
         number: spec.version.to_s,
         platform: spec.original_platform.to_s,
