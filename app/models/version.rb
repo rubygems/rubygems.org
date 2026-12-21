@@ -9,7 +9,7 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   CONTENT_ADDRESSABLE_REQUIRED_RUBYGEMS_VERSION = ">= 4.1.0.a"
   PUSH_GRACE_PERIOD = 10.minutes
 
-  belongs_to :rubygem, touch: true
+  belongs_to :rubygem, touch: true, counter_cache: { active: false }
   has_many :dependencies, lambda {
                             order(Rubygem.arel_table["name"].asc).includes(:rubygem).references(:rubygem)
                           }, dependent: :destroy, inverse_of: "version"
