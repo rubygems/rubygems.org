@@ -1152,9 +1152,14 @@ class RubygemTest < ActiveSupport::TestCase
       refute_includes Rubygem.without_versions, @rubygem_with_versions
     end
 
-    should "be hosted or not" do
-      refute_predicate @rubygem_without_version, :hosted?
-      assert_predicate @rubygem_with_version, :hosted?
+    should "be hosted or not without querying versions" do
+      without_version = Rubygem.find(@rubygem_without_version.id)
+      with_version = Rubygem.find(@rubygem_with_version.id)
+
+      assert_no_queries_match(/FROM "versions"/) do
+        refute_predicate without_version, :hosted?
+        assert_predicate with_version, :hosted?
+      end
     end
 
     context "when yanking the last version of a gem with an owner" do
