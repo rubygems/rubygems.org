@@ -312,6 +312,86 @@ class Organizations::TeamsControllerTest < ActionDispatch::IntegrationTest
       assert_select "[data-testid=team-members-empty]"
     end
 
+    should "list assigned gems in the order assigned" do
+      %w[zeta alpha].each do |name|
+        rubygem = create(:rubygem, name:, organization: @organization, number: "1.0.0")
+        travel 1.minute
+        @team.team_gem_responsibilities.create!(rubygem:)
+      end
+
+      get organization_team_path(@organization, @team)
+
+      assert_response :success
+      assert_equal %w[zeta alpha], css_select("[data-testid=team-gem] [data-testid=gem-row-name]").map(&:text)
+    end
+
+    should "show the assign gems picker to an admin" do
+      create(:rubygem, organization: @organization, number: "1.0.0")
+
+      get organization_team_path(@organization, @team)
+
+      assert_select "[data-testid=add-team-gems]", count: 1
+      assert_select "[data-testid=add-gem-option]", count: 1
+    end
+
+    should "not show the assign gems picker to a maintainer" do
+      @membership.update!(role: :maintainer)
+      create(:rubygem, organization: @organization, number: "1.0.0")
+
+      get organization_team_path(@organization, @team)
+
+      assert_response :success
+      assert_select "[data-testid=add-team-gems]", count: 0
+      assert_select "[data-testid=remove-team-gem]", count: 0
+    end
+
+    should "still render after a gem leaves the organization" do
+      create(:team_gem_responsibility, organization_team: @team).rubygem.disown
+
+      get organization_team_path(@organization, @team)
+
+      assert_response :success
+      assert_select "[data-testid=team-gems-empty]"
+    end
+
+    should "load only the latest version of each gem" do
+      assigned = create(:rubygem, name: "assigned-gem", organization: @organization, number: "1.0.0")
+      @team.team_gem_responsibilities.create!(rubygem: assigned)
+      2.times do |i|
+        rubygem = create(:rubygem, name: "picker-gem-#{i}", organization: @organization, number: "1.0.0")
+        %w[1.1.0 1.2.0 1.3.0 2.0.0].each { |number| create(:version, rubygem:, number:) }
+      end
+      4.times { |i| create(:version, rubygem: assigned, number: "1.#{i + 1}.0") }
+
+      versions_loaded = 0
+      counter = ->(*, payload) { versions_loaded += payload[:record_count] if payload[:class_name] == "Version" }
+      ActiveSupport::Notifications.subscribed(counter, "instantiation.active_record") do
+        get organization_team_path(@organization, @team)
+      end
+
+      assert_response :success
+      assert_equal 3, versions_loaded
+      assert_select "[data-testid=team-gem] code", text: "1.4.0"
+      picker_versions = css_select("[data-testid=add-gem-option] p").map { |line| line.text.split(" · ").first }
+
+      assert_equal %w[2.0.0 2.0.0], picker_versions
+    end
+
+    should "count other teams with one query" do
+      other_teams = create_list(:organization_team, 2, organization: @organization)
+      3.times do |i|
+        rubygem = create(:rubygem, name: "gem-#{i}", organization: @organization, number: "1.0.0")
+        other_teams.first(i).each { |team| team.team_gem_responsibilities.create!(rubygem:) }
+      end
+
+      assert_queries_match(/GROUP BY "team_gem_responsibilities"."rubygem_id"/, count: 1) do
+        get organization_team_path(@organization, @team)
+      end
+
+      assert_equal ["Not assigned to team", "Assigned to 1 other team", "Assigned to 2 other teams"],
+        css_select("[data-testid=add-gem-other-teams]").map(&:text)
+    end
+
     should "show the team to a maintainer" do
       @membership.update!(role: :maintainer)
 

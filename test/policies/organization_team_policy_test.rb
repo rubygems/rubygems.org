@@ -25,7 +25,7 @@ class OrganizationTeamPolicyTest < PolicyTestCase
     end
   end
 
-  %i[add_member? remove_member?].each do |action|
+  %i[add_member? remove_member? assign_gem? unassign_gem?].each do |action|
     context "##{action}" do
       should "be authorized for org owners and admins only" do
         assert_authorized @owner, action
@@ -53,6 +53,8 @@ class OrganizationTeamPolicyTest < PolicyTestCase
       refute_authorized @owner, :show?
       refute_authorized @owner, :add_member?
       refute_authorized @owner, :remove_member?
+      refute_authorized @owner, :assign_gem?
+      refute_authorized @owner, :unassign_gem?
     end
   end
 end

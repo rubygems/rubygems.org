@@ -603,6 +603,26 @@ zh-CN:
           conflict:
         destroy:
           removed:
+      gems:
+        create:
+          assigned:
+            one:
+            other:
+          none_selected:
+          conflict:
+        destroy:
+          unassigned:
+      gems_component:
+        gems:
+        no_gems:
+        unassign:
+        assign_gems:
+        assign_selected:
+        confirm_unassign:
+        other_teams:
+          zero:
+          one:
+          other:
       members_component:
         members:
         handle:

@@ -69,6 +69,7 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   belongs_to :organization, optional: true
+  has_many :team_gem_responsibilities, dependent: :destroy
 
   # needs to come last so its dependent: :destroy works, since yanking a version
   # will create an event
@@ -89,6 +90,7 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   after_create :update_unresolved
   # TODO: Remove this once we move to GemDownload only
   after_create :create_gem_download
+  after_update :remove_from_teams, if: :saved_change_to_organization_id?
   before_destroy :lock_version_writes!, prepend: true
   before_destroy :mark_unresolved
 
@@ -521,6 +523,10 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
 
     sanitized_query = ActiveRecord::Base.send(:sanitize_sql_array, update_query)
     ActiveRecord::Base.connection.execute(sanitized_query)
+  end
+
+  def remove_from_teams
+    team_gem_responsibilities.delete_all
   end
 
   def user_authorized_for_organization?(user)

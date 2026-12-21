@@ -5,6 +5,9 @@ class OrganizationTeam < ApplicationRecord
   has_many :team_memberships, -> { order(:created_at, :id) },
     class_name: "OrganizationTeamMembership", dependent: :destroy, inverse_of: :organization_team
   has_many :memberships, through: :team_memberships
+  has_many :team_gem_responsibilities, -> { order(:created_at, :id) },
+    dependent: :destroy, inverse_of: :organization_team
+  has_many :rubygems, through: :team_gem_responsibilities
 
   validates :handle, presence: true,
     uniqueness: { case_sensitive: false, scope: :organization },
@@ -46,6 +49,40 @@ class OrganizationTeam < ApplicationRecord
       .joins(:user).includes(:user).order("users.handle")
   end
 
+  def assign_rubygems!(rubygems, actor:)
+    transaction do
+      lock!
+      ids = rubygems.map(&:id)
+      locked = Rubygem.where(id: ids).order(:id).lock.to_a
+      raise ActiveRecord::RecordNotFound.new("Rubygem not found", Rubygem.name) if locked.size < ids.uniq.size
+      assigned_ids = team_gem_responsibilities.where(rubygem: locked).pluck(:rubygem_id)
+      locked.reject { assigned_ids.include?(it.id) }.map do |rubygem|
+        team_gem_responsibilities.create!(rubygem:).tap do
+          record_gem_event!(Events::OrganizationEvent::TEAM_GEM_ASSIGNED, rubygem, actor)
+        end
+      end
+    end
+  end
+
+  def unassign_rubygem!(rubygem, actor:)
+    transaction do
+      lock!
+      team_gem_responsibilities.find_by!(rubygem:).destroy!.tap do
+        record_gem_event!(Events::OrganizationEvent::TEAM_GEM_UNASSIGNED, rubygem, actor)
+      end
+    end
+  end
+
+  def assignable_rubygems
+    organization.rubygems.with_versions
+      .where.not(id: team_gem_responsibilities.select(:rubygem_id))
+      .order(:name)
+  end
+
+  def other_team_counts(rubygems)
+    TeamGemResponsibility.where(rubygem: rubygems).where.not(organization_team: self).group(:rubygem_id).count
+  end
+
   def to_param
     handle
   end
@@ -58,6 +95,13 @@ class OrganizationTeam < ApplicationRecord
   end
 
   private
+
+  def record_gem_event!(tag, rubygem, actor)
+    organization.record_event!(tag,
+      team: handle, team_gid: to_gid,
+      rubygem: rubygem.name, rubygem_gid: rubygem.to_gid,
+      actor: actor.display_handle, actor_gid: actor.to_gid)
+  end
 
   # Team handles are path segments under /organizations/:org/teams, so they
   # can't collide with the routes there (e.g. "new").

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_180041) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -723,6 +723,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.index ["user_id"], name: "index_subscriptions_on_user_id"
   end
 
+  create_table "team_gem_responsibilities", force: :cascade do |t|
+    t.bigint "organization_team_id", null: false
+    t.bigint "rubygem_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_team_id", "rubygem_id"], name: "index_team_gem_responsibilities_on_team_and_rubygem", unique: true
+    t.index ["rubygem_id"], name: "index_team_gem_responsibilities_on_rubygem_id"
+  end
+
   create_table "users", id: :serial, force: :cascade do |t|
     t.string "api_key"
     t.string "blocked_email"
@@ -912,6 +921,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
   add_foreign_key "rubygem_transfers", "organizations"
   add_foreign_key "rubygem_transfers", "users", column: "created_by_id"
   add_foreign_key "rubygems", "organizations", on_delete: :nullify
+  add_foreign_key "team_gem_responsibilities", "organization_teams", on_delete: :cascade
+  add_foreign_key "team_gem_responsibilities", "rubygems", on_delete: :cascade
   add_foreign_key "versions", "api_keys", column: "pusher_api_key_id"
   add_foreign_key "versions", "rubygems", name: "versions_rubygem_id_fk"
   add_foreign_key "web_hooks", "users", name: "web_hooks_user_id_fk"
