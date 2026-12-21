@@ -1322,7 +1322,7 @@ class VersionTest < ActiveSupport::TestCase
       middle = versions[4].reload
 
       queries = []
-      capture_sql = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?("FROM \"versions\"") }
+      capture_sql = ->(*, payload) { queries << payload[:sql] if payload[:name] == "Version Load" }
       previous_version, next_version = ActiveSupport::Notifications.subscribed(capture_sql, "sql.active_record") do
         middle.previous_and_next_in_display_order
       end
