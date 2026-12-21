@@ -519,11 +519,13 @@ class RubygemTest < ActiveSupport::TestCase
 
       prerelease_gem = create(:rubygem)
       create(:version, rubygem: prerelease_gem, number: "1.0.0.pre")
-      newest_prerelease = create(:version, rubygem: prerelease_gem, number: "2.0.0.pre")
+      create(:version, rubygem: prerelease_gem, number: "2.0.0.pre", platform: "ruby")
+      newest_prerelease = create(:version, rubygem: prerelease_gem, number: "2.0.0.pre", platform: "java")
 
       yanked_gem = create(:rubygem)
       create(:version, :yanked, rubygem: yanked_gem, number: "1.0.0")
-      newest_yanked = create(:version, :yanked, rubygem: yanked_gem, number: "2.0.0")
+      create(:version, :yanked, rubygem: yanked_gem, number: "2.0.0", platform: "ruby")
+      newest_yanked = create(:version, :yanked, rubygem: yanked_gem, number: "2.0.0", platform: "java")
 
       empty_gem = create(:rubygem)
 
@@ -542,6 +544,11 @@ class RubygemTest < ActiveSupport::TestCase
       assert_equal newest_prerelease, preloaded.fetch(prerelease_gem.id).most_recent_version
       assert_equal newest_yanked, preloaded.fetch(yanked_gem.id).most_recent_version
       assert_nil preloaded.fetch(empty_gem.id).most_recent_version
+
+      direct = Version.most_recent_per_rubygem.where(rubygem_id: @rubygem.id).first
+
+      assert_instance_of Version, direct
+      assert_equal newest_release, direct
     end
 
     should "rank only latest versions when loading most_recent_version for a gem with releases" do

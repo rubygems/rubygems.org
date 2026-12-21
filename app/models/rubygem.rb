@@ -74,7 +74,7 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   # will create an event
   include Events::Recordable
 
-  has_one :most_recent_version, -> { from(Version.most_recent_per_rubygem, :versions) },
+  has_one :most_recent_version, -> { most_recent_per_rubygem },
     class_name: "Version", inverse_of: :rubygem
 
   validates :name,

@@ -1322,7 +1322,12 @@ class VersionTest < ActiveSupport::TestCase
       middle = versions[4].reload
 
       queries = []
-      capture_sql = ->(*, payload) { queries << payload[:sql] if payload[:name] == "Version Load" }
+      capture_sql = lambda do |*, payload|
+        next if payload[:name] == "SCHEMA" || payload[:cached]
+        next if payload[:sql].start_with?("BEGIN", "COMMIT", "ROLLBACK", "SAVEPOINT", "RELEASE", "EXPLAIN")
+
+        queries << payload[:sql]
+      end
       previous_version, next_version = ActiveSupport::Notifications.subscribed(capture_sql, "sql.active_record") do
         middle.previous_and_next_in_display_order
       end
