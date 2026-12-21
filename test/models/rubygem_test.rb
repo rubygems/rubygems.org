@@ -34,12 +34,14 @@ class RubygemTest < ActiveSupport::TestCase
       assert_equal 3, @rubygem.reload.versions_count
     end
 
-    should "count versions from the versions table before the backfill" do
+    should "read the version count without querying versions" do
       create(:version, rubygem: @rubygem, number: "1.0.0")
       create(:version, rubygem: @rubygem, number: "2.0.0")
-      @rubygem.update_column(:versions_count, 0)
+      rubygem = Rubygem.find(@rubygem.id)
 
-      assert_equal 2, Rubygem.find(@rubygem.id).versions.size
+      assert_no_queries_match(/FROM "versions"/) do
+        assert_equal 2, rubygem.versions.size
+      end
     end
   end
 
