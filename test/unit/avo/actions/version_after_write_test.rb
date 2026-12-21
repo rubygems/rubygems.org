@@ -23,6 +23,7 @@ class VersionAfterWriteTest < ActiveSupport::TestCase
     end
 
     version.reload
+
     assert_equal "staged", version.status
     refute version.indexed
   end

@@ -13,8 +13,8 @@ module CompactIndexVersions
                   (SELECT r.name, v.published_at as date, v.#{checksum_column} as info_checksum, v.number, v.platform, v.ruby_abi, v.content_address
                   FROM rubygems AS r, versions AS v
                   WHERE v.rubygem_id = r.id AND
-                        v.indexed is true AND
-                        v.published_at > ?)
+                        v.published_at > ? AND
+                        v.status IS DISTINCT FROM ?)
                   UNION
                   (SELECT r.name, v.yanked_at as date, v.#{yanked_checksum_column} as info_checksum, '-'||v.number,
                           v.platform, v.ruby_abi, v.content_address
@@ -23,7 +23,7 @@ module CompactIndexVersions
                         v.indexed is false AND
                         v.yanked_at > ?)
                 ) AS u
-                ORDER BY date, number, platform, ruby_abi, content_address, name", date, date]
+                ORDER BY date, number, platform, ruby_abi, content_address, name", date, Version::STAGED, date]
 
       map_gem_versions(execute_raw_sql(query).map { |v| [v["name"], [v]] }, version:)
     end

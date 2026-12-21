@@ -1505,7 +1505,9 @@ class PusherTest < ActiveSupport::TestCase
       create(:version, rubygem:, number: "1.0.0")
       cutter = Pusher.new(@api_key, build_gem(new_gemspec("spec-fail-gem", "1.0.1", "Gemcutter", "ruby")))
       fail_spec_upload do
-        refute cutter.process
+        processed = cutter.process
+
+        refute processed
       end
 
       version = cutter.version
@@ -1538,13 +1540,36 @@ class PusherTest < ActiveSupport::TestCase
       assert_equal version.spec_sha256, Digest::SHA2.base64digest(RubygemFs.instance.get(version.staged_spec_storage_key))
     end
 
+    should "return 500 when missing staged bytes cannot be restored" do
+      rubygem = create(:rubygem, name: "held-gem", owners: [@user], staged_publishing: true)
+      create(:version, rubygem:, number: "1.0.0")
+      bytes = build_gem(new_gemspec("held-gem", "1.0.1", "Gemcutter", "ruby")).read
+      first = Pusher.new(@api_key, StringIO.new(bytes))
+
+      assert first.process
+
+      version = first.version.reload
+      RubygemFs.instance.remove(version.staged_spec_storage_key)
+      RubygemFs.instance.stubs(:store).raises(StandardError, "s3 down")
+      second = Pusher.new(@api_key, StringIO.new(bytes))
+
+      assert_error_reported(StandardError) do
+        refute second.process
+      end
+
+      assert_equal 500, second.code
+      assert_equal "staged", version.reload.status
+    end
+
     should "keep the staged row when cleanup cannot delete the upload" do
       rubygem = create(:rubygem, name: "spec-fail-gem", owners: [@user], staged_publishing: true)
       create(:version, rubygem:, number: "1.0.0")
       cutter = Pusher.new(@api_key, build_gem(new_gemspec("spec-fail-gem", "1.0.1", "Gemcutter", "ruby")))
       RubygemFs.instance.stubs(:remove).raises(RubygemFs::S3::DeleteError, "failed to delete staged/gem")
       fail_spec_upload do
-        refute cutter.process
+        processed = cutter.process
+
+        refute processed
       end
 
       version = cutter.version.reload

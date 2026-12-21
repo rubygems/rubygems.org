@@ -72,7 +72,7 @@ class CompactIndexVersionsTest < ActiveSupport::TestCase
 
       versions = GemInfo.compact_index_versions(4.days.ago)
 
-      assert_empty versions.select { |compact_index_gem| compact_index_gem.name == "held" }
+      assert_empty(versions.select { |compact_index_gem| compact_index_gem.name == "held" })
     end
 
     should "include a published version by published_at" do
@@ -84,6 +84,20 @@ class CompactIndexVersionsTest < ActiveSupport::TestCase
       gem = versions.find { |compact_index_gem| compact_index_gem.name == "released" }
 
       assert_equal "1.0.0", gem.versions.first.number
+    end
+
+    should "keep the published line when a version is yanked after the watermark" do
+      rubygem = create(:rubygem, name: "republished")
+      create(:version, :yanked, rubygem:, number: "1.0.0", created_at: 3.days.ago,
+        published_at: 2.days.ago, yanked_at: 1.day.ago, info_checksum_v2: "v2published",
+        yanked_info_checksum_v2: "v2yanked")
+
+      versions = GemInfo.compact_index_versions(4.days.ago)
+      numbers = versions.select { |compact_index_gem| compact_index_gem.name == "republished" }
+        .flat_map { |compact_index_gem| compact_index_gem.versions.map(&:number) }
+
+      assert_includes numbers, "1.0.0"
+      assert_includes numbers, "-1.0.0"
     end
 
     should "return yanked versions" do

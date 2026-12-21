@@ -221,7 +221,7 @@ module RubygemFs
         )
         errors.concat(resp.errors.map(&:key))
       end
-      raise DeleteError, "failed to delete #{errors.join(", ")}" if errors.any?
+      raise DeleteError, "failed to delete #{errors.join(', ')}" if errors.any?
 
       []
     end

@@ -4,6 +4,7 @@ require "test_helper"
 
 class VersionTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
+
   should belong_to :rubygem
   should have_many :dependencies
 
@@ -600,6 +601,16 @@ class VersionTest < ActiveSupport::TestCase
 
     should "not be platformed" do
       refute_predicate @version, :platformed?
+    end
+
+    should "omit the ruby platform from staged route params" do
+      assert_equal({ platform: nil, ruby_abi: nil }, @version.staged_route_params)
+    end
+
+    should "keep platform and ruby_abi in staged route params" do
+      version = build(:version, platform: "x86_64-linux", gem_platform: "x86_64-linux", ruby_abi: "3.4")
+
+      assert_equal({ platform: "x86_64-linux", ruby_abi: "3.4" }, version.staged_route_params)
     end
 
     should "save full name" do
@@ -1752,15 +1763,17 @@ class VersionTest < ActiveSupport::TestCase
 
     should "mark a deletion with a null version_id as yanked" do
       version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: nil)
-      Deletion.insert!({
-        user_id: create(:user).id,
-        rubygem: version.rubygem.name,
-        number: version.number,
-        platform: version.platform,
-        ruby_abi: nil,
-        created_at: Time.current,
-        updated_at: Time.current
-      })
+      Deletion.insert!(
+        {
+          user_id: create(:user).id,
+          rubygem: version.rubygem.name,
+          number: version.number,
+          platform: version.platform,
+          ruby_abi: nil,
+          created_at: Time.current,
+          updated_at: Time.current
+        }
+      )
 
       Maintenance::BackfillVersionStatusTask.process(version)
 
@@ -1865,6 +1878,14 @@ class VersionTest < ActiveSupport::TestCase
       assert_raises(RubygemFs::S3::DeleteError) { version.discard_staged! }
 
       assert_equal "staged", version.reload.status
+    end
+
+    should "leave a published version in place when discard is requested" do
+      version = create(:version, status: "published")
+
+      assert_nil version.discard_staged!
+      assert_equal "published", version.reload.status
+      assert_predicate version, :indexed
     end
 
     should "keep an unclassified unindexed row in the legacy yanked scope" do

@@ -74,6 +74,8 @@ class Api::V1::StagedVersionsController < Api::BaseController
       authorize @rubygem, :approve_staged_version?
       gem_owner?("You do not have permission to #{staged_action_verb} this staged version.")
     end
+
+    nil
   end
 
   def staged_action_verb

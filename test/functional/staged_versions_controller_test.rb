@@ -33,6 +33,29 @@ class StagedVersionsControllerTest < ActionController::TestCase
       assert_equal HELD_GEM, response.body
       assert_equal "attachment", response.headers["Content-Disposition"].split(";").first
     end
+
+    should "redirect when the staged gem bytes are missing" do
+      RubygemFs.instance.remove(@version.staged_gem_storage_key)
+
+      get :show, params: version_params
+
+      assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
+      assert_equal I18n.t("staged_versions.missing"), flash[:alert]
+      assert_still_staged
+    end
+
+    should "redirect when the number is published or missing" do
+      get :show, params: { rubygem_id: @rubygem.name, number: "1.0.0" }
+
+      assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
+      assert_equal I18n.t("staged_versions.not_staged"), flash[:alert]
+
+      get :show, params: { rubygem_id: @rubygem.name, number: "9.9.9" }
+
+      assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
+      assert_equal I18n.t("staged_versions.missing_version", number: "9.9.9"), flash[:alert]
+      assert_still_staged
+    end
   end
 
   context "on GET to show when a stranger is verified" do
@@ -88,6 +111,28 @@ class StagedVersionsControllerTest < ActionController::TestCase
       assert_still_staged
       assert_nil RubygemFs.instance.get(@version.spec_storage_key)
     end
+
+    should "leave the version staged when publishing fails" do
+      Version.any_instance.stubs(:update!).raises(ActiveRecord::ActiveRecordError)
+
+      assert_no_enqueued_jobs only: Rstuf::AddJob do
+        post :approve, params: version_params
+      end
+
+      assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
+      assert_equal I18n.t("staged_versions.failed"), flash[:alert]
+      assert_still_staged
+    end
+
+    should "redirect when publishing finds the version is no longer staged" do
+      Version.any_instance.stubs(:publish_staged!).returns(:not_staged)
+
+      post :approve, params: version_params
+
+      assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
+      assert_equal I18n.t("staged_versions.not_staged"), flash[:alert]
+      assert_still_staged
+    end
   end
 
   context "on DELETE to reject" do
@@ -97,6 +142,16 @@ class StagedVersionsControllerTest < ActionController::TestCase
       assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
       assert_nil @rubygem.versions.find_by(number: "2.0.0")
       assert_equal 0, Deletion.where(rubygem: @rubygem.name, number: "2.0.0").count
+    end
+
+    should "redirect when discard finds the version is no longer staged" do
+      Version.any_instance.stubs(:discard_staged!).returns(nil)
+
+      delete :reject, params: version_params
+
+      assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
+      assert_equal I18n.t("staged_versions.not_staged"), flash[:alert]
+      assert_still_staged
     end
   end
 

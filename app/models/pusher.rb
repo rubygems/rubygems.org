@@ -386,12 +386,14 @@ class Pusher # rubocop:disable Metrics/ClassLength
   end
 
   def restore_staged_bytes(existing)
-    restored = existing.rubygem.transaction do
+    existing.rubygem.transaction do
       existing.rubygem.lock_version_writes!
       existing.reload
-      rewrite_staged_bytes(existing) if existing.staged?
+      next false unless existing.staged?
+
+      rewrite_staged_bytes(existing)
+      true
     end
-    restored
   rescue StandardError => e
     Rails.error.report(e, handled: true)
     false
@@ -400,13 +402,12 @@ class Pusher # rubocop:disable Metrics/ClassLength
   def rewrite_staged_bytes(existing)
     gem_body = RubygemFs.instance.get(existing.staged_gem_storage_key)
     spec_body = RubygemFs.instance.get(existing.staged_spec_storage_key)
-    unless staged_bytes_match?(gem_body, existing.sha256) && staged_bytes_match?(spec_body, existing.spec_sha256)
-      RubygemFs.instance.store(existing.staged_gem_storage_key, body.string, public_acl: false,
-                               checksum_sha256: existing.sha256, metadata: existing.gem_object_metadata)
-      RubygemFs.instance.store(existing.staged_spec_storage_key, spec_contents, public_acl: false,
-                               checksum_sha256: existing.spec_sha256)
-    end
-    true
+    return if staged_bytes_match?(gem_body, existing.sha256) && staged_bytes_match?(spec_body, existing.spec_sha256)
+
+    RubygemFs.instance.store(existing.staged_gem_storage_key, body.string, public_acl: false,
+                             checksum_sha256: existing.sha256, metadata: existing.gem_object_metadata)
+    RubygemFs.instance.store(existing.staged_spec_storage_key, spec_contents, public_acl: false,
+                             checksum_sha256: existing.spec_sha256)
   end
 
   def staged_bytes_match?(bytes, checksum)

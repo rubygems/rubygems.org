@@ -41,7 +41,7 @@ class Api::V1::TimeframeVersionsControllerTest < ActionController::TestCase
           to: Time.parse("2017-11-12").iso8601
         }
 
-        numbers = JSON.parse(@response.body).map { |gem| gem["version"] }
+        numbers = JSON.parse(@response.body).pluck("version")
 
         refute_includes numbers, staged.number
         assert_includes numbers, yanked.number

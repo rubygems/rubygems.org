@@ -24,6 +24,48 @@ class StagedPublishingControllerTest < ActionController::TestCase
         assert page.has_content?("Staged publishing")
       end
 
+      should "list held staged versions" do
+        version = create(:version, rubygem: @rubygem, number: "2.0.0", indexed: false, status: "staged")
+
+        get :show, params: { rubygem_id: @rubygem.name }
+
+        assert_response :success
+        assert page.has_content?(version.to_title)
+        refute page.has_content?(I18n.t("staged_publishing.show.none_held"))
+        assert page.has_link?(
+          I18n.t("staged_publishing.show.download"),
+          href: rubygem_staged_version_path(@rubygem.slug, version.number, **version.staged_route_params)
+        )
+      end
+
+      should "include platform and ruby_abi in held version links" do
+        version = create(
+          :version,
+          rubygem: @rubygem,
+          number: "2.0.0",
+          platform: "x86_64-linux",
+          gem_platform: "x86_64-linux",
+          ruby_abi: "3.4",
+          required_ruby_version: "~> 3.4.0",
+          required_rubygems_version: Version::CONTENT_ADDRESSABLE_REQUIRED_RUBYGEMS_VERSION,
+          indexed: false,
+          status: "staged"
+        )
+
+        get :show, params: { rubygem_id: @rubygem.name }
+
+        assert_response :success
+        assert page.has_link?(
+          I18n.t("staged_publishing.show.download"),
+          href: rubygem_staged_version_path(
+            @rubygem.slug,
+            version.number,
+            platform: "x86_64-linux",
+            ruby_abi: "3.4"
+          )
+        )
+      end
+
       should "render for a maintainer" do
         maintainer = create(:user)
         create(:ownership, user: maintainer, rubygem: @rubygem, role: :maintainer)

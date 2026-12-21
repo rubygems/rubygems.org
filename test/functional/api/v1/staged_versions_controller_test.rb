@@ -201,9 +201,42 @@ class Api::V1::StagedVersionsControllerTest < ActionController::TestCase
       assert RubygemFs.instance.get(@version.staged_gem_storage_key)
       assert_no_enqueued_jobs only: Rstuf::AddJob
     end
+
+    should "refuse approval when the version is no longer staged" do
+      Version.any_instance.stubs(:publish_staged!).returns(:not_staged)
+
+      post :approve, params: version_params
+
+      assert_response :not_found
+      assert_equal "This version is not staged.", response.body
+      assert_still_staged
+    end
+
+    should "refuse approval for a published or missing number" do
+      post :approve, params: { rubygem_id: @rubygem.name, number: "1.0.0" }
+
+      assert_response :not_found
+      assert_equal "This version is not staged.", response.body
+
+      post :approve, params: { rubygem_id: @rubygem.name, number: "9.9.9" }
+
+      assert_response :not_found
+      assert_equal "The version 9.9.9 does not exist.", response.body
+      assert_still_staged
+    end
   end
 
   context "on GET to show" do
+    should "return not found when the staged gem bytes are missing" do
+      RubygemFs.instance.remove(@version.staged_gem_storage_key)
+
+      get :show, params: version_params
+
+      assert_response :not_found
+      assert_equal "This staged version could not be found.", response.body
+      assert_still_staged
+    end
+
     should "send the staged bytes to the owner and to the uploading key" do
       get :show, params: version_params
 
@@ -318,6 +351,16 @@ class Api::V1::StagedVersionsControllerTest < ActionController::TestCase
   end
 
   context "on DELETE to reject" do
+    should "refuse reject when the version is no longer staged" do
+      Version.any_instance.stubs(:discard_staged!).returns(nil)
+
+      delete :reject, params: version_params
+
+      assert_response :not_found
+      assert_equal "This version is not staged.", response.body
+      assert_still_staged
+    end
+
     should "delete the staged version and free the number" do
       RubygemFs.instance.store(@version.gem_storage_key, "leftover-public")
 
