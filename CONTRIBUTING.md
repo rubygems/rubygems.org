@@ -155,6 +155,26 @@ Make sure that the tests run successfully before making changes.
 * Run the tests: `bin/rails test:all`
 * See also: [Ruby on Rails testing documentation](https://guides.rubyonrails.org/testing.html).
 
+#### Testing OmniAuth GitHub sign-in
+
+`test/integration/oauth_test.rb` uses `OmniAuth.config.test_mode` and stubs the GraphQL org check in `GitHubOAuthable#fetch_admin_user_info`. To exercise the real redirect/callback HTTP flow locally without registering a GitHub OAuth app, point `omniauth-github` at Mockatoo in development and test only:
+
+```ruby
+# config/initializers/omniauth.rb
+key, secret, client_options = ENV["GITHUB_KEY"], ENV["GITHUB_SECRET"], {}
+if Rails.env.development? || Rails.env.test?
+  key, secret = "mockatoo", "mockatoo-secret"
+  client_options = {
+    site: "https://app.mockatoo.globalunderdog.com/github/api/v3",
+    authorize_url: "https://app.mockatoo.globalunderdog.com/github/login/oauth/authorize",
+    token_url: "https://app.mockatoo.globalunderdog.com/github/login/oauth/access_token"
+  }
+end
+provider :github, key, secret, client_options: client_options
+```
+
+See the [Rails guide](https://mockatoo.globalunderdog.com/docs/rails) and the [example app](https://github.com/mockatoo/examples/tree/main/omniauth-rails).
+
 ### Running the application
 
 * Depending on how you setup your environment, run `docker compose up` or
