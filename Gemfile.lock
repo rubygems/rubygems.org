@@ -374,9 +374,6 @@ GEM
     herb (0.11.2-x86_64-darwin)
     herb (0.11.2-x86_64-linux-gnu)
     herb (0.11.2-x86_64-linux-musl)
-    honeybadger (6.10.2)
-      logger
-      ostruct
     htmlbeautifier (1.4.3)
     htmlentities (4.4.2)
     http_accept_language (2.1.1)
@@ -988,7 +985,6 @@ DEPENDENCIES
   gravtastic (~> 3.2)
   groupdate (~> 6.8)
   herb (~> 0.11)
-  honeybadger (~> 6.10.2)
   http_accept_language (~> 2.1)
   importmap-rails (~> 2.2)
   json (< 3)
@@ -1203,7 +1199,6 @@ CHECKSUMS
   herb (0.11.2-x86_64-darwin) sha256=3c44bbfac81d95e5760fa6e20054c4ac6d2aeaca28dcee5df83dcd43adf84897
   herb (0.11.2-x86_64-linux-gnu) sha256=2627fe909e7e6b0548926573d87a2e12b6d65bc85964832d34abf5ba165bfc37
   herb (0.11.2-x86_64-linux-musl) sha256=aa6e7aa38d44de757d3076e331234f55ed2f392c2bd0203a3aa4ceea0b6bdd3e
-  honeybadger (6.10.2) sha256=87243bd4eeb9e960f887462bdf384a6084a812a3492ba8247ae287cafe6fda97
   htmlbeautifier (1.4.3) sha256=b43d08f7e2aa6ae1b5a6f0607b4ed8954c8d4a8e85fd2336f975dda1e4db385b
   htmlentities (4.4.2) sha256=bbafbdf69f2eca9262be4efef7e43e6a1de54c95eb600f26984f71d2fe96c5c3
   http_accept_language (2.1.1) sha256=0043f0d55a148cf45b604dbdd197cb36437133e990016c68c892d49dbea31634
