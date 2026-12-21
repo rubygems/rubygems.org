@@ -2,6 +2,10 @@
 # Use the Ruby version from .ruby-version
 idiomatic_version_file_enable_tools = ["ruby"]
 
+[tools]
+gh = "latest"
+gh-actions-lock = "0.4.1"
+
 [tasks.services]
 description = "Start Docker Compose services and wait until they are healthy"
 run = "docker compose up --detach --wait db cache search"
