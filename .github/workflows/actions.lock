@@ -6,19 +6,19 @@ workflows:
     '.github/workflows/codeql.yml':
         - 'actions/checkout@v7.0.1'
         - 'advanced-security/filter-sarif@v1.1'
-        - 'github/codeql-action@v4.39.5'
+        - 'github/codeql-action@v4.39.6'
     '.github/workflows/copilot-setup-steps.yml':
         - 'actions/checkout@v7.0.1'
         - 'ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7'
     '.github/workflows/docker.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
-        - 'aws-actions/amazon-ecr-login@v2.2.0'
+        - 'aws-actions/amazon-ecr-login@v2.2.1'
         - 'aws-actions/configure-aws-credentials@v6.3.2'
         - 'docker/setup-buildx-action@v4.4.1'
     '.github/workflows/lint.yml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/setup-node@v7.1.0'
+        - 'actions/setup-node@v7.2.0'
         - 'actions/upload-artifact@v7.0.2'
         - 'ruby/setup-ruby@v1.348.0'
         - 'stacklok/frizbee-action@v0.0.6'
@@ -26,7 +26,7 @@ workflows:
     '.github/workflows/scorecard.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
-        - 'github/codeql-action@v4.39.5'
+        - 'github/codeql-action@v4.39.6'
         - 'ossf/scorecard-action@v2.6.0'
     '.github/workflows/test.yml':
         - 'actions/checkout@v7.0.1'
@@ -49,9 +49,9 @@ dependencies:
         commit: 'sha1-ed597411d8f924073f98dfc5c65a23a2325f34cd'
         owner_id: 44036562
         repo_id: 205262760
-    'actions/setup-node@v7.1.0':
-        ref: 'v7.1.0'
-        commit: 'sha1-949feb2413d6458794dcd2491c4babbbce0c15c1'
+    'actions/setup-node@v7.2.0':
+        ref: 'v7.2.0'
+        commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
     'actions/upload-artifact@v7.0.2':
@@ -64,9 +64,9 @@ dependencies:
         commit: 'sha1-2da736ff05ef065cb2894ac6892e47b5eac2c3c0'
         owner_id: 71494179
         repo_id: 517930493
-    'aws-actions/amazon-ecr-login@v2.2.0':
-        ref: 'v2.2.0'
-        commit: 'sha1-7290e214a610b32bc0eef81748948b6d466a8783'
+    'aws-actions/amazon-ecr-login@v2.2.1':
+        ref: 'v2.2.1'
+        commit: 'sha1-4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47'
         owner_id: 57468012
         repo_id: 220389860
     'aws-actions/configure-aws-credentials@v6.3.2':
@@ -91,9 +91,9 @@ dependencies:
         commit: 'sha1-33d7b85da1a04171e211befe2c739303b9a4c066'
         owner_id: 9919
         repo_id: 259445878
-    'github/codeql-action@v4.39.5':
-        ref: 'v4.39.5'
-        commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'
+    'github/codeql-action@v4.39.6':
+        ref: 'v4.39.6'
+        commit: 'sha1-819595899d1cfe1cc8699600736abce75d59edb3'
         owner_id: 9919
         repo_id: 259445878
     'ossf/scorecard-action@v2.6.0':
