@@ -28,7 +28,7 @@
                "text-green-700 dark:text-green-300 hover:bg-green-500/5 active:bg-green-500/10 " \
                "dark:hover:bg-green-500/15 dark:active:bg-green-500/25 hover:shadow-md " \
                "transition duration-200 ease-in-out focus:outline-none" do %>
-    <span class="flex-1 text-left"><%= t("rubygems.aside.versions_button", count: @rubygem.versions_count) %></span>
+    <span class="flex-1 text-left"><%= t("rubygems.aside.versions_button", count: @rubygem.versions.size) %></span>
     <%= icon_tag "arrow-circle-right", size: 6 %>
   <% end %>
 

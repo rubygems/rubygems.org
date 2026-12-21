@@ -684,6 +684,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_032424) do
     t.string "name"
     t.bigint "organization_id"
     t.datetime "updated_at", precision: nil
+    t.integer "versions_count", default: 0, null: false
     t.index "lower((name)::text)", name: "index_rubygems_on_lower_name"
     t.index "regexp_replace(upper((name)::text), '[_-]'::text, ''::text, 'g'::text)", name: "dashunderscore_typos_idx"
     t.index "upper((name)::text) varchar_pattern_ops", name: "index_rubygems_upcase"

@@ -3,6 +3,46 @@
 require "test_helper"
 
 class RubygemTest < ActiveSupport::TestCase
+  context "versions counter cache" do
+    setup do
+      @rubygem = create(:rubygem)
+      @other = create(:rubygem)
+      create(:version, rubygem: @other)
+    end
+
+    should "track version creates and destroys on the owning gem only" do
+      first = create(:version, rubygem: @rubygem, number: "1.0.0")
+      create(:version, rubygem: @rubygem, number: "2.0.0")
+
+      assert_equal 2, @rubygem.reload.versions_count
+
+      Version.find(first.id).destroy!
+
+      assert_equal 1, @rubygem.reload.versions_count
+      assert_equal 1, @other.reload.versions_count
+    end
+
+    should "count pushes through separately loaded copies of the gem" do
+      create(:version, rubygem: @rubygem, number: "1.0.0")
+      first_copy = Rubygem.find(@rubygem.id)
+      second_copy = Rubygem.find(@rubygem.id)
+      second_copy.versions.load
+
+      create(:version, rubygem: first_copy, number: "2.0.0")
+      create(:version, rubygem: second_copy, number: "3.0.0")
+
+      assert_equal 3, @rubygem.reload.versions_count
+    end
+
+    should "count versions from the versions table before the backfill" do
+      create(:version, rubygem: @rubygem, number: "1.0.0")
+      create(:version, rubygem: @rubygem, number: "2.0.0")
+      @rubygem.update_column(:versions_count, 0)
+
+      assert_equal 2, Rubygem.find(@rubygem.id).versions.size
+    end
+  end
+
   context "with a prefix reserved by an organization" do
     setup do
       @organization = create(:organization, handle: "acme-corp")

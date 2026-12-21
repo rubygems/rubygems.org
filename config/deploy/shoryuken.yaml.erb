@@ -98,11 +98,6 @@ spec:
               secretKeyRef:
                 name: <%= environment %>
                 key: aws_secret_access_key
-          - name: HONEYBADGER_API_KEY
-            valueFrom:
-              secretKeyRef:
-                name: <%= environment %>
-                key: honeybadger_api_key
           - name: FASTLY_API_KEY
             valueFrom:
               secretKeyRef:
