@@ -25,8 +25,8 @@ class Maintenance::BackfillRubygemVersionsCountTaskTest < ActiveSupport::TestCas
 
     Maintenance::BackfillRubygemVersionsCountTask.process(@task.collection.find(rubygem.id))
 
-    assert_equal 2, rubygem.reload[:versions_count]
-    assert_equal 0, other.reload[:versions_count]
+    assert_equal 2, rubygem.reload.versions_count
+    assert_equal 0, other.reload.versions_count
   end
 
   test "#process counts versions pushed after the gem was loaded" do
@@ -38,11 +38,11 @@ class Maintenance::BackfillRubygemVersionsCountTaskTest < ActiveSupport::TestCas
     create(:version, rubygem: Rubygem.find(rubygem.id), number: "2.0.0")
     Maintenance::BackfillRubygemVersionsCountTask.process(stale_rubygem)
 
-    assert_equal 2, rubygem.reload[:versions_count]
+    assert_equal 2, rubygem.reload.versions_count
 
     Maintenance::BackfillRubygemVersionsCountTask.process(stale_rubygem)
 
-    assert_equal 2, rubygem.reload[:versions_count]
+    assert_equal 2, rubygem.reload.versions_count
   end
 
   test "#process skips a gem deleted after being loaded" do
