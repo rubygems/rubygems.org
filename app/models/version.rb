@@ -146,6 +146,22 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
     )
   end
 
+  def self.most_recent_per_rubygem_sql
+    for_gem = unscoped.where("versions.rubygem_id = rubygems.id")
+    version_id = <<~SQL.squish
+      COALESCE(
+        (#{for_gem.latest.most_recent_first.select(:id).limit(1).to_sql}),
+        (#{for_gem.indexed.order(position: :asc, id: :desc).select(:id).limit(1).to_sql}),
+        (#{for_gem.order(position: :asc, id: :desc).select(:id).limit(1).to_sql})
+      )
+    SQL
+
+    version_columns = (column_names - ["rubygem_id"]).map { |name| "versions.#{connection.quote_column_name(name)}" }
+    select_list = ["rubygems.id AS rubygem_id", *version_columns].join(", ")
+
+    "SELECT #{select_list} FROM rubygems INNER JOIN versions ON versions.id = #{version_id}"
+  end
+
   def self.with_provenance
     where(id: Attestation.select(:version_id))
   end
@@ -308,16 +324,35 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def previous_and_next_in_display_order
-    ids = rubygem.versions.by_display_order.pluck(:id)
-    current_index = ids.index(id)
+    return [nil, nil] if id.nil? || rubygem_id.nil?
+
+    gem_versions = Version.where(rubygem_id: rubygem_id)
+    candidates = gem_versions
+      .with(
+        current_version: gem_versions.where(id: id).select(:position),
+        next_position: gem_versions.where("position < (SELECT position FROM current_version)")
+          .order(position: :desc).limit(1).select(:position),
+        previous_position: gem_versions.where("position > (SELECT position FROM current_version)")
+          .order(position: :asc).limit(1).select(:position),
+        max_position: gem_versions.where.not(position: nil)
+          .where("(SELECT position FROM current_version) IS NULL AND EXISTS (SELECT 1 FROM current_version)")
+          .order(position: :desc).limit(1).select(:position)
+      )
+      .where(
+        "position IN ((SELECT position FROM current_version), (SELECT position FROM next_position), " \
+        "(SELECT position FROM previous_position), (SELECT position FROM max_position)) " \
+        "OR (position IS NULL AND EXISTS (SELECT 1 FROM current_version) AND NOT EXISTS (SELECT 1 FROM previous_position))"
+      )
+      .by_display_order
+      .to_a
+
+    current_index = candidates.index { |version| version.id == id }
     return [nil, nil] unless current_index
 
-    previous_id = ids[current_index + 1]
-    next_id = current_index.positive? ? ids[current_index - 1] : nil
+    previous_version = candidates[current_index + 1]
+    next_version = current_index.positive? ? candidates[current_index - 1] : nil
 
-    adjacent_versions = rubygem.versions.where(id: [previous_id, next_id].compact).index_by(&:id)
-
-    [adjacent_versions[previous_id], adjacent_versions[next_id]]
+    [previous_version, next_version]
   end
 
   def yanked?

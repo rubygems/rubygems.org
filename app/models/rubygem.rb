@@ -75,7 +75,7 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   include Events::Recordable
 
   has_one :most_recent_version, lambda {
-    from(Version.unscoped.order(:rubygem_id).most_recent_first.select(Arel.sql("DISTINCT ON (versions.rubygem_id) versions.*")), :versions)
+    from(Arel.sql("(#{Version.most_recent_per_rubygem_sql}) #{Version.quoted_table_name}"))
   }, class_name: "Version", inverse_of: :rubygem
 
   validates :name,

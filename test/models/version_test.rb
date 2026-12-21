@@ -1276,6 +1276,64 @@ class VersionTest < ActiveSupport::TestCase
       assert_equal [@arm64_abi_four, @source], @multi_abi.previous_and_next_in_display_order
       assert_equal [nil, @arm64_abi_three], @x86_abi_three.previous_and_next_in_display_order
     end
+
+    should "return previous and next versions across position gaps, stale positions, nil positions, and deleted records" do
+      gem = create(:rubygem, name: "display-order-edge-cases")
+      oldest = create(:version, rubygem: gem, number: "0.1.0")
+      middle = create(:version, rubygem: gem, number: "0.2.0")
+      newest = create(:version, rubygem: gem, number: "0.3.0")
+
+      assert_equal [oldest, newest], middle.previous_and_next_in_display_order
+
+      newest.update_columns(position: 0)
+      middle.update_columns(position: 5)
+      oldest.update_columns(position: 10)
+
+      assert_equal [oldest, newest], middle.previous_and_next_in_display_order
+      assert_equal [middle, nil], newest.previous_and_next_in_display_order
+      assert_equal [nil, middle], oldest.previous_and_next_in_display_order
+
+      nil_newer = create(:version, rubygem: gem, number: "0.0.2")
+      nil_older = create(:version, rubygem: gem, number: "0.0.1")
+      newest.update_columns(position: 0)
+      middle.update_columns(position: 5)
+      oldest.update_columns(position: 10)
+      nil_newer.update_columns(position: nil, created_at: 1.minute.ago)
+      nil_older.update_columns(position: nil, created_at: 2.minutes.ago)
+
+      assert_equal [nil_newer, middle], oldest.previous_and_next_in_display_order
+      assert_equal [nil_older, oldest], nil_newer.previous_and_next_in_display_order
+      assert_equal [nil, nil_newer], nil_older.previous_and_next_in_display_order
+
+      single_gem = create(:rubygem, name: "display-order-single")
+      only_version = create(:version, rubygem: single_gem, number: "1.0.0")
+
+      assert_equal [nil, nil], only_version.previous_and_next_in_display_order
+      assert_equal [nil, nil], build(:version, rubygem: single_gem).previous_and_next_in_display_order
+
+      only_version.delete
+
+      assert_equal [nil, nil], only_version.previous_and_next_in_display_order
+    end
+
+    should "find previous and next versions without sorting all versions of the gem" do
+      gem = create(:rubygem, name: "display-order-bounded")
+      versions = (1..10).map { |minor| create(:version, rubygem: gem, number: "1.#{minor}.0") }
+      middle = versions[4].reload
+
+      queries = []
+      capture_sql = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?("FROM \"versions\"") }
+      previous_version, next_version = ActiveSupport::Notifications.subscribed(capture_sql, "sql.active_record") do
+        middle.previous_and_next_in_display_order
+      end
+
+      assert_equal [versions[3], versions[5]], [previous_version, next_version]
+      assert_equal 1, queries.size
+
+      plan = JSON.parse(ActiveRecord::Base.connection.select_value("EXPLAIN (ANALYZE, FORMAT JSON) #{queries.first}"))
+
+      assert_equal 3, plan.first.dig("Plan", "Actual Rows").to_i
+    end
   end
 
   context "with a few versions" do
