@@ -256,7 +256,7 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def hosted?
-    versions.count.nonzero?
+    versions.size.nonzero?
   end
 
   def unowned?
