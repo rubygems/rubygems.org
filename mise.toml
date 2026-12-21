@@ -15,6 +15,55 @@ description = "Install dependencies and prepare the app"
 depends = ["services"]
 run = "bin/setup"
 
+[tasks."lint:rubocop"]
+description = "Run RuboCop Ruby linter"
+sources = ["**/*.rb", "**/*.rake", "**/*.ru", "*.gemspec", "Gemfile", "Rakefile", ".rubocop.yml", ".rubocop_todo.yml", "!tmp/**", "!vendor/**"]
+run = "bin/rubocop --format simple"
+
+[tasks."lint:herb"]
+description = "Analyze ERB templates with Herb"
+sources = ["**/*.erb", ".herb.yml", "!tmp/**", "!vendor/**"]
+run = "bin/herb analyze"
+
+[tasks."lint:prettier"]
+description = "Check JavaScript formatting with Prettier"
+sources = ["app/javascript/**/*.js", "config/*.js", "*.js", "prettier.config.js", ".prettierignore"]
+run = "bin/prettier"
+
+[tasks."lint:actions"]
+description = "Verify GitHub Actions lockfile coverage"
+sources = [".github/workflows/**", ".github/actions/**"]
+run = "gh-actions-lock --verify-local"
+
+[tasks."lint:importmap"]
+description = "Verify vendored importmap JavaScript files"
+sources = ["config/importmap.rb", "vendor/javascript/**", "lib/tasks/importmap.rake"]
+run = "bin/rails importmap:verify"
+
+[tasks.lint]
+description = "Run all lint checks"
+depends = ["lint:rubocop", "lint:herb", "lint:prettier", "lint:actions", "lint:importmap"]
+
+[tasks."security:brakeman"]
+description = "Run Brakeman static security analysis"
+sources = ["app/**", "!app/javascript/**", "!app/assets/**", "config/**", "!config/locales/**", "lib/**", "db/**", "Gemfile", "Gemfile.lock", "config.ru"]
+run = "bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error"
+
+[tasks."security:importmap"]
+description = "Audit importmap JavaScript dependencies for vulnerabilities"
+sources = ["config/importmap.rb", "vendor/javascript/**"]
+run = "bin/importmap audit"
+
+[tasks.security]
+description = "Run all security checks"
+depends = ["security:brakeman", "security:importmap"]
+
+[tasks."test:i18n"]
+description = "Check locale translation key consistency"
+depends = ["services"]
+sources = ["config/locales/*.yml", "!config/locales/avo.*.yml", "test/integration/i18n_test.rb"]
+run = "bin/rails test test/integration/i18n_test.rb"
+
 [tasks.test]
 description = "Run Rails tests, excluding system tests (pass a file or test to run just that)"
 depends = ["services"]
