@@ -554,6 +554,66 @@ class RubygemTest < ActiveSupport::TestCase
       assert_equal other_newest, preloaded.fetch(other.id).most_recent_version
     end
 
+    should "preload most recent versions across latest, prerelease-only, all-yanked, and empty gems" do
+      newest_release = %w[1.0.0 2.0.0].map { |number| create(:version, rubygem: @rubygem, number:) }.last
+
+      prerelease_gem = create(:rubygem)
+      create(:version, rubygem: prerelease_gem, number: "1.0.0.pre")
+      create(:version, rubygem: prerelease_gem, number: "2.0.0.pre", platform: "ruby")
+      newest_prerelease = create(:version, rubygem: prerelease_gem, number: "2.0.0.pre", platform: "java")
+
+      yanked_gem = create(:rubygem)
+      create(:version, :yanked, rubygem: yanked_gem, number: "1.0.0")
+      create(:version, :yanked, rubygem: yanked_gem, number: "2.0.0", platform: "ruby")
+      newest_yanked = create(:version, :yanked, rubygem: yanked_gem, number: "2.0.0", platform: "java")
+
+      empty_gem = create(:rubygem)
+
+      loaded = 0
+      count_versions = ->(*, payload) { loaded += payload[:record_count] if payload[:class_name] == "Version" }
+
+      preloaded = ActiveSupport::Notifications.subscribed(count_versions, "instantiation.active_record") do
+        Rubygem.where(id: [@rubygem.id, prerelease_gem.id, yanked_gem.id, empty_gem.id])
+          .preload(:most_recent_version)
+          .strict_loading
+          .index_by(&:id)
+      end
+
+      assert_equal 3, loaded
+      assert_equal newest_release, preloaded.fetch(@rubygem.id).most_recent_version
+      assert_equal newest_prerelease, preloaded.fetch(prerelease_gem.id).most_recent_version
+      assert_equal newest_yanked, preloaded.fetch(yanked_gem.id).most_recent_version
+      assert_nil preloaded.fetch(empty_gem.id).most_recent_version
+
+      direct = Version.most_recent_per_rubygem.where(rubygem_id: @rubygem.id).first
+
+      assert_instance_of Version, direct
+      assert_equal newest_release, direct
+    end
+
+    should "rank only latest versions when loading most_recent_version for a gem with releases" do
+      newest = (1..10).map { |minor| create(:version, rubygem: @rubygem, number: "1.#{minor}.0") }.last
+
+      queries = []
+      capture_sql = ->(*, payload) { queries << payload[:sql] if payload[:name] == "Version Load" }
+      result = ActiveSupport::Notifications.subscribed(capture_sql, "sql.active_record") do
+        @rubygem.reload.most_recent_version
+      end
+
+      assert_equal newest, result
+      assert_equal 1, queries.size
+
+      plan = JSON.parse(ActiveRecord::Base.connection.select_value("EXPLAIN (ANALYZE, FORMAT JSON) #{queries.first}"))
+      window_rows = []
+      walk = lambda do |node|
+        window_rows << node["Actual Rows"].to_i if node["Node Type"] == "WindowAgg" && node["Actual Loops"].to_i.positive?
+        Array(node["Plans"]).each(&walk)
+      end
+      walk.call(plan.first["Plan"])
+
+      assert_equal [1], window_rows
+    end
+
     should "return latest version on the basis of version number" do
       version = create(:version, rubygem: @rubygem, number: "0.1.1", platform: "ruby", latest: true)
       create(:version, rubygem: @rubygem, number: "0.1.2.rc1", platform: "ruby")

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_031534) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_032424) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -820,6 +820,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_031534) do
     t.index ["rubygem_id", "number", "platform"], name: "index_versions_number_platform"
     t.index ["rubygem_id", "number", "platform"], name: "index_versions_number_platform_no_abi", unique: true, where: "(ruby_abi IS NULL)"
     t.index ["rubygem_id", "position", "created_at"], name: "index_versions_on_rubygem_id_and_position_and_created_at", order: { created_at: :desc }, where: "(indexed = true)", include: ["full_name", "number", "platform"]
+    t.index ["rubygem_id", "position"], name: "index_versions_on_rubygem_id_and_position"
+    t.index ["rubygem_id", "position"], name: "index_versions_on_rubygem_id_and_position_where_latest", where: "(latest = true)"
   end
 
   create_table "web_hooks", id: :serial, force: :cascade do |t|
