@@ -220,9 +220,6 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   has_many :public_versions, -> { by_position.published }, class_name: "Version", inverse_of: :rubygem
-  has_many :public_versions_for_dependencies, lambda {
-    order(:rubygem_id).by_position.published.select(:rubygem_id, :full_name, :number, :platform)
-  }, class_name: "Version", inverse_of: :rubygem
 
   def public_versions_with_extra_version(extra_version = nil)
     positions = versions.published.reorder(:position).distinct.limit(5).pluck(:position) | [extra_version&.position].compact
