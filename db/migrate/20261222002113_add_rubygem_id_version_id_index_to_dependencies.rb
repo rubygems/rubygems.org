@@ -23,6 +23,13 @@ class AddRubygemIdVersionIdIndexToDependencies < ActiveRecord::Migration[8.1]
   end
 
   def down
-    remove_index :dependencies, name: INDEX_NAME, algorithm: :concurrently, if_exists: true
+    lock_timeout = select_value("SHOW lock_timeout")
+    begin
+      safety_assured { execute "SET lock_timeout = 0" }
+
+      remove_index :dependencies, name: INDEX_NAME, algorithm: :concurrently, if_exists: true
+    ensure
+      safety_assured { execute "SET lock_timeout = #{connection.quote(lock_timeout)}" }
+    end
   end
 end
