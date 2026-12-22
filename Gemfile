@@ -7,13 +7,13 @@ ruby file: ".ruby-version"
 gem "rails", "~> 8.1.4.1"
 gem "rails-i18n", "~> 8.1.2"
 
-gem "aws-sdk-s3", "~> 1.247"
-gem "aws-sdk-sqs", "~> 1.132"
+gem "aws-sdk-s3", "~> 1.248"
+gem "aws-sdk-sqs", "~> 1.133"
 gem "aws_advanced_ruby_driver_wrapper", "~> 1.1.0", require: "aws_advanced_ruby_driver_wrapper/postgresql"
 gem "bootsnap", "~> 1.27"
 gem "clearance", "~> 2.12"
 # Pinned: verify any change against production ElastiCache memcached (1.6.22), below Dalli 5.1+'s documented 1.6.27 minimum.
-gem "dalli", "5.5.0"
+gem "dalli", "5.5.1"
 gem "datadog", "~> 2.49"
 gem "dogstatsd-ruby", "~> 5.7"
 gem "google-protobuf", "~> 4.37"
@@ -59,7 +59,7 @@ gem "browser", "~> 6.2"
 gem "bcrypt", "~> 3.1"
 gem "blazer", "~> 3.5.2"
 gem "maintenance_tasks", "~> 2.17"
-gem "strong_migrations", "~> 2.8"
+gem "strong_migrations", "~> 3.0"
 gem "phlex-rails", "~> 2.4"
 gem "discard", "~> 2.0"
 gem "user_agent_parser", "~> 2.21"
@@ -121,7 +121,7 @@ group :development, :test do
 
   # used to find n+1 queries
   gem "prosopite", "~> 2.6"
-  gem "pg_query", "~> 6.2"
+  gem "pg_query", "~> 18.1"
 
   # bundle show | rg rubocop | cut -d' ' -f4 | xargs bundle update
   gem "rubocop", "~> 1.93", require: false

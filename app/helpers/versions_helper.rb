@@ -29,14 +29,26 @@ module VersionsHelper
   end
 
   def version_advisory_warning(advisories, version)
-    affecting = Array(advisories).select { |advisory| advisory.affects?(version) }
-    return if affecting.empty?
+    list = Array(advisories)
+    return if list.empty?
 
-    if affecting.any? { |advisory| advisory.critical? || advisory.malware? }
-      { class: "text-red-600 dark:text-red-400", icon: "error", label: t("versions.version.critically_vulnerable") }
-    else
-      { class: "text-yellow-700 dark:text-yellow-400", icon: "warning", label: t("versions.version.vulnerable") }
+    number = version.respond_to?(:number) ? version.number : version
+    gem_version = Gem::Version.new(number.to_s)
+    vulnerable = false
+
+    list.each do |advisory|
+      next unless advisory.affects?(gem_version)
+
+      if advisory.critical? || advisory.malware?
+        return { class: "text-red-600 dark:text-red-400", icon: "error", label: t("versions.version.critically_vulnerable") }
+      end
+
+      vulnerable = true
     end
+
+    { class: "text-yellow-700 dark:text-yellow-400", icon: "warning", label: t("versions.version.vulnerable") } if vulnerable
+  rescue ArgumentError
+    nil
   end
 
   def download_count_component(rubygem, version: nil, **options)

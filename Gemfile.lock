@@ -141,7 +141,7 @@ GEM
     avo-icons (1.4.0)
       inline_svg
     aws-eventstream (1.4.1)
-    aws-partitions (1.1324.0)
+    aws-partitions (1.1325.0)
     aws-sdk-core (3.277.0)
       aws-eventstream (~> 1, >= 1.4.1)
       aws-partitions (~> 1, >= 1.992.0)
@@ -154,12 +154,12 @@ GEM
     aws-sdk-kms (1.148.0)
       aws-sdk-core (~> 3, >= 3.277.0)
       aws-sigv4 (~> 1.5)
-    aws-sdk-s3 (1.247.0)
-      aws-sdk-core (~> 3, >= 3.274.0)
+    aws-sdk-s3 (1.248.0)
+      aws-sdk-core (~> 3, >= 3.276.0)
       aws-sdk-kms (~> 1)
       aws-sigv4 (~> 1.5)
-    aws-sdk-sqs (1.132.0)
-      aws-sdk-core (~> 3, >= 3.274.0)
+    aws-sdk-sqs (1.133.0)
+      aws-sdk-core (~> 3, >= 3.276.0)
       aws-sigv4 (~> 1.5)
     aws-sigv4 (1.12.1)
       aws-eventstream (~> 1, >= 1.0.2)
@@ -225,7 +225,7 @@ GEM
       base64
       ssrf_filter (~> 1.5)
     csv (3.3.7)
-    dalli (5.5.0)
+    dalli (5.5.1)
       logger
     datadog (2.49.0)
       cgi
@@ -541,7 +541,7 @@ GEM
     octokit (10.0.0)
       faraday (>= 1, < 3)
       sawyer (~> 0.9)
-    omniauth (2.4.2)
+    omniauth (2.4.3)
       hashie (>= 3.5.2)
       logger
       rack (>= 2.2.8)
@@ -587,7 +587,7 @@ GEM
     pg (1.7.1-x86_64-darwin)
     pg (1.7.1-x86_64-linux)
     pg (1.7.1-x86_64-linux-musl)
-    pg_query (6.2.5)
+    pg_query (18.1.0)
       google-protobuf (>= 4.34.0)
     pghero (4.1.0)
       activerecord (>= 7.2)
@@ -744,7 +744,7 @@ GEM
     regexp_parser (2.13.4)
     reline (0.8.0)
       io-console (~> 0.9)
-    rexml (3.5.0)
+    rexml (3.5.1)
     roadie (5.3.1)
       css_parser (>= 1.4, < 4.0)
       nokogiri (~> 1.15)
@@ -841,8 +841,8 @@ GEM
       logger
     stimulus-rails (1.3.4)
       railties (>= 6.0.0)
-    strong_migrations (2.8.0)
-      activerecord (>= 7.2)
+    strong_migrations (3.0.0)
+      activerecord (>= 8)
     strscan (3.2.0)
     swd (2.0.3)
       activesupport (>= 3)
@@ -934,8 +934,8 @@ DEPENDENCIES
   amazing_print (~> 3.0)
   avo (~> 3.34)
   avo-advanced (~> 3.35)!
-  aws-sdk-s3 (~> 1.247)
-  aws-sdk-sqs (~> 1.132)
+  aws-sdk-s3 (~> 1.248)
+  aws-sdk-sqs (~> 1.133)
   aws_advanced_ruby_driver_wrapper (~> 1.1.0)
   bcrypt (~> 3.1)
   blazer (~> 3.5.2)
@@ -947,7 +947,7 @@ DEPENDENCIES
   chartkick (~> 5.3)
   clearance (~> 2.12)
   csv (~> 3.3)
-  dalli (= 5.5.0)
+  dalli (= 5.5.1)
   datadog (~> 2.49)
   debug (~> 1.11)
   derailed_benchmarks (~> 2.2)
@@ -992,7 +992,7 @@ DEPENDENCIES
   opensearch-ruby (~> 3.4)
   pagy (~> 8.4)
   pg (~> 1.7)
-  pg_query (~> 6.2)
+  pg_query (~> 18.1)
   pghero (~> 4.1)
   phlex-rails (~> 2.4)
   pp (= 0.6.4)
@@ -1037,7 +1037,7 @@ DEPENDENCIES
   simplecov-cobertura (~> 4.0)
   statsd-instrument (~> 4.2)
   stimulus-rails (~> 1.3)
-  strong_migrations (~> 2.8)
+  strong_migrations (~> 3.0)
   tailwindcss-rails (~> 4.7)
   user_agent_parser (~> 2.21)
   validates_formatting_of (~> 0.9)
@@ -1080,11 +1080,11 @@ CHECKSUMS
   avo-menu (3.35.15) sha256=3dec92cc98fb90323c1bb37a4bc304e91e2d83b41648b1291cba680a5f51d0d2
   avo-pro (3.35.15) sha256=cd18aa0571b9efdbc804e93d3a5076a92a03e4f6c775195f3df833527c8c4940
   aws-eventstream (1.4.1) sha256=ceb6a99c61df4bb00344e54aed0351574beca24f87a0d1487d1d2ed80929ce96
-  aws-partitions (1.1324.0) sha256=f229e14a3df07cab269872831b70ed3c0aa4a8c04e94f181dd2732197673e3a0
+  aws-partitions (1.1325.0) sha256=ba6162ac9c95514030c51e822cf42a7efd185e4e82b8e11b824193ca72e61095
   aws-sdk-core (3.277.0) sha256=ca7416bdbf39c72360c18e44c316989a7c4b0655916e6cf661631417f0be42da
   aws-sdk-kms (1.148.0) sha256=7cbce5a6735b2bf10b27b1aafae36eaedacff49b84269079fd1a6e6897006f35
-  aws-sdk-s3 (1.247.0) sha256=51c9b7825e81304ebdd2eb0f451fec9e86d368893126884e5f847e216fb0e3c4
-  aws-sdk-sqs (1.132.0) sha256=a16f4a11e04d9246a5b6c7856bc1cf88cca2eb55b80c82cd70f9cadd91516a5a
+  aws-sdk-s3 (1.248.0) sha256=ef989d3e484977852e34d93201614e9d7611fc588fafab746c9ecc2d5aceb91a
+  aws-sdk-sqs (1.133.0) sha256=accf78d5189f48b64574e2977ffd8ec9b94eb9ba9a394c57c63fd5b75aec9b03
   aws-sigv4 (1.12.1) sha256=6973ff95cb0fd0dc58ba26e90e9510a2219525d07620c8babeb70ef831826c00
   aws_advanced_ruby_driver_wrapper (1.1.0) sha256=7958e55a60a4eb687d39ca62626cee08c23651c4cd04c4165db780689a6038e5
   base64 (0.3.0) sha256=27337aeabad6ffae05c265c450490628ef3ebd4b67be58257393227588f5a97b
@@ -1114,7 +1114,7 @@ CHECKSUMS
   crass (1.0.10) sha256=2265b74cc2ed5ebce23a0253fc51041ed37049bd48ad9669d330fd1b036306f1
   css_parser (3.6.0) sha256=df31b784984bd4bf0b7a699464ff20afef34484381e2399981c3fbc0ed7971f6
   csv (3.3.7) sha256=15a3f16f6628da8664d455eb634e7f22031bcf53044923caf56975109e71b9f8
-  dalli (5.5.0) sha256=ef8767ef27e9e2883086b95b8794ddc129be182615103ed21b61f4964bffab7e
+  dalli (5.5.1) sha256=d682b1494e8ccb88a8f55dbb759c75de38743640b34efc0e91a5d2c0f9ee89ba
   datadog (2.49.0) sha256=11778aa6c7077480c13724b7ab8dff47036e11c9f15efcc609e763c5a709f4d5
   datadog-ruby_core_source (3.5.6) sha256=07d8909b9314af709da80966cf7e160da19ca1c396a8f45d175615f675a89569
   date (3.6.0) sha256=18ac945c4e24ebd93534f8eab8c2fd8c5604b3e977105b3798d62a1e8d27b580
@@ -1247,7 +1247,7 @@ CHECKSUMS
   nokogiri (1.19.7-x86_64-linux-musl) sha256=464d1f3dfb0d53cf54c0c6a7e23e8e91cf68ec3cafc2b27dc4a7682f2d9bf546
   oauth2 (2.1.0) sha256=69925a45030c231cdca3ef4a54a8e848e5319f12c3fdbbfa5065dfbeb4efe835
   octokit (10.0.0) sha256=82e99a539b7637b7e905e6d277bb0c1a4bed56735935cc33db6da7eae49a24e8
-  omniauth (2.4.2) sha256=c2c94fa578de19a4eb90150c96cd80c316ceb6e067d4fd1c7921048dcc882a65
+  omniauth (2.4.3) sha256=c71ae97f1efaa14aca180d2a5c4bc062ec2ead1c062b4d6f01f381c084d8ce1d
   omniauth-github (2.0.1) sha256=8ff8e70ac6d6db9d52485eef52cfa894938c941496e66b52b5e2773ade3ccad4
   omniauth-oauth2 (1.9.0) sha256=ed15f6d9d20991807ce114cc5b9c1453bce3645b64e51c68c90cff5ff153fee8
   omniauth-rails_csrf_protection (2.0.1) sha256=c6e3204d7e3925bb537cb52d50fdfc9f05293f1a9d87c5d4ab4ca3a39ba8c32d
@@ -1267,7 +1267,7 @@ CHECKSUMS
   pg (1.7.1-x86_64-darwin) sha256=b4a1ad7059381df54bfa1d9fce9080933f2a056a0c98f954fb7fa133b8ccb4a0
   pg (1.7.1-x86_64-linux) sha256=38fb454ea0858eb76585c93807bfc4c7660d8edca7f098cdb422368511ba5c2f
   pg (1.7.1-x86_64-linux-musl) sha256=989fede0ee7968e1254533c7e72aead89bdf82b7e8bc0d2e437b75d82b24b968
-  pg_query (6.2.5) sha256=2117d4228c3c1359afca62fddba6ce5d8c56bf5e0eff148e2f2bf5292bcd676d
+  pg_query (18.1.0) sha256=60eb8aa4774d0b978646e573b1be041665e0a61119fbb3655249c848a7643a6c
   pghero (4.1.0) sha256=e8000515afa825171c27648a1deae267864e054348efe2720d9186c2d2dac3de
   phlex (2.4.2) sha256=383b7082a84a0cb88efb672c53985567535237a35f1e047ccab564b3b8e8e206
   phlex-rails (2.4.0) sha256=2bcddbd488681acb25753bab1887d3ac150e644244ff8ba307f2171a4d0195f5
@@ -1327,7 +1327,7 @@ CHECKSUMS
   refract (1.2.0) sha256=4976e97e39c612f1c10e54e2d6e08a300572f1271c497b17e73d332544435511
   regexp_parser (2.13.4) sha256=1d0547814f57e6f00946957bd0ca201bc42f42cfb08eee89df60998aedcd8a3b
   reline (0.8.0) sha256=20788797551cb692dfb7a6b7e2b7e4de8560f31ba96c13582b359c5851f59837
-  rexml (3.5.0) sha256=d63d2e8236c2e84e5b57cd0f2dca948b37552672601d63b7a84492501264555c
+  rexml (3.5.1) sha256=4403168ff667e7506ed1f325a5ac4da95ba674fd340c578635337ef84571c4fc
   roadie (5.3.1) sha256=665a6a8df15fbc805583b341331cbd43b9717f014a8e46dac799266af62c1cc1
   roadie-rails (3.4.0) sha256=f7b02bd3b74051eaa51ebb636049c4c9fc54cf2a68234eafc5a5fb78ad1f9aa9
   rotp (6.4.0) sha256=e2de8e0dfda5729b430f384e6233432bf0402c4f57ca270fa0cc1b5a42ed49f2
@@ -1363,7 +1363,7 @@ CHECKSUMS
   ssrf_filter (1.6.0) sha256=78d15bc26d0385c931f46f12a9c1cbb90e6556bd96b95f25e5a5f786c8dcf999
   statsd-instrument (4.2.1) sha256=ba79b288b930c93168fc037b9e9449e358435b0e7d676d2c441d3047e90ddea6
   stimulus-rails (1.3.4) sha256=765676ffa1f33af64ce026d26b48e8ffb2e0b94e0f50e9119e11d6107d67cb06
-  strong_migrations (2.8.0) sha256=cb9c0f8160e60f3e9c0e76098d57a6f61825b9618e8eb41cebbd1c1079874439
+  strong_migrations (3.0.0) sha256=7d38cd76b675079153215f459b000b653431c8bb8150fdd3a6e995fc4aecfcbe
   strscan (3.2.0) sha256=602853681e6952472a74f79f3d50cdaac7dc23bdf658587d9505b8130af2f114
   swd (2.0.3) sha256=4cdbe2a4246c19f093fce22e967ec3ebdd4657d37673672e621bf0c7eb770655
   tailwindcss-rails (4.7.0) sha256=9b09bd677d7cd226fc8ff3f7d2d91c6dc6c3da75dd74dc4cab5f94711f69ba41

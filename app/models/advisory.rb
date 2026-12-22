@@ -17,12 +17,18 @@ class Advisory < ApplicationRecord
     gem_version = to_gem_version(version)
     return false if gem_version.nil? || ranges.blank?
 
-    ranges.any? { |range| range_includes?(range, gem_version) }
+    affects_gem_version?(gem_version)
   end
 
   private
 
+  def affects_gem_version?(gem_version)
+    ranges.any? { |range| range_includes?(range, gem_version) }
+  end
+
   def to_gem_version(version)
+    return version if version.is_a?(Gem::Version)
+
     number = version.respond_to?(:number) ? version.number : version
     Gem::Version.new(number.to_s)
   rescue ArgumentError

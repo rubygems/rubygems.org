@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_060100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_061310) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -689,6 +689,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_060100) do
     t.index "lower((name)::text)", name: "index_rubygems_on_lower_name"
     t.index "regexp_replace(upper((name)::text), '[_-]'::text, ''::text, 'g'::text)", name: "dashunderscore_typos_idx"
     t.index "upper((name)::text) varchar_pattern_ops", name: "index_rubygems_upcase"
+    t.index ["created_at"], name: "index_rubygems_on_created_at_where_indexed", order: :desc, where: "(indexed = true)"
     t.index ["indexed"], name: "index_rubygems_on_indexed"
     t.index ["name"], name: "index_rubygems_on_name", unique: true
     t.index ["organization_id"], name: "index_rubygems_on_organization_id"

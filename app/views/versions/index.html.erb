@@ -25,7 +25,7 @@
         <%= t(".versions_since", count: @versions.total_count, since: nice_date_for(@oldest_version_date)) %>
       </h3>
       <ol data-testid="gem-versions" class="flex flex-col gap-3">
-        <%= render partial: "versions/grouped_versions", locals: { versions: @versions } %>
+        <%= render partial: "versions/grouped_versions", locals: { versions: @versions, advisories: @advisories } %>
       </ol>
       <%= paginate @versions, theme: "hammy" %>
     </div>
