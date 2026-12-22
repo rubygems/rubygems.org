@@ -850,8 +850,8 @@ GEM
       logger
     stimulus-rails (1.3.4)
       railties (>= 6.0.0)
-    strong_migrations (2.8.0)
-      activerecord (>= 7.2)
+    strong_migrations (3.0.0)
+      activerecord (>= 8)
     strscan (3.2.0)
     swd (2.0.3)
       activesupport (>= 3)
@@ -1052,7 +1052,7 @@ DEPENDENCIES
   simplecov-cobertura (~> 4.0)
   statsd-instrument (~> 4.2)
   stimulus-rails (~> 1.3)
-  strong_migrations (~> 2.8)
+  strong_migrations (~> 3.0)
   tailwindcss-rails (~> 4.7)
   user_agent_parser (~> 2.21)
   validates_formatting_of (~> 0.9)
@@ -1384,7 +1384,7 @@ CHECKSUMS
   ssrf_filter (1.6.0) sha256=78d15bc26d0385c931f46f12a9c1cbb90e6556bd96b95f25e5a5f786c8dcf999
   statsd-instrument (4.2.1) sha256=ba79b288b930c93168fc037b9e9449e358435b0e7d676d2c441d3047e90ddea6
   stimulus-rails (1.3.4) sha256=765676ffa1f33af64ce026d26b48e8ffb2e0b94e0f50e9119e11d6107d67cb06
-  strong_migrations (2.8.0) sha256=cb9c0f8160e60f3e9c0e76098d57a6f61825b9618e8eb41cebbd1c1079874439
+  strong_migrations (3.0.0) sha256=7d38cd76b675079153215f459b000b653431c8bb8150fdd3a6e995fc4aecfcbe
   strscan (3.2.0) sha256=602853681e6952472a74f79f3d50cdaac7dc23bdf658587d9505b8130af2f114
   swd (2.0.3) sha256=4cdbe2a4246c19f093fce22e967ec3ebdd4657d37673672e621bf0c7eb770655
   tailwindcss-rails (4.7.0) sha256=9b09bd677d7cd226fc8ff3f7d2d91c6dc6c3da75dd74dc4cab5f94711f69ba41
