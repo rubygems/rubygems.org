@@ -132,6 +132,7 @@ class VersionTest < ActiveSupport::TestCase
 
       @bad_gem = create(:rubygem)
       @only_one = create(:version, rubygem: @bad_gem, created_at: 1.minute.ago)
+      create(:version, rubygem: @bad_gem, created_at: 2.minutes.ago, indexed: false)
     end
 
     should "order gems by created at and show only gems that have more than one version" do
@@ -139,6 +140,16 @@ class VersionTest < ActiveSupport::TestCase
 
       assert_equal 4, versions.size
       assert_equal [@first, @second, @third, @fourth], versions
+    end
+
+    should "include gems whose previous indexed version is older than 6 months" do
+      older_gem = create(:rubygem)
+      create(:version, rubygem: older_gem, created_at: 1.year.ago)
+      recent_version = create(:version, rubygem: older_gem, created_at: 10.seconds.ago)
+
+      versions = Version.just_updated
+
+      assert_equal recent_version, versions.first
     end
   end
 
