@@ -1352,8 +1352,10 @@ class RubygemTest < ActiveSupport::TestCase
     end
 
     should "filter indexed gems in name order for .letter" do
-      assert_equal [@alpha, @alpha_upper], Rubygem.letter("a").to_a
-      assert_equal [@alpha, @alpha_upper], Rubygem.letter("A").to_a
+      expected = Rubygem.where(id: [@alpha.id, @alpha_upper.id]).order(name: :asc).to_a
+
+      assert_equal expected, Rubygem.letter("a").to_a
+      assert_equal expected, Rubygem.letter("A").to_a
     end
 
     should "match multi-character prefixes case-insensitively" do
@@ -1369,10 +1371,10 @@ class RubygemTest < ActiveSupport::TestCase
     end
 
     should "use index_rubygems_on_first_letter_indexed_and_name for .letter without filtering non-matching rows" do
-      20.times do |i|
-        gem = create(:rubygem, name: format("m_gem_%02d", i))
-        create(:version, rubygem: gem)
-      end
+      now = Time.current
+      Rubygem.insert_all!(
+        Array.new(200) { |i| { name: format("m_gem_%03d", i), indexed: true, created_at: now, updated_at: now } }
+      )
       zebra = create(:rubygem, name: "Zebra")
       create(:version, rubygem: zebra)
       zeta = create(:rubygem, name: "zeta")
@@ -1380,6 +1382,7 @@ class RubygemTest < ActiveSupport::TestCase
 
       sql = Rubygem.letter("Z").limit(30).to_sql
       plan = ActiveRecord::Base.connection.transaction(requires_new: true) do
+        ActiveRecord::Base.connection.execute("ANALYZE rubygems")
         ActiveRecord::Base.connection.execute("SET LOCAL enable_seqscan = off")
         JSON.parse(ActiveRecord::Base.connection.select_value("EXPLAIN (ANALYZE, FORMAT JSON) #{sql}"))
       end
@@ -1395,7 +1398,7 @@ class RubygemTest < ActiveSupport::TestCase
 
       assert_includes index_names, "index_rubygems_on_first_letter_indexed_and_name"
       assert_equal 0, rows_removed
-      assert_equal [zebra, zeta], Rubygem.letter("Z").to_a
+      assert_equal Rubygem.where(id: [zebra.id, zeta.id]).order(name: :asc).to_a, Rubygem.letter("Z").to_a
     end
   end
 

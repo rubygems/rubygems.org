@@ -128,7 +128,7 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   scope :name_starts_with, lambda { |letter|
     letter = letter.to_s
     if letter.match?(/\A[A-Za-z0-9.-]\z/)
-      where("UPPER(LEFT(rubygems.name, 1)) = ?", letter.upcase)
+      where("UPPER(LEFT(rubygems.name, 1)) = UPPER(?)", letter)
     else
       where("UPPER(name) LIKE UPPER(?)", "#{letter}%")
     end
