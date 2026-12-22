@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: ruby/setup-ruby@v1.342.0
+      - uses: ruby/setup-ruby@v1.349.0
         with:
           bundler-cache: true
       - name: Rubocop
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: ruby/setup-ruby@v1.342.0
+      - uses: ruby/setup-ruby@v1.349.0
         with:
           bundler-cache: true
       - name: Herb Analyze
@@ -67,7 +67,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: ruby/setup-ruby@v1.342.0
+      - uses: ruby/setup-ruby@v1.349.0
         with:
           bundler-cache: true
       - name: Brakeman
@@ -82,7 +82,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: ruby/setup-ruby@v1.342.0
+      - uses: ruby/setup-ruby@v1.349.0
         with:
           bundler-cache: true
       - name: Importmap Verify
@@ -97,7 +97,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '20'
       - name: Check JavaScript formatting
@@ -122,7 +122,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: ruby/setup-ruby@v1.342.0
+      - uses: ruby/setup-ruby@v1.349.0
         with:
           bundler-cache: true
       - name: krane render
@@ -177,4 +177,4 @@ jobs:
           persist-credentials: false
 
       - name: Run zizmor 🌈
-        uses: zizmorcore/zizmor-action@v0.8.1
+        uses: zizmorcore/zizmor-action@v0.9.2

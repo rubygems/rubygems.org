@@ -28,7 +28,7 @@ runs:
       run: | # zizmor: ignore[github-env] Only literal, trusted values are written.
         printf "BUNDLE_WITH=avo\nRAILS_GROUPS=avo\n" >> "$GITHUB_ENV"
     # zizmor requires SHA pins in composite actions; relock with gh actions-lock --no-narrow.
-    - uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+    - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
       with:
         ruby-version: ${{ inputs.ruby-version }}
         bundler-cache: true

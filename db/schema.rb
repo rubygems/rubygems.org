@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_090544) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -185,7 +185,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.string "unresolved_name"
     t.datetime "updated_at", precision: nil
     t.integer "version_id"
-    t.index ["rubygem_id"], name: "index_dependencies_on_rubygem_id"
+    t.index ["rubygem_id", "version_id"], name: "index_dependencies_on_rubygem_id_and_version_id", include: ["scope"]
     t.index ["unresolved_name", "id"], name: "index_dependencies_on_unresolved_name_and_id_nonnull", where: "(unresolved_name IS NOT NULL)"
     t.index ["version_id"], name: "index_dependencies_on_version_id"
   end
@@ -381,6 +381,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.index ["priority", "created_at"], name: "index_good_jobs_jobs_on_priority_created_at_when_unfinished", order: { priority: "DESC NULLS LAST" }, where: "(finished_at IS NULL)"
     t.index ["priority", "scheduled_at"], name: "index_good_jobs_on_priority_scheduled_at_unfinished_unlocked", where: "((finished_at IS NULL) AND (locked_by_id IS NULL))"
     t.index ["queue_name", "priority", "created_at"], name: "index_good_jobs_on_queue_dequeue_ordered", where: "(finished_at IS NULL)"
+    t.index ["queue_name", "priority", "job_class"], name: "index_good_jobs_on_queue_priority_job_class_when_discarded", where: "((retried_good_job_id IS NULL) AND (finished_at IS NOT NULL) AND (error IS NOT NULL))"
     t.index ["queue_name", "scheduled_at"], name: "index_good_jobs_on_queue_name_and_scheduled_at", where: "(finished_at IS NULL)"
     t.index ["scheduled_at"], name: "index_good_jobs_on_scheduled_at", where: "(finished_at IS NULL)"
   end
@@ -693,9 +694,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.string "name"
     t.bigint "organization_id"
     t.datetime "updated_at", precision: nil
+    t.integer "versions_count", default: 0, null: false
     t.index "lower((name)::text)", name: "index_rubygems_on_lower_name"
     t.index "regexp_replace(upper((name)::text), '[_-]'::text, ''::text, 'g'::text)", name: "dashunderscore_typos_idx"
     t.index "upper((name)::text) varchar_pattern_ops", name: "index_rubygems_upcase"
+    t.index "upper(\"left\"((name)::text, 1)), name", name: "index_rubygems_on_letter_and_name_where_indexed", where: "(indexed = true)"
+    t.index ["created_at"], name: "index_rubygems_on_created_at_where_indexed", order: :desc, where: "(indexed = true)"
     t.index ["indexed"], name: "index_rubygems_on_indexed"
     t.index ["name"], name: "index_rubygems_on_name", unique: true
     t.index ["organization_id"], name: "index_rubygems_on_organization_id"
@@ -710,6 +714,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.string "sendgrid_id", null: false
     t.string "status", null: false
     t.datetime "updated_at", precision: nil, null: false
+    t.index ["email", "event_type", "occurred_at"], name: "index_sendgrid_events_on_email_and_event_type_and_occurred_at"
     t.index ["email"], name: "index_sendgrid_events_on_email"
     t.index ["sendgrid_id"], name: "index_sendgrid_events_on_sendgrid_id", unique: true
   end
@@ -828,6 +833,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.index ["rubygem_id", "number", "platform"], name: "index_versions_number_platform"
     t.index ["rubygem_id", "number", "platform"], name: "index_versions_number_platform_no_abi", unique: true, where: "(ruby_abi IS NULL)"
     t.index ["rubygem_id", "position", "created_at"], name: "index_versions_on_rubygem_id_and_position_and_created_at", order: { created_at: :desc }, where: "(indexed = true)", include: ["full_name", "number", "platform"]
+    t.index ["rubygem_id", "position"], name: "index_versions_on_rubygem_id_and_position"
+    t.index ["rubygem_id", "position"], name: "index_versions_on_rubygem_id_and_position_where_latest", where: "(latest = true)"
   end
 
   create_table "web_hooks", id: :serial, force: :cascade do |t|

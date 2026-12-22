@@ -10,7 +10,9 @@ updates:
     registries:
       - avo
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 6 * * *"
+    open-pull-requests-limit: 99
     cooldown:
       default-days: 7
     groups:
@@ -24,7 +26,9 @@ updates:
   - package-ecosystem: devcontainers
     directory: "/"
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 6 * * *"
+    open-pull-requests-limit: 99
     cooldown:
       default-days: 7
     groups:
@@ -40,7 +44,9 @@ updates:
       - "/"
       - "/.github/actions/setup-rubygems.org"
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 6 * * *"
+    open-pull-requests-limit: 99
     cooldown:
       default-days: 7
     groups:

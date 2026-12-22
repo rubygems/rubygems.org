@@ -1,3 +1,7 @@
+- Write the fewest tests that catch distinct, realistic mistakes in behavior
+  a change adds or fixes. Refactors and optimizations need no new tests or
+  query assertions, and their tests change only to follow renamed or moved
+  code. Treat an N+1 fix (queries that grow with record count) as a bug fix.
 - For bug fixes, demonstrate that the regression test fails for the original
   bug without the fix and passes with it.
 - For security-sensitive changes, exercise the actual security gate with

@@ -4,7 +4,8 @@ class Api::V1::RubygemsController < Api::BaseController
   before_action :deny_shared_cache, only: :index
   before_action :authenticate_with_api_key, except: %i[show reverse_dependencies]
   before_action :verify_user_api_key, except: %i[show reverse_dependencies create]
-  before_action :find_rubygem, only: %i[show reverse_dependencies]
+  before_action :find_rubygem, only: :reverse_dependencies
+  before_action :find_rubygem_for_show, only: :show
   before_action :cors_preflight_check, only: :show
   before_action :verify_with_otp, only: %i[create]
   after_action  :cors_set_access_control_headers, only: :show
@@ -23,10 +24,11 @@ class Api::V1::RubygemsController < Api::BaseController
     cache_expiry_headers
     set_surrogate_key "gem/#{@rubygem.name}"
 
-    if @rubygem.hosted? && @rubygem.public_versions.indexed.present?
+    if @rubygem.hosted? && @rubygem.indexed? && (version = most_recent_version_for_show)&.indexed?
+      payload = @rubygem.payload(version)
       respond_to do |format|
-        format.json { render json: @rubygem }
-        format.yaml { render yaml: @rubygem }
+        format.json { render json: payload }
+        format.yaml { render yaml: payload }
       end
     else
       render plain: t(:this_rubygem_could_not_be_found), status: :not_found
@@ -61,16 +63,26 @@ class Api::V1::RubygemsController < Api::BaseController
   end
 
   def reverse_dependencies
-    cache_expiry_headers(fastly_expiry: 30)
+    cache_expiry_headers
+    set_surrogate_key "gem/#{@rubygem.name}/reverse_dependencies"
 
-    names = case params[:only]
-            when "development"
-              @rubygem.unique_reverse_development_dependencies.pluck(:name)
-            when "runtime"
-              @rubygem.unique_reverse_runtime_dependencies.pluck(:name)
+    scope = case params[:only]
+            when "development", "runtime"
+              params[:only]
             else
-              @rubygem.unique_reverse_dependencies.pluck(:name)
+              "all"
             end
+
+    names = Rails.cache.fetch(["reverse_dependencies", @rubygem.id, scope], expires_in: 15.minutes, race_condition_ttl: 30.seconds) do
+      case scope
+      when "development"
+        @rubygem.unique_reverse_development_dependencies.pluck(:name)
+      when "runtime"
+        @rubygem.unique_reverse_runtime_dependencies.pluck(:name)
+      else
+        @rubygem.unique_reverse_dependencies.pluck(:name)
+      end
+    end
 
     respond_to do |format|
       format.json { render json: names }
@@ -79,6 +91,17 @@ class Api::V1::RubygemsController < Api::BaseController
   end
 
   private
+
+  def find_rubygem_for_show
+    @rubygem = Rubygem.eager_load(:linkset, :gem_download).find_by(name: params[:id])
+    return if @rubygem
+
+    render plain: t(:this_rubygem_could_not_be_found), status: :not_found
+  end
+
+  def most_recent_version_for_show
+    Version.most_recent_per_rubygem.eager_load(:gem_download).find_by(rubygem_id: @rubygem.id)
+  end
 
   # Datadog SIEM detection rules key on the log line, not the AppSec span.
   # If changing these attributes, please keep the runbook queries in sync.
