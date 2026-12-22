@@ -147,6 +147,23 @@ class Advisory::OSV::MapperTest < ActiveSupport::TestCase
       assert_equal ["introduced" => "0.0.1", "last_affected" => "0.0.1"], records.first[:ranges]
     end
 
+    should "retain malformed listed versions alongside ranges without raising" do
+      records = Advisory::OSV::Mapper.call(
+        document(
+          "affected" => [
+            "package" => { "name" => "actionpack", "ecosystem" => "RubyGems" },
+            "ranges" => ["type" => "ECOSYSTEM", "events" => [{ "introduced" => "7.0.0" }, "fixed" => "7.0.1"]],
+            "versions" => ["7.0.0", "not-a-version"]
+          ]
+        )
+      )
+
+      assert_equal [
+        { "introduced" => "7.0.0", "fixed" => "7.0.1" },
+        { "introduced" => "not-a-version", "last_affected" => "not-a-version" }
+      ], records.first[:ranges]
+    end
+
     should "link identifiers from other databases to osv.dev" do
       records = Advisory::OSV::Mapper.call(document("id" => "OSV-2026-1"))
 
