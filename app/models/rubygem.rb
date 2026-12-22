@@ -74,7 +74,8 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   # will create an event
   include Events::Recordable
 
-  has_one :most_recent_version, -> { most_recent_first }, class_name: "Version", inverse_of: :rubygem
+  has_one :most_recent_version, -> { most_recent_per_rubygem },
+    class_name: "Version", inverse_of: :rubygem
 
   validates :name,
     length: { maximum: Gemcutter::MAX_FIELD_LENGTH },
@@ -255,7 +256,7 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def hosted?
-    versions.count.nonzero?
+    versions.size.nonzero?
   end
 
   def unowned?
@@ -371,8 +372,6 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
       version.update_dependencies!(spec)
     end
   end
-
-  delegate :count, to: :versions, prefix: true
 
   def yanked_versions?
     versions.yanked.exists?

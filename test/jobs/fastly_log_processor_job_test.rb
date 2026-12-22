@@ -147,6 +147,79 @@ class FastlyLogProcessorJobTest < ActiveJob::TestCase
 
         assert_equal 9, GemDownload.total_count
       end
+
+      should "not run version lookups or OpenSearch bulk updates while holding the gem_downloads lock" do
+        baseline_tx = ActiveRecord::Base.connection.open_transactions
+        queries_in_lock = []
+        bulk_tx_depths = []
+
+        original_bulk = Searchkick.client.method(:bulk)
+        Searchkick.client.stubs(:bulk).with do |**kwargs|
+          bulk_tx_depths << ActiveRecord::Base.connection.open_transactions
+          original_bulk.call(**kwargs)
+          true
+        end
+
+        callback = lambda do |_name, _start, _finish, _id, payload|
+          next if payload[:name] == "SCHEMA"
+
+          queries_in_lock << payload[:sql] if ActiveRecord::Base.connection.open_transactions > baseline_tx
+        end
+
+        ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+          @job.perform_now
+        end
+
+        assert_equal [baseline_tx], bulk_tx_depths
+        assert(queries_in_lock.any? { |sql| sql.include?('UPDATE "gem_downloads"') })
+        refute queries_in_lock.any? { |sql| sql.include?('FROM "versions"') },
+               "Expected no version queries inside with_lock, got: #{queries_in_lock.grep(/FROM "versions"/).inspect}"
+        assert_equal 7, es_downloads(Rubygem.find_by_name("json").id)
+        assert_equal "processed", @log_ticket.reload.status
+      end
+
+      should "mark ticket processed without locking gem_downloads when no versions match" do
+        @processor.class.any_instance.stubs(:download_counts).returns({ "no-such-gem-1.2.3" => 3 })
+        lock_queries = []
+        callback = lambda do |_name, _start, _finish, _id, payload|
+          lock_queries << payload[:sql] if payload[:sql].include?("gem_downloads") && payload[:sql].include?("FOR UPDATE")
+        end
+
+        ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+          @job.perform_now
+        end
+
+        assert_empty lock_queries
+        assert_equal "processed", @log_ticket.reload.status
+        assert_equal 3, @log_ticket.processed_count
+      end
+
+      should "keep ticket processed if search index sync fails unexpectedly after commit" do
+        GemDownload.stubs(:sync_search_index).raises(RuntimeError, "unexpected es error")
+
+        assert_kind_of RuntimeError, @job.perform_now
+
+        assert_equal "processed", @log_ticket.reload.status
+        assert_equal 9, GemDownload.total_count
+      end
+
+      should "mark ticket failed if updating ticket fails inside with_lock" do
+        popped_ticket = LogTicket.pop(key: "fastly-fake.log", directory: "test-bucket")
+        popped_ticket.define_singleton_method(:_update_record) do |*args|
+          raise ActiveRecord::Deadlocked if processed?
+
+          super(*args)
+        end
+        LogTicket.stubs(:pop).returns(popped_ticket)
+
+        assert_kind_of ActiveRecord::Deadlocked, @job.perform_now
+
+        @log_ticket.reload
+
+        assert_equal "failed", @log_ticket.status
+        assert_nil @log_ticket.processed_count
+        assert_equal 0, GemDownload.total_count
+      end
     end
   end
 end

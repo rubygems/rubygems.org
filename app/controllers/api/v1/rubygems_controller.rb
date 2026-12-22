@@ -61,16 +61,26 @@ class Api::V1::RubygemsController < Api::BaseController
   end
 
   def reverse_dependencies
-    cache_expiry_headers(fastly_expiry: 30)
+    cache_expiry_headers
+    set_surrogate_key "gem/#{@rubygem.name}/reverse_dependencies"
 
-    names = case params[:only]
-            when "development"
-              @rubygem.unique_reverse_development_dependencies.pluck(:name)
-            when "runtime"
-              @rubygem.unique_reverse_runtime_dependencies.pluck(:name)
+    scope = case params[:only]
+            when "development", "runtime"
+              params[:only]
             else
-              @rubygem.unique_reverse_dependencies.pluck(:name)
+              "all"
             end
+
+    names = Rails.cache.fetch(["reverse_dependencies", @rubygem.id, scope], expires_in: 15.minutes, race_condition_ttl: 30.seconds) do
+      case scope
+      when "development"
+        @rubygem.unique_reverse_development_dependencies.pluck(:name)
+      when "runtime"
+        @rubygem.unique_reverse_runtime_dependencies.pluck(:name)
+      else
+        @rubygem.unique_reverse_dependencies.pluck(:name)
+      end
+    end
 
     respond_to do |format|
       format.json { render json: names }

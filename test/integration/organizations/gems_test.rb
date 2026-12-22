@@ -133,4 +133,44 @@ class Organizations::GemsTest < ActionDispatch::IntegrationTest
       assert_select "[role='status']", text: "8 gems"
     end
   end
+
+  test "anonymous organization gems index sets public cache headers" do
+    organization = create(:organization, owners: [@user], handle: "arrakis")
+    reset!
+
+    get organization_gems_path(organization)
+
+    assert_response :success
+    assert_nil response.headers["Set-Cookie"]
+    assert_includes response.headers["Cache-Control"], "public"
+    assert_includes response.headers["Surrogate-Control"], "max-age=60"
+    assert_equal "organization/arrakis/gems", response.headers["Surrogate-Key"]
+  end
+
+  test "anonymous organization gems index with sort param or cookie does not set public cache headers" do
+    organization = create(:organization, owners: [@user], handle: "arrakis")
+    reset!
+
+    get organization_gems_path(organization), params: { sort: "name" }
+
+    assert_response :success
+    refute_includes response.headers["Cache-Control"], "public"
+    assert_nil response.headers["Surrogate-Control"]
+
+    get organization_gems_path(organization)
+
+    assert_response :success
+    refute_includes response.headers["Cache-Control"], "public"
+    assert_nil response.headers["Surrogate-Control"]
+  end
+
+  test "authenticated organization gems index does not set public cache headers" do
+    organization = create(:organization, owners: [@user], handle: "arrakis")
+
+    get organization_gems_path(organization)
+
+    assert_response :success
+    refute_includes response.headers["Cache-Control"], "public"
+    assert_equal "max-age=0", response.headers["Surrogate-Control"]
+  end
 end

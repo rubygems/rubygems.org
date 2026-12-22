@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_002317) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -185,7 +185,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.string "unresolved_name"
     t.datetime "updated_at", precision: nil
     t.integer "version_id"
-    t.index ["rubygem_id"], name: "index_dependencies_on_rubygem_id"
+    t.index ["rubygem_id", "version_id"], name: "index_dependencies_on_rubygem_id_and_version_id", include: ["scope"]
     t.index ["unresolved_name", "id"], name: "index_dependencies_on_unresolved_name_and_id_nonnull", where: "(unresolved_name IS NOT NULL)"
     t.index ["version_id"], name: "index_dependencies_on_version_id"
   end
@@ -684,6 +684,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.string "name"
     t.bigint "organization_id"
     t.datetime "updated_at", precision: nil
+    t.integer "versions_count", default: 0, null: false
     t.index "lower((name)::text)", name: "index_rubygems_on_lower_name"
     t.index "regexp_replace(upper((name)::text), '[_-]'::text, ''::text, 'g'::text)", name: "dashunderscore_typos_idx"
     t.index "upper((name)::text) varchar_pattern_ops", name: "index_rubygems_upcase"
@@ -819,6 +820,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150943) do
     t.index ["rubygem_id", "number", "platform"], name: "index_versions_number_platform"
     t.index ["rubygem_id", "number", "platform"], name: "index_versions_number_platform_no_abi", unique: true, where: "(ruby_abi IS NULL)"
     t.index ["rubygem_id", "position", "created_at"], name: "index_versions_on_rubygem_id_and_position_and_created_at", order: { created_at: :desc }, where: "(indexed = true)", include: ["full_name", "number", "platform"]
+    t.index ["rubygem_id", "position"], name: "index_versions_on_rubygem_id_and_position"
+    t.index ["rubygem_id", "position"], name: "index_versions_on_rubygem_id_and_position_where_latest", where: "(latest = true)"
   end
 
   create_table "web_hooks", id: :serial, force: :cascade do |t|

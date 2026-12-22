@@ -28,8 +28,7 @@ class DependenciesController < ApplicationController
     respond_to do |format|
       format.json { render json: json_return }
       format.html do
-        @reverse_dependencies = @rubygem.unique_reverse_dependencies.by_downloads
-          .preload(:gem_download, :most_recent_version).limit(10)
+        @reverse_dependencies = @latest_version.indexed ? reverse_dependencies : []
         add_breadcrumbs
       end
     end
@@ -38,6 +37,16 @@ class DependenciesController < ApplicationController
   end
 
   private
+
+  def reverse_dependencies
+    ids = Rails.cache.fetch(["dependencies", "reverse_dependencies", @rubygem.id], expires_in: 15.minutes, race_condition_ttl: 30.seconds) do
+      @rubygem.unique_reverse_dependencies.by_downloads.limit(10).pluck(:id)
+    end
+    return [] if ids.empty?
+
+    rubygems = Rubygem.where(id: ids).preload(:gem_download, :most_recent_version).index_by(&:id)
+    ids.filter_map { |id| rubygems[id] }
+  end
 
   def add_breadcrumbs
     add_breadcrumb @rubygem.name, rubygem_path(@rubygem.slug)

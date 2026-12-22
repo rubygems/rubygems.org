@@ -149,6 +149,7 @@ If you are sending sensitive details, you can encrypt them to the program's key 
 Fingerprint: `1595 58E3 5BCC F820 A48D DB7C D170 F9A9 E4FB 3D7A`
 
     -----BEGIN PGP PUBLIC KEY BLOCK-----
+
     mDMEakSeIxYJKwYBBAHaRw8BAQdAgon28ATckQflRl3HMSueflynzkCbhVWyYws3
     0LSVWwW0LUdlbSBTZWN1cml0eSBUZWFtIDxnZW0tc2VjdXJpdHlAcnVieWdlbXMu
     b3JnPoi1BBMWCgBdFiEEFZVY41vM+CCkjdt80XD5qeT7PXoFAmpEniMbFIAAAAAA

@@ -32,6 +32,9 @@ class OrganizationsController < Organizations::BaseController
     @gems_count = @organization.rubygems.with_versions.count
     @memberships = @organization.memberships.includes(:user)
     @memberships_count = @organization.memberships.count
+
+    set_surrogate_key "organization/#{@organization.handle}"
+    cache_expiry_headers(expiry: 60, fastly_expiry: 60) if cacheable_request?
   end
 
   def edit

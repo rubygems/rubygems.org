@@ -14,6 +14,23 @@ class AuthenticatedCacheHeadersTest < ActionDispatch::IntegrationTest
     refute_includes response.headers["Cache-Control"].to_s, "no-store"
   end
 
+  test "anonymous public response with existing session cookie skips writing Set-Cookie" do
+    get update_email_confirmations_path(token: "invalid_token")
+    follow_redirect!
+
+    assert_response :success
+    assert_includes response.headers["Set-Cookie"].to_s, "_rubygems_session"
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+    assert_predicate cookies["_rubygems_session"], :present?
+
+    get root_path
+
+    assert_response :success
+    assert_nil response.headers["Set-Cookie"]
+    assert_includes response.headers["Cache-Control"], "public"
+    assert_includes response.headers["Surrogate-Control"], "max-age=60"
+  end
+
   test "signed-in response is marked private, no-store across any controller" do
     user = create(:user, remember_token_expires_at: Gemcutter::REMEMBER_FOR.from_now)
     post session_path(session: { who: user.handle, password: PasswordHelpers::SECURE_TEST_PASSWORD })
