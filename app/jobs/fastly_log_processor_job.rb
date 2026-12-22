@@ -7,16 +7,29 @@ class FastlyLogProcessorJob < ApplicationJob
   include GoodJob::ActiveJobExtensions::Concurrency
 
   good_job_control_concurrency_with(
-    # Maximum number of jobs with the concurrency key to be
-    # concurrently performed (excludes enqueued jobs)
-    #
-    # Limited to avoid overloading the gem_download table with
-    # too many concurrent conflicting updates
-    perform_limit: 5,
+    enqueue_limit: 1,
+    perform_limit: 1,
     key: name
   )
 
-  def perform(bucket:, key:)
+  def perform(bucket: nil, key: nil)
+    failed = false
     FastlyLogProcessor.new(bucket, key).perform
+  rescue StandardError
+    failed = true
+    raise
+  ensure
+    enqueue_remaining_tickets(suppress_errors: failed)
+  end
+
+  private
+
+  def enqueue_remaining_tickets(suppress_errors:)
+    directory, key = LogTicket.pending.order(:id).pick(:directory, :key)
+    self.class.perform_later(bucket: directory, key:) if key
+  rescue StandardError => e
+    raise unless suppress_errors
+
+    Rails.error.report(e)
   end
 end
