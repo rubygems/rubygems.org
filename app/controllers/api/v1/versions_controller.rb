@@ -26,9 +26,8 @@ class Api::V1::VersionsController < Api::BaseController
     cache_expiry_headers
     set_surrogate_key "gem/#{params[:id]}"
 
-    version = nil
-    version = rubygem.most_recent_version if rubygem&.public_versions.present?
-    number = version.number if version
+    version = rubygem.most_recent_version if rubygem&.indexed?
+    number = version.number if version&.indexed?
     render json: { "version" => number || "unknown" }, callback: params["callback"]
   end
 
