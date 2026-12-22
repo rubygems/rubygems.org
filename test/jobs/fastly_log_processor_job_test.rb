@@ -167,12 +167,12 @@ class FastlyLogProcessorJobTest < ActiveJob::TestCase
         assert_equal 12, GemDownload.total_count
       end
 
-      should "re-enqueue when pending tickets remain after a batch" do
+      should "re-enqueue with the next pending ticket when pending tickets remain after a batch" do
         second_ticket = LogTicket.create!(backend: "s3", directory: "test-bucket", key: "fastly-fake.2.log", status: "pending")
         third_ticket = LogTicket.create!(backend: "s3", directory: "test-bucket", key: "fastly-fake.3.log", status: "pending")
 
         stub_const(FastlyLogProcessor, :BATCH_SIZE, 2) do
-          assert_enqueued_jobs 1, only: FastlyLogProcessorJob do
+          assert_enqueued_with(job: FastlyLogProcessorJob, args: [bucket: "test-bucket", key: "fastly-fake.3.log"]) do
             @job.perform_now
           end
         end
@@ -193,6 +193,19 @@ class FastlyLogProcessorJobTest < ActiveJob::TestCase
         assert_nil bad_ticket.processed_count
         assert_equal 7, GemDownload.count_for_rubygem(Rubygem.find_by_name("json").id)
         assert_equal 7, es_downloads(Rubygem.find_by_name("json").id)
+      end
+
+      should "preserve download error and continue batch if marking a failed ticket raises" do
+        bad_ticket = LogTicket.create!(backend: "local", directory: "foobar", key: "missing.log", status: "pending")
+        popped_tickets = LogTicket.pop_batch(limit: 2, key: "missing.log", directory: "foobar")
+        popped_tickets.first.stubs(:reload).raises(ActiveRecord::StatementInvalid, "cleanup failed")
+        LogTicket.stubs(:pop_batch).returns(popped_tickets)
+
+        assert_kind_of FastlyLogProcessor::LogFileNotFoundError, @job.perform_now
+
+        assert_equal "processed", @log_ticket.reload.status
+        assert_equal "processing", bad_ticket.reload.status
+        assert_equal 7, GemDownload.count_for_rubygem(Rubygem.find_by_name("json").id)
       end
 
       should "update the processed count" do

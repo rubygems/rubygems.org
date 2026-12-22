@@ -92,8 +92,7 @@ class FastlyLogProcessor
       end
       processed_tickets << [ticket, ticket_processed_count]
     rescue StandardError => e
-      ticket.reload
-      ticket.update(status: "failed") if ticket.processing?
+      mark_ticket_failed(ticket)
       Rails.error.report(last_error) if last_error
       last_error = e
     end
@@ -125,9 +124,13 @@ class FastlyLogProcessor
   end
 
   def mark_tickets_failed(tickets)
-    tickets.each do |ticket|
-      ticket.reload
-      ticket.update(status: "failed") if ticket.processing?
-    end
+    tickets.each { |ticket| mark_ticket_failed(ticket) }
+  end
+
+  def mark_ticket_failed(ticket)
+    ticket.reload
+    ticket.update(status: "failed") if ticket.processing?
+  rescue StandardError => e
+    Rails.error.report(e)
   end
 end

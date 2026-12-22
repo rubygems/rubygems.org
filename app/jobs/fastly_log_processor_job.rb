@@ -19,13 +19,14 @@ class FastlyLogProcessorJob < ApplicationJob
     failed = true
     raise
   ensure
-    enqueue_remaining_tickets(bucket:, key:, suppress_errors: failed)
+    enqueue_remaining_tickets(suppress_errors: failed)
   end
 
   private
 
-  def enqueue_remaining_tickets(bucket:, key:, suppress_errors:)
-    self.class.perform_later(bucket:, key:) if LogTicket.pending.exists?
+  def enqueue_remaining_tickets(suppress_errors:)
+    directory, key = LogTicket.pending.order(:id).pick(:directory, :key)
+    self.class.perform_later(bucket: directory, key:) if key
   rescue StandardError => e
     raise unless suppress_errors
 
