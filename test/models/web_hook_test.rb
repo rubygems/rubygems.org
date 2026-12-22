@@ -15,8 +15,8 @@ class WebHookTest < ActiveSupport::TestCase
           "Accept" => "*/*",
           "Authorization" => authorization,
           "Content-Type" => "application/json",
-          "Hr-Max-Attempts" => max_attempts,
-          "Hr-Target-Url" => url
+          "HR_MAX_ATTEMPTS" => max_attempts,
+          "HR_TARGET_URL" => url
         }.compact
       )
   end
