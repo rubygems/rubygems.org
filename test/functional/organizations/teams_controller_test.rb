@@ -35,6 +35,8 @@ class Organizations::TeamsControllerTest < ActionDispatch::IntegrationTest
 
       assert_response :success
       assert_equal ["All Organization Members", "Alpha Team", "Zeta Team"], css_select("[data-testid=team-name]").map(&:text)
+      assert_equal ["All Organization Members"],
+        css_select("[data-testid=team]:has([data-testid=default-team-badge]) [data-testid=team-name]").map(&:text)
       assert_equal 1, css_select("[data-testid=create-team]").size
     end
 

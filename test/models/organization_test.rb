@@ -212,11 +212,11 @@ class OrganizationTest < ActiveSupport::TestCase
       end
     end
 
-    should "raise error when all all-members is taken" do
-      create(:organization)
+    should "reject another team with the default team's handle in any case" do
+      organization = create(:organization)
 
-      assert_raises(ActiveRecord::RecordInvalid) { create(:organization_team, handle: "all-members", default: true) }
-      assert_raises(ActiveRecord::RecordInvalid) { create(:organization_team, handle: "All-Members", default: true) }
+      assert_raises(ActiveRecord::RecordInvalid) { create(:organization_team, organization:, handle: "all-members", default: true) }
+      assert_raises(ActiveRecord::RecordInvalid) { create(:organization_team, organization:, handle: "All-Members", default: true) }
     end
   end
 

@@ -581,6 +581,7 @@ en:
         team_created: Team created.
       index:
         create: Create a Team
+        default: Default
         no_teams: No teams yet
       new:
         title: Create a Team

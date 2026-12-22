@@ -625,6 +625,7 @@ de:
         team_created:
       index:
         create:
+        default:
         no_teams:
       new:
         title:

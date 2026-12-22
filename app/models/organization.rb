@@ -56,8 +56,9 @@ class Organization < ApplicationRecord
     return [] if deleted_at.present?
 
     transaction do
+      self.class.unscoped.lock.where(id:).pick(:id)
       organization_teams.default_teams.each do |team|
-        next if team.team_memberships.where(membership:).present?
+        next if team.team_memberships.exists?(membership:)
 
         team.team_memberships.create!(membership:).tap do
           team.record_member_event!(Events::OrganizationEvent::TEAM_MEMBER_ADDED, membership, actor)
