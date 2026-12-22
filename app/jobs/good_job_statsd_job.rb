@@ -3,18 +3,11 @@
 class GoodJobStatsDJob < ApplicationJob
   queue_as "stats"
 
-  class Filter < GoodJob::JobsFilter
-    def filtered_query(filter_params = params)
-      super.then do |rel|
-        rel.group(:queue_name, :priority, Arel.sql("#{rel.quoted_table_name}.serialized_params->>'job_class'"))
-      end
-    end
-  end
+  REPORTED_STATES = %w[scheduled retried queued running discarded].freeze
 
   def perform
-    filter = Filter.new({})
-
-    state_counts = filter.states
+    query = GoodJob::Job.group(:queue_name, :priority, :job_class)
+    state_counts = REPORTED_STATES.index_with { |state| query.public_send(state).count }
     gauge "count", state_counts
 
     nil
