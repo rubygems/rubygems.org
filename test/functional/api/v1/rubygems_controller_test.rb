@@ -1039,6 +1039,15 @@ class Api::V1::RubygemsControllerTest < ActionController::TestCase
 
       assert_response :success
       assert_equal [@gem_two.name], JSON.load(@response.body)
+
+      other_dependency = create(:rubygem)
+      other_dependent = create(:rubygem)
+      create(:dependency, :runtime, version: create(:version, rubygem: other_dependent), rubygem: other_dependency)
+
+      get :reverse_dependencies, params: { id: other_dependency.slug }, format: "json"
+
+      assert_response :success
+      assert_equal [other_dependent.name], JSON.load(@response.body)
     end
 
     context "with only=development" do

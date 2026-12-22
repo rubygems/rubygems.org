@@ -99,14 +99,19 @@ class DependenciesControllerTest < ActionController::TestCase
 
       second_version = create(:version, rubygem: @rubygem, number: "2.0.0")
       low_dep = create(:rubygem, downloads: 10)
+      mid_dep = create(:rubygem, downloads: 50)
       high_dep = create(:rubygem, downloads: 100)
       create(:dependency, :runtime, version: create(:version, rubygem: low_dep), rubygem: @rubygem)
+      create(:dependency, :runtime, version: create(:version, rubygem: mid_dep), rubygem: @rubygem)
       create(:dependency, :runtime, version: create(:version, rubygem: high_dep), rubygem: @rubygem)
 
       request_endpoint(@rubygem.name, @version.number)
 
       assert_response :success
-      assert_equal([high_dep.name, low_dep.name], page.all("section:last-of-type tbody tr td:first-child a").map { |a| a.text.split.first })
+      assert_equal(
+        [high_dep.name, mid_dep.name, low_dep.name],
+        page.all("section:last-of-type tbody tr td:first-child a").map { |a| a.text.split.first }
+      )
 
       newer_dep = create(:rubygem, downloads: 1_000)
       create(:dependency, :runtime, version: create(:version, rubygem: newer_dep), rubygem: @rubygem)
@@ -114,7 +119,20 @@ class DependenciesControllerTest < ActionController::TestCase
       request_endpoint(@rubygem.name, second_version.number)
 
       assert_response :success
-      assert_equal([high_dep.name, low_dep.name], page.all("section:last-of-type tbody tr td:first-child a").map { |a| a.text.split.first })
+      assert_equal(
+        [high_dep.name, mid_dep.name, low_dep.name],
+        page.all("section:last-of-type tbody tr td:first-child a").map { |a| a.text.split.first }
+      )
+
+      mid_dep.destroy!
+
+      request_endpoint(@rubygem.name, second_version.number)
+
+      assert_response :success
+      assert_equal(
+        [high_dep.name, low_dep.name],
+        page.all("section:last-of-type tbody tr td:first-child a").map { |a| a.text.split.first }
+      )
     end
 
     context "with an invalid version that makes a valid gem full name" do
