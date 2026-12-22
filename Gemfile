@@ -121,7 +121,7 @@ group :development, :test do
 
   # used to find n+1 queries
   gem "prosopite", "~> 2.6"
-  gem "pg_query", "~> 6.2"
+  gem "pg_query", "~> 18.1"
 
   # bundle show | rg rubocop | cut -d' ' -f4 | xargs bundle update
   gem "rubocop", "~> 1.93", require: false

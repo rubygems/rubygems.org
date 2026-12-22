@@ -587,7 +587,7 @@ GEM
     pg (1.7.1-x86_64-darwin)
     pg (1.7.1-x86_64-linux)
     pg (1.7.1-x86_64-linux-musl)
-    pg_query (6.2.5)
+    pg_query (18.1.0)
       google-protobuf (>= 4.34.0)
     pghero (4.1.0)
       activerecord (>= 7.2)
@@ -992,7 +992,7 @@ DEPENDENCIES
   opensearch-ruby (~> 3.4)
   pagy (~> 8.4)
   pg (~> 1.7)
-  pg_query (~> 6.2)
+  pg_query (~> 18.1)
   pghero (~> 4.1)
   phlex-rails (~> 2.4)
   pp (= 0.6.4)
@@ -1267,7 +1267,7 @@ CHECKSUMS
   pg (1.7.1-x86_64-darwin) sha256=b4a1ad7059381df54bfa1d9fce9080933f2a056a0c98f954fb7fa133b8ccb4a0
   pg (1.7.1-x86_64-linux) sha256=38fb454ea0858eb76585c93807bfc4c7660d8edca7f098cdb422368511ba5c2f
   pg (1.7.1-x86_64-linux-musl) sha256=989fede0ee7968e1254533c7e72aead89bdf82b7e8bc0d2e437b75d82b24b968
-  pg_query (6.2.5) sha256=2117d4228c3c1359afca62fddba6ce5d8c56bf5e0eff148e2f2bf5292bcd676d
+  pg_query (18.1.0) sha256=60eb8aa4774d0b978646e573b1be041665e0a61119fbb3655249c848a7643a6c
   pghero (4.1.0) sha256=e8000515afa825171c27648a1deae267864e054348efe2720d9186c2d2dac3de
   phlex (2.4.2) sha256=383b7082a84a0cb88efb672c53985567535237a35f1e047ccab564b3b8e8e206
   phlex-rails (2.4.0) sha256=2bcddbd488681acb25753bab1887d3ac150e644244ff8ba307f2171a4d0195f5
