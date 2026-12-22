@@ -246,6 +246,7 @@ Rails.application.routes.draw do
     resource :webauthn_verification, only: [] do
       get 'successful_verification'
       get 'failed_verification'
+      get 'unreachable_client'
       get ':webauthn_token', to: 'webauthn_verifications#prompt', as: ''
     end
 

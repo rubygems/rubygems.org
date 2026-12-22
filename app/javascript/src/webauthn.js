@@ -161,7 +161,7 @@ import { bufferToBase64url, base64urlToBuffer } from "webauthn-json";
     });
   });
 
-  const getCredentials = async function (event, csrfToken) {
+  const getCredentials = async function (event, csrfToken, headers = {}) {
     const form = handleEvent(event);
     const options = JSON.parse(form.dataset.options);
     const credentials = await navigator.credentials.get({
@@ -172,6 +172,7 @@ import { bufferToBase64url, base64urlToBuffer } from "webauthn-json";
       credentials: "same-origin",
       redirect: "follow",
       headers: {
+        ...headers,
         "X-CSRF-Token": csrfToken,
         "Content-Type": "application/json",
       },
@@ -201,16 +202,51 @@ import { bufferToBase64url, base64urlToBuffer } from "webauthn-json";
       return url.href;
     }
 
-    cliSessionForm.addEventListener("submit", function (event) {
-      getCredentials(event, csrfToken)
-        .then(function (response) {
-          response.text().then(function (text) {
+    const successful_verification_url = `${location.origin}/webauthn_verification/successful_verification`;
+    const unreachable_client_url = `${location.origin}/webauthn_verification/unreachable_client`;
+
+    function notify_client(callback_url) {
+      return fetch(callback_url).then(
+        function (response) {
+          return response.text().then(function (text) {
             if (text == "success") {
-              window.location.href = `${location.origin}/webauthn_verification/successful_verification`;
-            } else {
-              window.location.href = failed_verification_url(text);
+              return successful_verification_url;
             }
+            return failed_verification_url(text);
           });
+        },
+        function () {
+          return unreachable_client_url;
+        },
+      );
+    }
+
+    cliSessionForm.addEventListener("submit", function (event) {
+      getCredentials(event, csrfToken, {
+        Accept: "application/json",
+      })
+        .then(function (response) {
+          return response.text().then(function (text) {
+            if (text == "success") {
+              return successful_verification_url;
+            }
+            if (!response.ok) {
+              return failed_verification_url(text);
+            }
+            let callback_url;
+            try {
+              callback_url = JSON.parse(text).callback_url;
+            } catch {
+              return failed_verification_url("");
+            }
+            if (!callback_url) {
+              return failed_verification_url("");
+            }
+            return notify_client(callback_url);
+          });
+        })
+        .then(function (url) {
+          window.location.href = url;
         })
         .catch(function (error) {
           window.location.href = failed_verification_url(error.message);
