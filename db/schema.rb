@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_002113) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_002317) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -186,7 +186,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_002113) do
     t.datetime "updated_at", precision: nil
     t.integer "version_id"
     t.index ["rubygem_id", "version_id"], name: "index_dependencies_on_rubygem_id_and_version_id", include: ["scope"]
-    t.index ["rubygem_id"], name: "index_dependencies_on_rubygem_id"
     t.index ["unresolved_name", "id"], name: "index_dependencies_on_unresolved_name_and_id_nonnull", where: "(unresolved_name IS NOT NULL)"
     t.index ["version_id"], name: "index_dependencies_on_version_id"
   end
