@@ -67,7 +67,7 @@
     <div class="versions">
       <h3 class="<%= section_heading_class %> mb-2"><%= t ".versions_header" %></h3>
       <ol data-testid="gem-versions" class="flex flex-col gap-3">
-        <%= render partial: "versions/grouped_versions", locals: { versions: @versions } %>
+        <%= render partial: "versions/grouped_versions", locals: { versions: @versions, advisories: @advisories } %>
       </ol>
       <% if show_all_versions_link?(@rubygem) %>
         <%= link_to t(".show_all_versions", count: @rubygem.versions.size), rubygem_versions_url(@rubygem.slug),

@@ -87,7 +87,7 @@ class AdvisoryTest < ActiveSupport::TestCase
 
     should "require subclasses to implement range matching" do
       assert_raises(NotImplementedError) do
-        Advisory.new.send(:range_includes?, {}, Gem::Version.new("1.0.0"))
+        Advisory.new(ranges: [{}]).affects?("1.0.0")
       end
     end
   end
