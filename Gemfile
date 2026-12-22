@@ -94,12 +94,6 @@ gem "pp", "0.6.4"
 # Former default gems
 gem "csv", "~> 3.3" # zeitwerk-2.6.12
 
-# TODO: Remove this when the rails upstream merges the patch
-# json 3.0 dropped the positional options hash from JSON.parse, which
-# ActiveSupport::JSON.decode still uses (activesupport 8.1.3.1).
-# The change is already merged in rails
-gem "json", "< 3"
-
 # Assets
 gem "propshaft", "~> 1.3.2"
 gem "importmap-rails", "~> 2.2"
