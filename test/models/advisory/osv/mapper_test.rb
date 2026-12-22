@@ -176,7 +176,7 @@ class Advisory::OSV::MapperTest < ActiveSupport::TestCase
           "affected" => [
             "package" => { "name" => "actionpack", "ecosystem" => "RubyGems" },
             "ranges" => ["type" => "ECOSYSTEM", "events" => [{ "introduced" => "7.0.0" }, "fixed" => "7.0.1"]],
-            "versions" => ["8.0.0"]
+            "versions" => ["7.0.0", "8.0.0"]
           ]
         )
       )

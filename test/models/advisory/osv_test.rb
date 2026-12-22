@@ -67,6 +67,14 @@ class Advisory::OSVTest < ActiveSupport::TestCase
       assert advisory.affects?(version)
     end
 
+    should "match exact single-version ranges including canonical equivalents" do
+      advisory = build(:advisory, ranges: ["introduced" => "1.0.0", "last_affected" => "1.0.0"])
+
+      assert advisory.affects?("1.0.0")
+      assert advisory.affects?("1.0")
+      refute advisory.affects?("1.0.1")
+    end
+
     should "skip a range with an invalid bound" do
       advisory = build(:advisory, ranges: ["introduced" => "1.0.0", "fixed" => "not-a-version"])
 
