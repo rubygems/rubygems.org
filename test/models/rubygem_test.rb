@@ -1331,6 +1331,74 @@ class RubygemTest < ActiveSupport::TestCase
     end
   end
 
+  context ".name_starts_with" do
+    setup do
+      @alpha = create(:rubygem, name: "alpha")
+      create(:version, rubygem: @alpha)
+      @alpha_upper = create(:rubygem, name: "Alpha-ext")
+      create(:version, rubygem: @alpha_upper)
+      @unindexed_alpha = create(:rubygem, name: "alpha-yanked", indexed: false)
+      @beta = create(:rubygem, name: "beta")
+      create(:version, rubygem: @beta)
+      @dash = build(:rubygem, name: "-alpha", indexed: true).tap { |g| g.save!(validate: false) }
+      @underscore = build(:rubygem, name: "_alpha", indexed: true).tap { |g| g.save!(validate: false) }
+    end
+
+    should "match a single letter case-insensitively and exclude leading punctuation" do
+      assert_equal [@alpha, @alpha_upper, @unindexed_alpha].map(&:name).sort,
+        Rubygem.name_starts_with("a").pluck(:name).sort
+      assert_equal [@alpha, @alpha_upper, @unindexed_alpha].map(&:name).sort,
+        Rubygem.name_starts_with("A").pluck(:name).sort
+    end
+
+    should "filter indexed gems in name order for .letter" do
+      assert_equal [@alpha, @alpha_upper], Rubygem.letter("a").to_a
+      assert_equal [@alpha, @alpha_upper], Rubygem.letter("A").to_a
+    end
+
+    should "match multi-character prefixes case-insensitively" do
+      assert_equal [@alpha_upper], Rubygem.name_starts_with("alpha-e").to_a
+      assert_equal [@alpha_upper], Rubygem.name_starts_with("ALPHA-E").to_a
+    end
+
+    should "preserve LIKE wildcard and escaped wildcard behavior" do
+      assert_equal [@underscore], Rubygem.name_starts_with(ActiveRecord::Base.sanitize_sql_like("_")).to_a
+      assert_equal [@dash], Rubygem.name_starts_with("-").to_a
+      assert_equal 6, Rubygem.name_starts_with("").count
+      assert_equal 6, Rubygem.name_starts_with("%").count
+    end
+
+    should "use index_rubygems_on_first_letter_indexed_and_name for .letter without filtering non-matching rows" do
+      20.times do |i|
+        gem = create(:rubygem, name: format("m_gem_%02d", i))
+        create(:version, rubygem: gem)
+      end
+      zebra = create(:rubygem, name: "Zebra")
+      create(:version, rubygem: zebra)
+      zeta = create(:rubygem, name: "zeta")
+      create(:version, rubygem: zeta)
+
+      sql = Rubygem.letter("Z").limit(30).to_sql
+      plan = ActiveRecord::Base.connection.transaction(requires_new: true) do
+        ActiveRecord::Base.connection.execute("SET LOCAL enable_seqscan = off")
+        JSON.parse(ActiveRecord::Base.connection.select_value("EXPLAIN (ANALYZE, FORMAT JSON) #{sql}"))
+      end
+
+      index_names = []
+      rows_removed = 0
+      walk = lambda do |node|
+        index_names << node["Index Name"] if node["Index Name"]
+        rows_removed += node["Rows Removed by Filter"].to_i
+        Array(node["Plans"]).each(&walk)
+      end
+      walk.call(plan.first["Plan"])
+
+      assert_includes index_names, "index_rubygems_on_first_letter_indexed_and_name"
+      assert_equal 0, rows_removed
+      assert_equal [zebra, zeta], Rubygem.letter("Z").to_a
+    end
+  end
+
   context "building a new Rubygem" do
     context "from a Gem::Specification with no dependencies" do
       setup do
