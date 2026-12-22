@@ -143,7 +143,7 @@ class GemDownload < ApplicationRecord
         WHERE #{quoted_table_name}.rubygem_id = updates_by_gem.r_id AND #{quoted_table_name}.version_id = 0
         RETURNING #{quoted_table_name}.rubygem_id, #{quoted_table_name}.count
       SQL
-      connection.select_rows(sql).to_h
+      connection.exec_query(sql, "GemDownload Update").rows.to_h
     end
 
     def update_query(id, downloads, version_downloads)

@@ -29,19 +29,22 @@ class FastlyLogProcessor
 
     processed_count = counts.sum { |_, v| v }
     updates = GemDownload.prepare_bulk_update(counts)
+    committed = false
     if updates
       updated_gem_downloads = GemDownload.for_all_gems.with_lock do
         result = GemDownload.apply_bulk_update(updates)
-        log_ticket.update(status: "processed", processed_count: processed_count)
+        log_ticket.update!(status: "processed", processed_count: processed_count)
         result
       end
+      committed = true
       GemDownload.sync_search_index(updated_gem_downloads)
     else
-      log_ticket.update(status: "processed", processed_count: processed_count)
+      log_ticket.update!(status: "processed", processed_count: processed_count)
+      committed = true
     end
     StatsD.gauge("fastly_log_processor.processed_count", processed_count)
   rescue StandardError
-    log_ticket&.update(status: "failed") unless log_ticket&.processed?
+    log_ticket&.reload&.update(status: "failed") unless committed
     raise
   end
   statsd_count_success :perform, "fastly_log_processor.perform"

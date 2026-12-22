@@ -202,6 +202,24 @@ class FastlyLogProcessorJobTest < ActiveJob::TestCase
         assert_equal "processed", @log_ticket.reload.status
         assert_equal 9, GemDownload.total_count
       end
+
+      should "mark ticket failed if updating ticket fails inside with_lock" do
+        popped_ticket = LogTicket.pop(key: "fastly-fake.log", directory: "test-bucket")
+        popped_ticket.define_singleton_method(:_update_record) do |*args|
+          raise ActiveRecord::Deadlocked if processed?
+
+          super(*args)
+        end
+        LogTicket.stubs(:pop).returns(popped_ticket)
+
+        assert_kind_of ActiveRecord::Deadlocked, @job.perform_now
+
+        @log_ticket.reload
+
+        assert_equal "failed", @log_ticket.status
+        assert_nil @log_ticket.processed_count
+        assert_equal 0, GemDownload.total_count
+      end
     end
   end
 end

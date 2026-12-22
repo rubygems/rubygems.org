@@ -91,6 +91,21 @@ class GemDownloadTest < ActiveSupport::TestCase
       end
     end
 
+    should "bypass and clear query cache during apply_bulk_update" do
+      rubygem = create(:rubygem)
+      updates = { updates_by_version: [], updates_by_gem: { rubygem.id => 1 }, total_count: 0 }
+
+      cached_count = GemDownload.connection.cache do
+        assert_equal 0, GemDownload.count_for_rubygem(rubygem.id)
+        assert_equal({ rubygem.id => 1 }, GemDownload.apply_bulk_update(updates))
+        assert_equal({ rubygem.id => 2 }, GemDownload.apply_bulk_update(updates))
+        GemDownload.count_for_rubygem(rubygem.id)
+      end
+
+      assert_equal 2, cached_count
+      assert_equal 2, GemDownload.count_for_rubygem(rubygem.id)
+    end
+
     context "with initial downloads" do
       setup do
         @gem_downloads = Array.new(3) { rand(100) }
