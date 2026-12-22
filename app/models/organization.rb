@@ -47,6 +47,7 @@ class Organization < ApplicationRecord
           team_gid: team.to_gid,
           created_by: actor&.display_handle, actor_gid: actor&.to_gid
         )
+        memberships.each { add_to_default_teams!(it, actor:) }
       end
     end
   end

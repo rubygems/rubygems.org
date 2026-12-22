@@ -10,10 +10,6 @@ class Maintenance::BackfillDefaultOrganizationTeamsTask < MaintenanceTasks::Task
       next if organization.deleted_at || organization.organization_teams.default_teams.exists?
 
       organization.create_default_team!(actor: nil, handle: next_available_handle(organization))
-
-      organization.memberships.find_each do |membership|
-        organization.add_to_default_teams!(membership, actor: nil)
-      end
     end
   end
 
