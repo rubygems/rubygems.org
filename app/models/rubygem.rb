@@ -148,7 +148,7 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   }
 
   scope :letter, lambda { |letter|
-    name_starts_with(letter).by_name.with_versions
+    where("UPPER(LEFT(rubygems.name, 1)) = ?", letter.to_s.upcase).by_name.with_versions
   }
 
   scope :by_name, lambda {
