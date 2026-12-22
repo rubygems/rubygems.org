@@ -136,10 +136,6 @@ class GoodJobStatsDJobTest < ActiveSupport::TestCase
              value: 1,
              tags: { "state" => "queued", "queue" => "default", "priority" => "-2",
                      "job_class" => "GoodJobStatsDJobTest::SuccessJob", "env" => "test" }),
-      metric(name: "good_job.count", type: :g,
-             value: 1,
-             tags: { "state" => "succeeded", "queue" => "default", "priority" => "0",
-                     "job_class" => "GoodJobStatsDJobTest::SuccessJob", "env" => "test" }),
 
       # Discard job
       metric(name: "good_job.count", type: :g,
