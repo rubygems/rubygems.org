@@ -64,6 +64,32 @@ class LogTicketTest < ActiveSupport::TestCase
     end
   end
 
+  context "#pop_batch" do
+    setup do
+      @second = LogTicket.create!(directory: "test/2", key: "bar", status: "pending")
+      @third = LogTicket.create!(directory: "test/2", key: "baz", status: "pending")
+      @processed = LogTicket.create!(directory: "test/2", key: "done", status: "processed")
+    end
+
+    should "prioritize the requested ticket and fill up to limit with pending tickets" do
+      tickets = LogTicket.pop_batch(limit: 2, key: "baz", directory: "test/2")
+
+      assert_equal [@third, @log_ticket], tickets
+      assert(tickets.all? { |t| t.processing? && !t.changed? })
+      assert_equal "processing", @third.reload.status
+      assert_equal "processing", @log_ticket.reload.status
+      assert_equal "pending", @second.reload.status
+      assert_equal "processed", @processed.reload.status
+    end
+
+    should "pop remaining pending tickets when the requested ticket is already processed" do
+      tickets = LogTicket.pop_batch(limit: 2, key: "done", directory: "test/2")
+
+      assert_equal [@log_ticket, @second], tickets
+      assert_equal "pending", @third.reload.status
+    end
+  end
+
   context "fs" do
     context "local" do
       setup do

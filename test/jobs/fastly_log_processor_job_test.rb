@@ -126,13 +126,73 @@ class FastlyLogProcessorJobTest < ActiveJob::TestCase
         assert_equal 0, es_downloads(json.id)
       end
 
-      should "only process the right file" do
-        ticket = LogTicket.create!(backend: "s3", directory: "test-bucket", key: "fastly-fake.2.log", status: "pending")
+      should "coalesce pending tickets into a single bulk update" do
+        second_ticket = LogTicket.create!(backend: "s3", directory: "test-bucket", key: "fastly-fake.2.log", status: "pending")
+        second_log = @sample_log.lines.first(3).join
+        Aws.config[:s3] = {
+          stub_responses: {
+            get_object: lambda { |context|
+              body = context.params[:key] == "fastly-fake.2.log" ? second_log : @sample_log
+              { body: body }
+            }
+          }
+        }
 
-        @job.perform_now
+        lock_queries = 0
+        bulk_calls = 0
+        original_bulk = Searchkick.client.method(:bulk)
+        Searchkick.client.stubs(:bulk).with do |**kwargs|
+          bulk_calls += 1
+          original_bulk.call(**kwargs)
+          true
+        end
 
-        assert_equal "pending", ticket.reload.status
+        callback = lambda do |_name, _start, _finish, _id, payload|
+          lock_queries += 1 if payload[:sql].include?("gem_downloads") && payload[:sql].include?("FOR UPDATE")
+        end
+
+        ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+          @job.perform_now
+        end
+
+        assert_equal 1, lock_queries
+        assert_equal 1, bulk_calls
         assert_equal "processed", @log_ticket.reload.status
+        assert_equal 10, @log_ticket.processed_count
+        assert_equal "processed", second_ticket.reload.status
+        assert_equal 3, second_ticket.processed_count
+        assert_equal 4, GemDownload.count_for_rubygem(Rubygem.find_by_name("bundler").id)
+        assert_equal 8, GemDownload.count_for_rubygem(Rubygem.find_by_name("json").id)
+        assert_equal 8, es_downloads(Rubygem.find_by_name("json").id)
+        assert_equal 12, GemDownload.total_count
+      end
+
+      should "re-enqueue when pending tickets remain after a batch" do
+        second_ticket = LogTicket.create!(backend: "s3", directory: "test-bucket", key: "fastly-fake.2.log", status: "pending")
+        third_ticket = LogTicket.create!(backend: "s3", directory: "test-bucket", key: "fastly-fake.3.log", status: "pending")
+
+        stub_const(FastlyLogProcessor, :BATCH_SIZE, 2) do
+          assert_enqueued_jobs 1, only: FastlyLogProcessorJob do
+            @job.perform_now
+          end
+        end
+
+        assert_equal "processed", @log_ticket.reload.status
+        assert_equal "processed", second_ticket.reload.status
+        assert_equal "pending", third_ticket.reload.status
+      end
+
+      should "process valid tickets in a batch when another ticket fails to download" do
+        bad_ticket = LogTicket.create!(backend: "local", directory: "foobar", key: "missing.log", status: "pending")
+
+        assert_kind_of FastlyLogProcessor::LogFileNotFoundError, @job.perform_now
+
+        assert_equal "processed", @log_ticket.reload.status
+        assert_equal 10, @log_ticket.processed_count
+        assert_equal "failed", bad_ticket.reload.status
+        assert_nil bad_ticket.processed_count
+        assert_equal 7, GemDownload.count_for_rubygem(Rubygem.find_by_name("json").id)
+        assert_equal 7, es_downloads(Rubygem.find_by_name("json").id)
       end
 
       should "update the processed count" do
@@ -203,21 +263,25 @@ class FastlyLogProcessorJobTest < ActiveJob::TestCase
         assert_equal 9, GemDownload.total_count
       end
 
-      should "mark ticket failed if updating ticket fails inside with_lock" do
-        popped_ticket = LogTicket.pop(key: "fastly-fake.log", directory: "test-bucket")
-        popped_ticket.define_singleton_method(:_update_record) do |*args|
+      should "mark tickets failed if updating a ticket fails inside with_lock" do
+        second_ticket = LogTicket.create!(backend: "s3", directory: "test-bucket", key: "fastly-fake.2.log", status: "pending")
+        popped_tickets = LogTicket.pop_batch(limit: 2, key: "fastly-fake.log", directory: "test-bucket")
+        popped_tickets.last.define_singleton_method(:_update_record) do |*args|
           raise ActiveRecord::Deadlocked if processed?
 
           super(*args)
         end
-        LogTicket.stubs(:pop).returns(popped_ticket)
+        LogTicket.stubs(:pop_batch).returns(popped_tickets)
 
         assert_kind_of ActiveRecord::Deadlocked, @job.perform_now
 
         @log_ticket.reload
+        second_ticket.reload
 
         assert_equal "failed", @log_ticket.status
         assert_nil @log_ticket.processed_count
+        assert_equal "failed", second_ticket.status
+        assert_nil second_ticket.processed_count
         assert_equal 0, GemDownload.total_count
       end
     end

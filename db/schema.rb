@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_090544) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_123026) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -432,6 +432,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090544) do
     t.string "status"
     t.datetime "updated_at", precision: nil, null: false
     t.index ["directory", "key"], name: "index_log_tickets_on_directory_and_key", unique: true
+    t.index ["id"], name: "index_log_tickets_on_id_where_pending", where: "((status)::text = 'pending'::text)"
   end
 
   create_table "maintenance_tasks_runs", force: :cascade do |t|
