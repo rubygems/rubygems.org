@@ -209,6 +209,20 @@ class Api::V1::VersionsControllerTest < ActionController::TestCase
     end
   end
 
+  context "on GET to latest for a gem whose only indexed version is a prerelease older than a yanked release" do
+    setup do
+      @rubygem = create(:rubygem)
+      create(:version, rubygem: @rubygem, number: "2.0.0.pre")
+      create(:version, :yanked, rubygem: @rubygem, number: "3.0.0")
+    end
+
+    should "return the indexed prerelease" do
+      get_latest @rubygem
+
+      assert_equal "2.0.0.pre", JSON.load(@response.body)["version"]
+    end
+  end
+
   context "on GET to jsonp version of latest" do
     setup do
       @rubygem = create(:rubygem)

@@ -6,6 +6,7 @@
 
 <% versions.to_a.group_by(&:number).each_value do |version_group| %>
   <% representative = version_group.first %>
+  <% advisory_warning = version_advisory_warning(advisories, representative) %>
   <li class="flex flex-col gap-2">
     <div>
       <span class="font-mono text-c4 px-2 py-0.5 rounded-sm bg-green-200 dark:bg-green-800 text-neutral-900 dark:text-white"><%= representative.number %></span>
@@ -20,7 +21,6 @@
 
           <ol class="<%= platform_versions_class %>">
             <% platform_versions.each do |version| %>
-              <% advisory_warning = version_advisory_warning(@advisories, version) %>
               <li class="<%= row_class %>">
                 <% if version.ruby_abi.present? %>
                   <%= link_to rubygem_version_path(version.rubygem.slug, version.slug), class: version_link_class do %>

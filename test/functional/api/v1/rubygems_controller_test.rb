@@ -83,6 +83,22 @@ class Api::V1::RubygemsControllerTest < ActionController::TestCase
       end
     end
 
+    context "On GET to show for a gem whose only indexed version is a prerelease older than a yanked release" do
+      setup do
+        @rubygem = create(:rubygem)
+        @prerelease = create(:version, rubygem: @rubygem, number: "2.0.0.pre", sha256: Digest::SHA2.base64digest("2.0.0.pre"))
+        create(:version, :yanked, rubygem: @rubygem, number: "3.0.0")
+        get :show, params: { id: @rubygem.slug }, format: "json"
+      end
+
+      should "describe the indexed prerelease" do
+        body = JSON.load(@response.body)
+
+        assert_equal ["2.0.0.pre", @prerelease.sha256_hex, "#{Gemcutter::PROTOCOL}://#{Gemcutter::HOST}/gems/#{@prerelease.gem_file_name}"],
+          body.values_at("version", "sha", "gem_uri")
+      end
+    end
+
     context "On GET to show for a gem that not hosted" do
       setup do
         @rubygem = create(:rubygem)
@@ -981,6 +997,8 @@ class Api::V1::RubygemsControllerTest < ActionController::TestCase
       get :reverse_dependencies, params: { id: @dependency.slug }, format: "json"
 
       assert_response :success
+      assert_equal "max-age=3600, stale-while-revalidate=1800, stale-if-error=1800", @response.headers["Surrogate-Control"]
+      assert_equal "gem/#{@dependency.name}/reverse_dependencies", @response.headers["Surrogate-Key"]
       gems = JSON.load(@response.body)
 
       assert_equal 3, gems.size
@@ -988,6 +1006,48 @@ class Api::V1::RubygemsControllerTest < ActionController::TestCase
       assert_includes gems, @gem_one.name
       assert_includes gems, @gem_two.name
       assert_includes gems, @gem_three.name
+    end
+
+    should "cache reverse dependencies per gem and normalized scope" do
+      Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
+
+      get :reverse_dependencies, params: { id: @dependency.slug }, format: "json"
+
+      assert_response :success
+      assert_equal [@gem_one.name, @gem_two.name, @gem_three.name].sort, JSON.load(@response.body).sort
+
+      gem_four = create(:rubygem)
+      version_four = create(:version, rubygem: gem_four)
+      create(:dependency, :runtime, version: version_four, rubygem: @dependency)
+
+      get :reverse_dependencies, params: { id: @dependency.slug }, format: "yaml"
+
+      assert_response :success
+      assert_equal [@gem_one.name, @gem_two.name, @gem_three.name].sort, YAML.safe_load(@response.body).sort
+
+      get :reverse_dependencies, params: { id: @dependency.slug, only: "unknown" }, format: "json"
+
+      assert_response :success
+      assert_equal [@gem_one.name, @gem_two.name, @gem_three.name].sort, JSON.load(@response.body).sort
+
+      get :reverse_dependencies, params: { id: @dependency.slug, only: "runtime" }, format: "json"
+
+      assert_response :success
+      assert_equal [@gem_one.name, @gem_three.name, gem_four.name].sort, JSON.load(@response.body).sort
+
+      get :reverse_dependencies, params: { id: @dependency.slug, only: "development" }, format: "json"
+
+      assert_response :success
+      assert_equal [@gem_two.name], JSON.load(@response.body)
+
+      other_dependency = create(:rubygem)
+      other_dependent = create(:rubygem)
+      create(:dependency, :runtime, version: create(:version, rubygem: other_dependent), rubygem: other_dependency)
+
+      get :reverse_dependencies, params: { id: other_dependency.slug }, format: "json"
+
+      assert_response :success
+      assert_equal [other_dependent.name], JSON.load(@response.body)
     end
 
     context "with only=development" do

@@ -91,6 +91,21 @@ class GemDownloadTest < ActiveSupport::TestCase
       end
     end
 
+    should "bypass and clear query cache during apply_bulk_update" do
+      rubygem = create(:rubygem)
+      updates = { updates_by_version: [], updates_by_gem: { rubygem.id => 1 }, total_count: 0 }
+
+      cached_count = GemDownload.connection.cache do
+        assert_equal 0, GemDownload.count_for_rubygem(rubygem.id)
+        assert_equal({ rubygem.id => 1 }, GemDownload.apply_bulk_update(updates))
+        assert_equal({ rubygem.id => 2 }, GemDownload.apply_bulk_update(updates))
+        GemDownload.count_for_rubygem(rubygem.id)
+      end
+
+      assert_equal 2, cached_count
+      assert_equal 2, GemDownload.count_for_rubygem(rubygem.id)
+    end
+
     context "with initial downloads" do
       setup do
         @gem_downloads = Array.new(3) { rand(100) }
@@ -128,14 +143,26 @@ class GemDownloadTest < ActiveSupport::TestCase
     context "with prerelease versions" do
       setup do
         @rubygem = create(:rubygem, number: "0.0.1.rc")
+        @rubygem2 = create(:rubygem, number: "0.0.2.rc")
         @rubygem.reindex(refresh: true)
-        most_recent_version = @rubygem.most_recent_version
-        version_downloads = [most_recent_version.full_name, 40]
-        GemDownload.bulk_update([version_downloads])
+        @rubygem2.reindex(refresh: true)
+        @version1 = @rubygem.most_recent_version
+        @version2 = @rubygem2.most_recent_version
       end
 
-      should "set version_downloads of ES record with prerelease downloads" do
+      should "set version_downloads of ES record with prerelease downloads without N+1 rubygem queries" do
+        rubygem_queries = []
+        callback = lambda do |_name, _start, _finish, _id, payload|
+          rubygem_queries << payload[:sql] if payload[:sql].include?('FROM "rubygems"')
+        end
+
+        ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+          GemDownload.bulk_update([[@version1.full_name, 40], [@version2.full_name, 15]])
+        end
+
+        assert_empty rubygem_queries
         assert_equal 40, es_version_downloads(@rubygem.id)
+        assert_equal 15, es_version_downloads(@rubygem2.id)
       end
     end
 

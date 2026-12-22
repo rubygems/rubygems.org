@@ -94,6 +94,78 @@ class DependenciesControllerTest < ActionController::TestCase
       assert page.has_link?("Subscribe")
     end
 
+    should "cache reverse dependencies across versions of the same gem" do
+      Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
+
+      second_version = create(:version, rubygem: @rubygem, number: "2.0.0")
+      low_dep = create(:rubygem, downloads: 10)
+      mid_dep = create(:rubygem, downloads: 50)
+      high_dep = create(:rubygem, downloads: 100)
+      create(:dependency, :runtime, version: create(:version, rubygem: low_dep), rubygem: @rubygem)
+      create(:dependency, :runtime, version: create(:version, rubygem: mid_dep), rubygem: @rubygem)
+      create(:dependency, :runtime, version: create(:version, rubygem: high_dep), rubygem: @rubygem)
+
+      request_endpoint(@rubygem.name, @version.number)
+
+      assert_response :success
+      assert_equal(
+        [high_dep.name, mid_dep.name, low_dep.name],
+        page.all("section:last-of-type tbody tr td:first-child a").map { |a| a.text.split.first }
+      )
+
+      newer_dep = create(:rubygem, downloads: 1_000)
+      create(:dependency, :runtime, version: create(:version, rubygem: newer_dep), rubygem: @rubygem)
+
+      request_endpoint(@rubygem.name, second_version.number)
+
+      assert_response :success
+      assert_equal(
+        [high_dep.name, mid_dep.name, low_dep.name],
+        page.all("section:last-of-type tbody tr td:first-child a").map { |a| a.text.split.first }
+      )
+
+      mid_dep.destroy!
+
+      request_endpoint(@rubygem.name, second_version.number)
+
+      assert_response :success
+      assert_equal(
+        [high_dep.name, low_dep.name],
+        page.all("section:last-of-type tbody tr td:first-child a").map { |a| a.text.split.first }
+      )
+    end
+
+    should "cache dependency versions across requests and prefer matching platforms with fallback" do
+      Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
+
+      request_endpoint(@rubygem.name, @version.number)
+
+      assert_response :success
+      assert page.has_link?(href: "/gems/#{@dep_rubygem.name}/versions/2.4.3")
+
+      create(:version, number: "3.0.0", rubygem: @dep_rubygem, indexed: true)
+      platform_dep = create(:rubygem)
+      create(:version, number: "2.0.0", platform: "ruby", rubygem: platform_dep, indexed: true)
+      create(:version, number: "1.5.0", platform: "x86_64-linux", rubygem: platform_dep, indexed: true)
+      create(:version, number: "1.0.0", platform: "x86_64-linux", rubygem: platform_dep, indexed: true)
+
+      linux_version = create(:version, rubygem: @rubygem, number: "2.0.0", platform: "x86_64-linux")
+      create(:dependency, requirements: "<= 4.0.0", scope: :runtime, rubygem: @dep_rubygem, version: linux_version)
+      create(:dependency, requirements: ">= 1.0.0", scope: :runtime, rubygem: platform_dep, version: linux_version)
+
+      request_endpoint(@rubygem.name, linux_version.slug)
+
+      assert_response :success
+      assert page.has_link?(href: "/gems/#{@dep_rubygem.name}/versions/2.4.3")
+      assert page.has_link?(href: "/gems/#{platform_dep.name}/versions/1.5.0-x86_64-linux")
+
+      request_endpoint(@rubygem.name, linux_version.slug)
+
+      assert_response :success
+      assert page.has_link?(href: "/gems/#{@dep_rubygem.name}/versions/2.4.3")
+      assert page.has_link?(href: "/gems/#{platform_dep.name}/versions/1.5.0-x86_64-linux")
+    end
+
     context "with an invalid version that makes a valid gem full name" do
       setup do
         prefix = create(:version, rubygem: build(:rubygem, name: "foo"), number: "0.1.0", platform: "ruby")

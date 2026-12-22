@@ -74,7 +74,8 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   # will create an event
   include Events::Recordable
 
-  has_one :most_recent_version, -> { most_recent_first }, class_name: "Version", inverse_of: :rubygem
+  has_one :most_recent_version, -> { most_recent_per_rubygem },
+    class_name: "Version", inverse_of: :rubygem
 
   validates :name,
     length: { maximum: Gemcutter::MAX_FIELD_LENGTH },
@@ -147,7 +148,7 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   }
 
   scope :letter, lambda { |letter|
-    name_starts_with(letter).by_name.with_versions
+    where("UPPER(LEFT(rubygems.name, 1)) = ?", letter.to_s.upcase).by_name.with_versions
   }
 
   scope :by_name, lambda {
@@ -219,9 +220,6 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   has_many :public_versions, -> { by_position.published }, class_name: "Version", inverse_of: :rubygem
-  has_many :public_versions_for_dependencies, lambda {
-    order(:rubygem_id).by_position.published.select(:rubygem_id, :full_name, :number, :platform)
-  }, class_name: "Version", inverse_of: :rubygem
 
   def public_versions_with_extra_version(extra_version = nil)
     positions = versions.published.reorder(:position).distinct.limit(5).pluck(:position) | [extra_version&.position].compact
@@ -255,7 +253,7 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def hosted?
-    versions.count.nonzero?
+    versions.size.nonzero?
   end
 
   def unowned?
@@ -371,8 +369,6 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
       version.update_dependencies!(spec)
     end
   end
-
-  delegate :count, to: :versions, prefix: true
 
   def yanked_versions?
     versions.yanked.exists?

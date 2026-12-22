@@ -9,7 +9,7 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   CONTENT_ADDRESSABLE_REQUIRED_RUBYGEMS_VERSION = ">= 4.1.0.a"
   PUSH_GRACE_PERIOD = 10.minutes
 
-  belongs_to :rubygem, touch: true
+  belongs_to :rubygem, touch: true, counter_cache: true
   has_many :dependencies, lambda {
                             order(Rubygem.arel_table["name"].asc).includes(:rubygem).references(:rubygem)
                           }, dependent: :destroy, inverse_of: "version"
@@ -129,7 +129,8 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
 
   # The newest release on any platform first. Each platform's newest release
   # is marked latest, and a Ruby release wins a tie with a platform release of
-  # the same number. Without a latest release, preserve the ID tie-breaker.
+  # the same number. Without a latest release, an indexed version wins and
+  # the ID tie-breaker is preserved.
   def self.most_recent_first
     release_number = "CASE WHEN #{quoted_table_name}.number ~ '^[0-9]+(\\.[0-9]+)*$' " \
                      "THEN string_to_array(regexp_replace(#{quoted_table_name}.number, '(\\.0+)+$', ''), '.')::numeric[]::text " \
@@ -138,10 +139,26 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
                                   "(PARTITION BY #{quoted_table_name}.rubygem_id, #{release_number})")
     order(
       Arel.sql("CASE WHEN #{quoted_table_name}.latest THEN 0 ELSE 1 END"),
+      Arel.sql("CASE WHEN #{quoted_table_name}.indexed THEN 0 ELSE 1 END"),
       canonical_position,
       Arel.sql("CASE WHEN #{quoted_table_name}.latest AND #{quoted_table_name}.platform = 'ruby' THEN 0 ELSE 1 END"),
       id: :desc
     )
+  end
+
+  def self.most_recent_per_rubygem
+    for_gem = unscoped.where(arel_table[:rubygem_id].eq(Rubygem.arel_table[:id]))
+    by_position = for_gem.order(position: :asc, id: :desc).select(:id).limit(1)
+    version_id = Arel::Nodes::NamedFunction.new(
+      "COALESCE",
+      [for_gem.latest.most_recent_first.select(:id).limit(1).arel, by_position.indexed.arel, by_position.arel]
+    )
+
+    version_columns = (column_names - ["rubygem_id"]).map { |name| arel_table[name] }
+    join_versions = arel_table.create_join(arel_table, arel_table.create_on(arel_table[:id].eq(version_id)))
+    subquery = Rubygem.unscoped.joins(join_versions).select(Rubygem.arel_table[:id].as("rubygem_id"), *version_columns)
+
+    from(subquery, table_name)
   end
 
   def self.with_provenance
@@ -225,16 +242,12 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def self.just_updated(limit = 5)
-    where(rubygem_id: Version.default_scoped
-      .select(:rubygem_id)
-      .indexed
-      .created_after(6.months.ago)
-      .group(:rubygem_id)
-      .having(arel_table["id"].count.gt(1))
-      .order(arel_table["created_at"].maximum.desc)
-      .limit(limit))
-      .joins(:rubygem)
-      .indexed
+    indexed
+      .where(
+        "EXISTS (SELECT 1 FROM versions other_versions " \
+        "WHERE other_versions.rubygem_id = versions.rubygem_id " \
+        "AND other_versions.indexed = TRUE OFFSET 1)"
+      )
       .by_created_at
       .limit(limit)
   end
@@ -306,16 +319,35 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def previous_and_next_in_display_order
-    ids = rubygem.versions.by_display_order.pluck(:id)
-    current_index = ids.index(id)
+    return [nil, nil] if id.nil? || rubygem_id.nil?
+
+    gem_versions = Version.where(rubygem_id: rubygem_id)
+    candidates = gem_versions
+      .with(
+        current_version: gem_versions.where(id: id).select(:position),
+        next_position: gem_versions.where("position < (SELECT position FROM current_version)")
+          .order(position: :desc).limit(1).select(:position),
+        previous_position: gem_versions.where("position > (SELECT position FROM current_version)")
+          .order(position: :asc).limit(1).select(:position),
+        max_position: gem_versions.where.not(position: nil)
+          .where("(SELECT position FROM current_version) IS NULL AND EXISTS (SELECT 1 FROM current_version)")
+          .order(position: :desc).limit(1).select(:position)
+      )
+      .where(
+        "position IN ((SELECT position FROM current_version), (SELECT position FROM next_position), " \
+        "(SELECT position FROM previous_position), (SELECT position FROM max_position)) " \
+        "OR (position IS NULL AND EXISTS (SELECT 1 FROM current_version) AND NOT EXISTS (SELECT 1 FROM previous_position))"
+      )
+      .by_display_order
+      .to_a
+
+    current_index = candidates.index { |version| version.id == id }
     return [nil, nil] unless current_index
 
-    previous_id = ids[current_index + 1]
-    next_id = current_index.positive? ? ids[current_index - 1] : nil
+    previous_version = candidates[current_index + 1]
+    next_version = current_index.positive? ? candidates[current_index - 1] : nil
 
-    adjacent_versions = rubygem.versions.where(id: [previous_id, next_id].compact).index_by(&:id)
-
-    [adjacent_versions[previous_id], adjacent_versions[next_id]]
+    [previous_version, next_version]
   end
 
   def yanked?

@@ -17,8 +17,9 @@ class Api::V1::ApiKeyRevocationsTest < ActionDispatch::IntegrationTest
 
     ] }.freeze
 
-  DENIED_REQUESTS = %i[missing_headers missing_key_id missing_signature unknown_key wrong_body
-                       other_provider_key mixed_headers invalid_github_with_valid_deps_dev].freeze
+  INVALID_SIGNATURE_DENIALS = %i[wrong_body other_provider_key invalid_github_with_valid_deps_dev
+                                 truncated_signature non_base64_signature].freeze
+  DENIED_REQUESTS = %i[missing_headers missing_key_id missing_signature unknown_key mixed_headers] + INVALID_SIGNATURE_DENIALS
 
   [
     [:github, HEADER_KEYID, HEADER_SIGNATURE, SecretScanning::GitHub::KEYS_URI],
@@ -75,6 +76,8 @@ class Api::V1::ApiKeyRevocationsTest < ActionDispatch::IntegrationTest
               )
               other_provider.public_key("test_key_id")
               headers[header_signature] = Base64.strict_encode64(other_key.sign("SHA256", body))
+            when :truncated_signature then headers[header_signature] = "AAAA"
+            when :non_base64_signature then headers[header_signature] = "===="
             when :mixed_headers
               other_header = name == :github ? DEPS_DEV_HEADER_SIGNATURE : HEADER_SIGNATURE
               headers[other_header] = headers.delete(header_signature)
@@ -106,7 +109,7 @@ class Api::V1::ApiKeyRevocationsTest < ActionDispatch::IntegrationTest
             when :unknown_key
 
               assert_equal "Secret scanning public key not found", response.body
-            when :wrong_body, :other_provider_key, :invalid_github_with_valid_deps_dev
+            when *INVALID_SIGNATURE_DENIALS
 
               assert_equal "Invalid secret scanning signature", response.body
             else
@@ -114,7 +117,7 @@ class Api::V1::ApiKeyRevocationsTest < ActionDispatch::IntegrationTest
             end
 
             case denial
-            when :wrong_body, :other_provider_key, :invalid_github_with_valid_deps_dev
+            when *INVALID_SIGNATURE_DENIALS
               expected_provider = name == :github || denial == :invalid_github_with_valid_deps_dev ? "SecretScanning::GitHub" : "SecretScanning::DepsDev"
               event = logger.events.sole
 

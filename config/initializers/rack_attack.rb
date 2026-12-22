@@ -208,6 +208,12 @@ class Rack::Attack
     api_key_owner_id(req) if protected_route?(protected_webhook_fire_action, req.path, req.request_method)
   end
 
+  ORGANIZATION_PAGE_LIMIT = 300
+
+  throttle("organizations/ip", limit: ORGANIZATION_PAGE_LIMIT, period: LIMIT_PERIOD) do |req|
+    req.ip if (req.get? || req.head?) && req.path.start_with?("/organizations/")
+  end
+
   ############################# rate limit per handle ############################
   # Throttle POST requests to /login by email param
   #

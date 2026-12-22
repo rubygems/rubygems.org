@@ -30,7 +30,7 @@ class Advisory::OSV::Mapper
         published_at:,
         modified_at:,
         withdrawn_at:,
-        ranges: ranges.map(&:as_json)
+        ranges: ranges.map(&:as_json).uniq
       }
     end
   end
@@ -71,7 +71,7 @@ class Advisory::OSV::Mapper
   end
 
   # One record per gem: several affected entries for the same name are merged.
-  # Keep ECOSYSTEM/SEMVER ranges and enumerated versions; GIT ranges are dropped.
+  # Keep ECOSYSTEM/SEMVER ranges and any enumerated versions outside them; GIT ranges are dropped.
   def packages
     Array(@document["affected"]).each_with_object({}) do |entry, grouped|
       package = entry["package"] || {}
@@ -81,8 +81,9 @@ class Advisory::OSV::Mapper
       next unless name
 
       grouped[name] ||= []
-      grouped[name].concat(normalized_ranges(entry))
-      grouped[name].concat(normalized_versions(entry))
+      entry_ranges = normalized_ranges(entry)
+      grouped[name].concat(entry_ranges)
+      grouped[name].concat(normalized_versions(entry, covered_by: entry_ranges))
     end
   end
 
@@ -97,10 +98,20 @@ class Advisory::OSV::Mapper
     end
   end
 
-  def normalized_versions(entry)
+  def normalized_versions(entry, covered_by: [])
     Array(entry["versions"]).filter_map do |version|
-      affected_range("introduced" => version, "last_affected" => version) if version.present?
+      next if version.blank?
+      next if covered_by.any? && version_covered?(version, covered_by)
+
+      affected_range("introduced" => version, "last_affected" => version)
     end
+  end
+
+  def version_covered?(version, ranges)
+    gem_version = Gem::Version.new(version.to_s)
+    ranges.any? { |range| range.include?(gem_version) }
+  rescue ArgumentError
+    false
   end
 
   def affected_range(bounds)

@@ -104,4 +104,44 @@ class OrganizationsTest < ActionDispatch::IntegrationTest
 
     refute page.has_content? "Invite"
   end
+
+  test "anonymous organization show request sets public cache headers" do
+    organization = create(:organization, owners: [@user], handle: "arrakis", name: "Arrakis")
+    reset!
+
+    get organization_path(organization)
+
+    assert_response :success
+    assert_nil response.headers["Set-Cookie"]
+    assert_includes response.headers["Cache-Control"], "public"
+    assert_includes response.headers["Surrogate-Control"], "max-age=60"
+    assert_equal "organization/arrakis", response.headers["Surrogate-Key"]
+  end
+
+  test "anonymous organization show request with sort param or cookie does not set public cache headers" do
+    organization = create(:organization, owners: [@user], handle: "arrakis", name: "Arrakis")
+    reset!
+
+    get organization_path(organization), params: { sort: "name" }
+
+    assert_response :success
+    refute_includes response.headers["Cache-Control"], "public"
+    assert_nil response.headers["Surrogate-Control"]
+
+    get organization_path(organization)
+
+    assert_response :success
+    refute_includes response.headers["Cache-Control"], "public"
+    assert_nil response.headers["Surrogate-Control"]
+  end
+
+  test "authenticated organization show request does not set public cache headers" do
+    organization = create(:organization, owners: [@user], handle: "arrakis", name: "Arrakis")
+
+    get organization_path(organization)
+
+    assert_response :success
+    refute_includes response.headers["Cache-Control"], "public"
+    assert_equal "max-age=0", response.headers["Surrogate-Control"]
+  end
 end
