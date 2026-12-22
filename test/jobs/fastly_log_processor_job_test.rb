@@ -284,6 +284,16 @@ class FastlyLogProcessorJobTest < ActiveJob::TestCase
         assert_nil second_ticket.processed_count
         assert_equal 0, GemDownload.total_count
       end
+
+      should "preserve the original error if claiming tickets and checking pending tickets both fail" do
+        LogTicket.stubs(:pop_batch).raises(RuntimeError, "claim failed")
+        LogTicket.stubs(:pending).raises(RuntimeError, "pending check failed")
+
+        error = @job.perform_now
+
+        assert_kind_of RuntimeError, error
+        assert_equal "claim failed", error.message
+      end
     end
   end
 end

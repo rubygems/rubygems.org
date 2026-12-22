@@ -41,7 +41,7 @@ class FastlyLogProcessor
 
     raise download_error if download_error
   rescue StandardError
-    mark_tickets_failed(tickets) unless committed
+    mark_tickets_failed(tickets) if tickets && !committed
     raise
   end
   statsd_count_success :perform, "fastly_log_processor.perform"
