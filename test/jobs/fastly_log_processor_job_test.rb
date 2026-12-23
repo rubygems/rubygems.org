@@ -307,6 +307,22 @@ class FastlyLogProcessorJobTest < ActiveJob::TestCase
         assert_kind_of RuntimeError, error
         assert_equal "claim failed", error.message
       end
+
+      should "cap retry wait for ConcurrencyExceededError" do
+        freeze_time do
+          @job.executions = 5
+          @job.exception_executions = { "[GoodJob::ActiveJobExtensions::Concurrency::ConcurrencyExceededError]" => 4 }
+          @job.stubs(:perform).raises(GoodJob::ActiveJobExtensions::Concurrency::ConcurrencyExceededError)
+
+          @job.perform_now
+
+          assert_equal 1, enqueued_jobs.size
+          wait = Time.zone.at(enqueued_jobs.last[:at]) - Time.current
+
+          assert_operator wait, :>=, 15.seconds
+          assert_operator wait, :<=, 20.seconds
+        end
+      end
     end
   end
 end
