@@ -14,7 +14,7 @@ gem "bootsnap", "~> 1.27"
 gem "clearance", "~> 2.12"
 # Pinned: verify any change against production ElastiCache memcached (1.6.22), below Dalli 5.1+'s documented 1.6.27 minimum.
 gem "dalli", "5.5.1"
-gem "datadog", "~> 2.49"
+gem "datadog", "~> 2.50"
 gem "dogstatsd-ruby", "~> 5.7"
 gem "google-protobuf", "~> 4.37"
 gem "faraday", "~> 2.16"
@@ -87,8 +87,8 @@ end
 
 # Logging
 gem "amazing_print", "~> 3.0"
-gem "rails_semantic_logger", "~> 5.4"
-gem "semantic_logger", "~> 5.2"
+gem "rails_semantic_logger", "~> 6.0"
+gem "semantic_logger", "~> 6.0"
 gem "pp", "0.6.4"
 
 # Former default gems
