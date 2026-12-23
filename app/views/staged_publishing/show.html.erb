@@ -63,11 +63,6 @@
                       method: :delete,
                       class: "text-b3 text-red-600 hover:text-red-700 dark:text-red-400",
                       form: { data: { turbo_confirm: t(".confirm_reject") } } %>
-                <%= button_to t(".cancel"),
-                      cancel_rubygem_staged_version_path(@rubygem.slug, version.number, **route_params),
-                      method: :post,
-                      class: "text-b3 text-neutral-700 hover:text-neutral-900 dark:text-neutral-300",
-                      form: { data: { turbo_confirm: t(".confirm_cancel") } } %>
               </div>
             </li>
           <% end %>

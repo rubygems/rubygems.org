@@ -27,21 +27,13 @@ class Api::V1::StagedVersionsController < Api::BaseController
   end
 
   def reject
-    discard_staged_version("reject", "rejected")
-  end
+    return unless authorized_staged_action?("reject")
 
-  def cancel
-    discard_staged_version("cancel", "canceled")
+    staged_publish.discard
+    render plain: staged_publish.message, status: staged_publish.code
   end
 
   private
-
-  def discard_staged_version(verb, action)
-    return unless authorized_staged_action?(verb)
-
-    staged_publish.discard(action)
-    render plain: staged_publish.message, status: staged_publish.code
-  end
 
   def authorized_staged_action?(verb)
     return false unless fresh_otp?

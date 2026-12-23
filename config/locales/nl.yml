@@ -788,9 +788,7 @@ nl:
       download:
       approve:
       reject:
-      cancel:
       confirm_reject:
-      confirm_cancel:
     update:
       enabled:
       disabled:

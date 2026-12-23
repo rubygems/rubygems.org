@@ -4,7 +4,7 @@ class StagedVersionsController < ApplicationController
   include SessionVerifiable
 
   before_action :find_rubygem
-  verify_session_before only: %i[show approve cancel reject]
+  verify_session_before only: %i[show approve reject]
   before_action :authorize_staged_publishing
   before_action :find_staged_version
 
@@ -31,22 +31,14 @@ class StagedVersionsController < ApplicationController
   end
 
   def reject
-    discard_staged_version("rejected")
-  end
-
-  def cancel
-    discard_staged_version("cancelled")
-  end
-
-  private
-
-  def discard_staged_version(action)
-    if staged_publish.discard(action)
+    if staged_publish.discard
       redirect_to rubygem_staged_publishing_path(@rubygem.slug), notice: staged_publish.message
     else
       redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: staged_publish.message
     end
   end
+
+  private
 
   def staged_publish
     @staged_publish ||= StagedPublish.new(@version)

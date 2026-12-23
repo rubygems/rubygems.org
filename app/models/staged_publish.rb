@@ -29,7 +29,7 @@ class StagedPublish
     published
   end
 
-  def discard(action = nil)
+  def discard
     discarded = rubygem.transaction do
       rubygem.lock_version_writes!
       version.reload
@@ -37,7 +37,7 @@ class StagedPublish
     end
 
     if discarded
-      notify(I18n.t("staged_versions.discarded", version: version.to_title, action:), 200) if action
+      notify(I18n.t("staged_versions.discarded", version: version.to_title), 200)
       true
     else
       notify(I18n.t("staged_versions.not_staged"), 404)

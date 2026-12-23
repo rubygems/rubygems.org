@@ -433,17 +433,6 @@ class Api::V1::StagedVersionsControllerTest < ActionController::TestCase
     end
   end
 
-  context "on POST to cancel" do
-    should "delete the staged version" do
-      post :cancel, params: version_params
-
-      assert_response :success
-      assert_nil @rubygem.versions.find_by(number: "2.0.0")
-      assert_nil RubygemFs.instance.get(@version.staged_gem_storage_key)
-      assert_equal 0, Deletion.where(rubygem: "held-approve", number: "2.0.0").count
-    end
-  end
-
   private
 
   def version_params

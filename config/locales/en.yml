@@ -795,9 +795,7 @@ en:
       download: Download
       approve: Approve
       reject: Reject
-      cancel: Cancel
       confirm_reject: Reject this held version and free its number?
-      confirm_cancel: Cancel this held version and free its number?
     update:
       enabled: Staged publishing is enabled.
       disabled: Staged publishing is disabled.
@@ -807,7 +805,7 @@ en:
     missing: This staged version could not be found.
     not_staged: This version is not staged.
     missing_version: "The version %{number} does not exist."
-    discarded: "Version %{version} was %{action}."
+    discarded: "Version %{version} was rejected."
     published: "Version %{version} was published."
     mismatch: The staged gem no longer matches the uploaded bytes.
     failed: The staged version could not be published.

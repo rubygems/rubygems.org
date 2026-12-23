@@ -157,15 +157,6 @@ class StagedVersionsControllerTest < ActionController::TestCase
     end
   end
 
-  context "on POST to cancel" do
-    should "delete the staged version" do
-      post :cancel, params: version_params
-
-      assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
-      assert_nil @rubygem.versions.find_by(number: "2.0.0")
-    end
-  end
-
   context "when unverified" do
     setup do
       session[:verification] = nil

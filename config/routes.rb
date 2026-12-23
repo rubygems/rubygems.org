@@ -95,7 +95,6 @@ Rails.application.routes.draw do
           } do
             member do
               post :approve
-              post :cancel
               delete :reject
             end
           end
@@ -237,7 +236,6 @@ Rails.application.routes.draw do
       } do
         member do
           post :approve
-          post :cancel
           delete :reject
         end
       end
