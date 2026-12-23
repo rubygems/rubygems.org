@@ -6,6 +6,8 @@ class Membership < ApplicationRecord
 
   belongs_to :invited_by, class_name: "User", optional: true
 
+  has_many :organization_team_memberships, dependent: :destroy
+
   scope :unconfirmed, -> { where(confirmed_at: nil) }
   scope :confirmed, -> { where.not(confirmed_at: nil) }
 
@@ -43,6 +45,15 @@ class Membership < ApplicationRecord
     return false if confirmed?
 
     invitation_expires_at.nil? || invitation_expires_at <= Time.zone.now
+  end
+
+  def remove_from_organization!(actor:)
+    transaction do
+      organization_team_memberships.includes(organization_team: :organization).find_each do |team_membership|
+        team_membership.destroy_with_removed_event!(actor:)
+      end
+      destroy!
+    end
   end
 
   def refresh_invitation!

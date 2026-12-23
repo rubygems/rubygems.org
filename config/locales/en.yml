@@ -129,6 +129,11 @@ en:
           attributes:
             handle:
               reserved: is reserved and cannot be used
+        organization_team_membership:
+          attributes:
+            membership:
+              unconfirmed: must be confirmed
+              other_organization: must belong to the team's organization
         membership:
           attributes:
             user:
@@ -583,6 +588,26 @@ en:
         handle_placeholder: core-team
         handle_hint: Letters, numbers, dashes and underscores only. Must be unique within the organization.
         create: Create
+      members:
+        create:
+          added:
+            one: Added 1 member to the team.
+            other: Added %{count} members to the team.
+          none_selected: Select at least one member to add.
+          conflict: Those members could not be added because the team changed. Please try again.
+        destroy:
+          removed: Removed %{handle} from the team.
+      members_component:
+        members: Members
+        handle: Handle
+        name: Name
+        email: Email
+        added: Added
+        actions: Actions
+        no_members: No members yet
+        remove: Remove
+        add_members: Add members
+        add_selected: Add selected
     invitation_expiry_title: "%{time} UTC"
     invitations:
       expired: This invitation has expired. Ask an organization admin to resend it.
