@@ -138,6 +138,8 @@ de:
           attributes:
             handle:
               reserved:
+            base:
+              last_default_team:
         organization_team_membership:
           attributes:
             membership:
@@ -623,6 +625,7 @@ de:
         team_created:
       index:
         create:
+        default:
         no_teams:
       new:
         title:

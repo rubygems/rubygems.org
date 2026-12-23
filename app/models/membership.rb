@@ -33,7 +33,11 @@ class Membership < ApplicationRecord
   def confirm!
     return false if invitation_expired?
 
-    update_attribute(:confirmed_at, Time.zone.now)
+    transaction do
+      update!(confirmed_at: Time.zone.now)
+      organization.add_to_default_teams!(self, actor: user)
+      true
+    end
   end
 
   def confirmed?

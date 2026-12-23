@@ -27,7 +27,12 @@
       <% @teams.each do |team| %>
         <%= c.list_item_to(organization_team_path(@organization, team), data: { testid: "team" }) do %>
           <div class="flex flex-col">
-            <p class="text-neutral-800 dark:text-white" data-testid="team-name"><%= team.name %></p>
+            <p class="flex items-center gap-2 text-neutral-800 dark:text-white">
+              <span data-testid="team-name"><%= team.name %></span>
+              <% if team.default %>
+                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-c4 font-semibold bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300" data-testid="default-team-badge"><%= t(".default") %></span>
+              <% end %>
+            </p>
             <p class="text-b3 text-neutral-600 dark:text-neutral-400"><%= team.handle %></p>
           </div>
         <% end %>

@@ -613,6 +613,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_123026) do
     t.bigint "organization_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "default", default: false, null: false
     t.index "organization_id, lower((handle)::text)", name: "index_organization_team_handle_on_organizations", unique: true
   end
 
