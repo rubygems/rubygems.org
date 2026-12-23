@@ -14,7 +14,7 @@ workflows:
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'aws-actions/amazon-ecr-login@v2.2.1'
-        - 'aws-actions/configure-aws-credentials@v6.3.2'
+        - 'aws-actions/configure-aws-credentials@v6.3.3'
         - 'docker/setup-buildx-action@v4.4.1'
     '.github/workflows/lint.yml':
         - 'actions/checkout@v7.0.1'
@@ -69,9 +69,9 @@ dependencies:
         commit: 'sha1-4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47'
         owner_id: 57468012
         repo_id: 220389860
-    'aws-actions/configure-aws-credentials@v6.3.2':
-        ref: 'v6.3.2'
-        commit: 'sha1-dc15517bef6b1d2dbba9c6871a971c61ecfbc08e'
+    'aws-actions/configure-aws-credentials@v6.3.3':
+        ref: 'v6.3.3'
+        commit: 'sha1-789683517d297d8e6dae7a179e3ab5483a61a739'
         owner_id: 57468012
         repo_id: 220391287
     'codecov/codecov-action@v7.1.1':
