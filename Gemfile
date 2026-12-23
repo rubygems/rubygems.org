@@ -9,7 +9,7 @@ gem "rails-i18n", "~> 8.1.2"
 
 gem "aws-sdk-s3", "~> 1.248"
 gem "aws-sdk-sqs", "~> 1.133"
-gem "aws_advanced_ruby_driver_wrapper", "~> 1.1.0", require: "aws_advanced_ruby_driver_wrapper/postgresql"
+gem "aws_advanced_ruby_driver_wrapper", "~> 1.2.0", require: "aws_advanced_ruby_driver_wrapper/postgresql"
 gem "bootsnap", "~> 1.27"
 gem "clearance", "~> 2.12"
 # Pinned: verify any change against production ElastiCache memcached (1.6.22), below Dalli 5.1+'s documented 1.6.27 minimum.

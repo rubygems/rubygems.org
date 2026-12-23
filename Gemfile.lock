@@ -141,8 +141,8 @@ GEM
     avo-icons (1.4.0)
       inline_svg
     aws-eventstream (1.4.1)
-    aws-partitions (1.1325.0)
-    aws-sdk-core (3.277.0)
+    aws-partitions (1.1326.0)
+    aws-sdk-core (3.278.0)
       aws-eventstream (~> 1, >= 1.4.1)
       aws-partitions (~> 1, >= 1.992.0)
       aws-sigv4 (~> 1.9)
@@ -151,10 +151,10 @@ GEM
       jmespath (~> 1, >= 1.6.1)
       logger
       rexml (~> 3.4, >= 3.4.2)
-    aws-sdk-kms (1.148.0)
-      aws-sdk-core (~> 3, >= 3.277.0)
+    aws-sdk-kms (1.149.0)
+      aws-sdk-core (~> 3, >= 3.278.0)
       aws-sigv4 (~> 1.5)
-    aws-sdk-s3 (1.248.0)
+    aws-sdk-s3 (1.248.1)
       aws-sdk-core (~> 3, >= 3.276.0)
       aws-sdk-kms (~> 1)
       aws-sigv4 (~> 1.5)
@@ -163,7 +163,7 @@ GEM
       aws-sigv4 (~> 1.5)
     aws-sigv4 (1.12.1)
       aws-eventstream (~> 1, >= 1.0.2)
-    aws_advanced_ruby_driver_wrapper (1.1.0)
+    aws_advanced_ruby_driver_wrapper (1.2.0)
       bigdecimal
       concurrent-ruby (~> 1.3, >= 1.3.7)
       logger
@@ -745,7 +745,7 @@ GEM
     regexp_parser (2.13.4)
     reline (0.8.0)
       io-console (~> 0.9)
-    rexml (3.5.1)
+    rexml (3.5.2)
     roadie (5.3.1)
       css_parser (>= 1.4, < 4.0)
       nokogiri (~> 1.15)
@@ -938,7 +938,7 @@ DEPENDENCIES
   avo-advanced (~> 3.35)!
   aws-sdk-s3 (~> 1.248)
   aws-sdk-sqs (~> 1.133)
-  aws_advanced_ruby_driver_wrapper (~> 1.1.0)
+  aws_advanced_ruby_driver_wrapper (~> 1.2.0)
   bcrypt (~> 3.1)
   blazer (~> 3.5.2)
   bootsnap (~> 1.27)
@@ -1081,13 +1081,13 @@ CHECKSUMS
   avo-menu (3.35.15) sha256=3dec92cc98fb90323c1bb37a4bc304e91e2d83b41648b1291cba680a5f51d0d2
   avo-pro (3.35.15) sha256=cd18aa0571b9efdbc804e93d3a5076a92a03e4f6c775195f3df833527c8c4940
   aws-eventstream (1.4.1) sha256=ceb6a99c61df4bb00344e54aed0351574beca24f87a0d1487d1d2ed80929ce96
-  aws-partitions (1.1325.0) sha256=ba6162ac9c95514030c51e822cf42a7efd185e4e82b8e11b824193ca72e61095
-  aws-sdk-core (3.277.0) sha256=ca7416bdbf39c72360c18e44c316989a7c4b0655916e6cf661631417f0be42da
-  aws-sdk-kms (1.148.0) sha256=7cbce5a6735b2bf10b27b1aafae36eaedacff49b84269079fd1a6e6897006f35
-  aws-sdk-s3 (1.248.0) sha256=ef989d3e484977852e34d93201614e9d7611fc588fafab746c9ecc2d5aceb91a
+  aws-partitions (1.1326.0) sha256=c6b94c98ecb257d994d8d60e1ed961e9749c8ef787893821d6564e5fa63d2545
+  aws-sdk-core (3.278.0) sha256=dca1c81b43682a8efc15a08a513da926a68bfa1db51427d4cd5d238a012d8a85
+  aws-sdk-kms (1.149.0) sha256=3e245e309b7403b19046f1546f425a24d83ae1f94928e9e49df6d6569fa04661
+  aws-sdk-s3 (1.248.1) sha256=e5ba5f28c7922a65cd4a3e2a850743534109d391d248710a9348d8cf7db82a50
   aws-sdk-sqs (1.133.0) sha256=accf78d5189f48b64574e2977ffd8ec9b94eb9ba9a394c57c63fd5b75aec9b03
   aws-sigv4 (1.12.1) sha256=6973ff95cb0fd0dc58ba26e90e9510a2219525d07620c8babeb70ef831826c00
-  aws_advanced_ruby_driver_wrapper (1.1.0) sha256=7958e55a60a4eb687d39ca62626cee08c23651c4cd04c4165db780689a6038e5
+  aws_advanced_ruby_driver_wrapper (1.2.0) sha256=b5aebbea60fd808ed83f4bcc29ec83e65e5d49f11b8d5af870ba8287a7ca501d
   base64 (0.3.0) sha256=27337aeabad6ffae05c265c450490628ef3ebd4b67be58257393227588f5a97b
   bcrypt (3.1.22) sha256=1f0072e88c2d705d94aff7f2c5cb02eb3f1ec4b8368671e19112527489f29032
   benchmark-ips (2.15.1) sha256=07a1a9f3c6105ecaf68c174fc3fbcddd71a0e9ada6236ae03093a0dcfd812d59
@@ -1329,7 +1329,7 @@ CHECKSUMS
   refract (1.2.0) sha256=4976e97e39c612f1c10e54e2d6e08a300572f1271c497b17e73d332544435511
   regexp_parser (2.13.4) sha256=1d0547814f57e6f00946957bd0ca201bc42f42cfb08eee89df60998aedcd8a3b
   reline (0.8.0) sha256=20788797551cb692dfb7a6b7e2b7e4de8560f31ba96c13582b359c5851f59837
-  rexml (3.5.1) sha256=4403168ff667e7506ed1f325a5ac4da95ba674fd340c578635337ef84571c4fc
+  rexml (3.5.2) sha256=29fd9a1f0562a45eb9c4244d814731bac8371e587d22bf4a10ba472222640d0a
   roadie (5.3.1) sha256=665a6a8df15fbc805583b341331cbd43b9717f014a8e46dac799266af62c1cc1
   roadie-rails (3.4.0) sha256=f7b02bd3b74051eaa51ebb636049c4c9fc54cf2a68234eafc5a5fb78ad1f9aa9
   rotp (6.4.0) sha256=e2de8e0dfda5729b430f384e6233432bf0402c4f57ca270fa0cc1b5a42ed49f2
