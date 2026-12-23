@@ -35,8 +35,8 @@ module ApplicationHelper
     if rubygem.respond_to?(:description)
       [rubygem.summary, rubygem.description, "This rubygem does not have a description or summary."].find(&:present?)
     else
-      version = rubygem.latest_version || rubygem.versions.last
-      version.info
+      version = rubygem.latest_version || rubygem.versions.not_staged.last
+      version&.info
     end
   end
 
@@ -121,5 +121,9 @@ module ApplicationHelper
 
   def organizations_enabled?(user)
     FeatureFlag.enabled?(FeatureFlag::ORGANIZATIONS, user)
+  end
+
+  def staged_publishing_enabled?
+    FeatureFlag.enabled?(FeatureFlag::STAGED_PUBLISHING)
   end
 end

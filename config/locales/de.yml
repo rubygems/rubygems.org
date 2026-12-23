@@ -231,6 +231,7 @@ de:
       index_rubygems: Rubygems indizieren
       push_rubygem: Rubygem veröffentlichen
       yank_rubygem: Rubygem zurückziehen
+      approve_rubygem:
       add_owner: Besitzer hinzufügen
       remove_owner: Besitzer entfernen
       access_webhooks: Webhooks zugreifen
@@ -860,6 +861,35 @@ de:
   organization_onboardings:
     confirm:
       success:
+  staged_publishing:
+    show:
+      title:
+      info:
+      setting_title:
+      enabled_status:
+      disabled_status:
+      enable:
+      disable:
+      held_versions:
+      none_held:
+      held_since:
+      download:
+      approve:
+      reject:
+      confirm_reject:
+    update:
+      enabled:
+      disabled:
+      never_published:
+      unavailable:
+  staged_versions:
+    missing:
+    not_staged:
+    missing_version:
+    discarded:
+    published:
+    mismatch:
+    failed:
   owners:
     edit:
       role:
@@ -1024,6 +1054,7 @@ de:
             name:
             new:
         trusted_publishers:
+        staged_publishing:
     reserved:
       reserved_namespace:
     dependencies:

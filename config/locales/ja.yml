@@ -216,6 +216,7 @@ ja:
       index_rubygems: rubygemを一覧にする
       push_rubygem: rubygemをプッシュする
       yank_rubygem: rubygemをヤンクする
+      approve_rubygem:
       add_owner: 所有者を追加する
       remove_owner: 所有者を削除する
       access_webhooks: webhookにアクセスする
@@ -783,6 +784,35 @@ ja:
   organization_onboardings:
     confirm:
       success: 組織の立ち上げに成功しました！
+  staged_publishing:
+    show:
+      title:
+      info:
+      setting_title:
+      enabled_status:
+      disabled_status:
+      enable:
+      disable:
+      held_versions:
+      none_held:
+      held_since:
+      download:
+      approve:
+      reject:
+      confirm_reject:
+    update:
+      enabled:
+      disabled:
+      never_published:
+      unavailable:
+  staged_versions:
+    missing:
+    not_staged:
+    missing_version:
+    discarded:
+    published:
+    mismatch:
+    failed:
   owners:
     edit:
       role: ロール
@@ -949,6 +979,7 @@ ja:
             name: 'OIDC: %{name}'
             new: 'OIDC: 作成'
         trusted_publishers: 信頼できる発行元
+        staged_publishing:
     reserved:
       reserved_namespace: この名前空間はrubygems.orgにより予約されています。
     dependencies:

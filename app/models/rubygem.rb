@@ -249,7 +249,7 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
 
   def find_version_by_slug!(slug)
     full_name = "#{name}-#{slug}"
-    versions.find_by!(full_name: full_name)
+    versions.not_staged.find_by!(full_name: full_name)
   end
 
   def hosted?
@@ -262,6 +262,14 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
 
   def indexed_versions?
     versions.indexed.any?
+  end
+
+  def previously_published?
+    versions.indexed
+      .or(versions.where(status: Version::YANKED))
+      .or(versions.where.not(yanked_at: nil))
+      .exists? ||
+      Deletion.exists?(rubygem: name)
   end
 
   def owned_by?(user)
@@ -344,7 +352,12 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   # An existing gem under a reserved prefix can't be taken over, even by the
   # reserving organization, because takeover pushes ignore organization metadata.
   def pushable?
-    new_record? || (versions.indexed.none? && versions.pushing.none? && not_protected? && !reserved_name? && !reserved_prefix?)
+    new_record? || (
+      versions.indexed.or(versions.pushing).or(versions.staged).none? &&
+      not_protected? &&
+      !reserved_name? &&
+      !reserved_prefix?
+    )
   end
 
   def reserved_name?
@@ -448,9 +461,10 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
     security_user = User.security_user
     versions_to_yank = version_id ? versions.where(id: version_id) : versions
 
-    versions_to_yank.find_each do |version|
-      security_user.deletions.create!(version: version, force:) unless version.yanked?
+    versions_to_yank.indexed.find_each do |version|
+      security_user.deletions.create!(version: version, force:)
     end
+    versions_to_yank.staged.find_each { |version| StagedPublish.new(version).discard }
   end
 
   def linkable_verification_uri
@@ -496,7 +510,8 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def bulk_reorder_versions
-    version_numbers = reload.versions.pluck(:id, :number)
+    version_numbers = reload.versions.not_staged.pluck(:id, :number)
+    return if version_numbers.empty?
     # Equal versions spelled differently, such as 1.0 and 1.0.0 on different
     # platforms, share a position, like builds of the same number do.
     numbers = version_numbers.to_h { |_, number| [number, Gem::Version.new(number)] }

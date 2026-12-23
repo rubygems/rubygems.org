@@ -47,11 +47,11 @@ class RubygemsHelperTest < ActionView::TestCase
 
   should "know when to show the all versions link" do
     rubygem = stub
-    rubygem.stubs(:versions).returns stub(size: 6)
+    rubygem.stubs(:versions).returns stub(not_staged: stub(size: 6))
     rubygem.stubs(:yanked_versions?).returns false
 
     assert show_all_versions_link?(rubygem)
-    rubygem.stubs(:versions).returns stub(size: 1)
+    rubygem.stubs(:versions).returns stub(not_staged: stub(size: 1))
     rubygem.stubs(:yanked_versions?).returns false
 
     refute show_all_versions_link?(rubygem)
@@ -258,6 +258,26 @@ class RubygemsHelperTest < ActionView::TestCase
 
         assert_equal expected_link, change_diff_link(@rubygem, @version)
       end
+    end
+  end
+
+  context "rubygem_staged_publishing_link" do
+    setup do
+      @rubygem = create(:rubygem)
+    end
+
+    should "hide the link when staged publishing is off" do
+      assert_nil rubygem_staged_publishing_link(@rubygem)
+    end
+
+    should "link to staged publishing when the feature is on" do
+      enable_feature(FeatureFlag::STAGED_PUBLISHING)
+
+      expected_link = link_to "Staged publishing",
+        rubygem_staged_publishing_path(@rubygem.slug),
+        class: RubygemsHelper::ASIDE_LINK_CLASSES
+
+      assert_equal expected_link, rubygem_staged_publishing_link(@rubygem)
     end
   end
 end

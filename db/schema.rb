@@ -687,6 +687,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_123026) do
     t.string "name"
     t.bigint "organization_id"
     t.datetime "updated_at", precision: nil
+    t.boolean "staged_publishing", default: false, null: false
     t.integer "versions_count", default: 0, null: false
     t.index "lower((name)::text)", name: "index_rubygems_on_lower_name"
     t.index "regexp_replace(upper((name)::text), '[_-]'::text, ''::text, 'g'::text)", name: "dashunderscore_typos_idx"
@@ -782,7 +783,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_123026) do
     t.string "full_name"
     t.string "gem_full_name"
     t.string "gem_platform"
-    t.boolean "indexed", default: true
+    t.boolean "indexed", default: false
     t.string "info_checksum_v2"
     t.boolean "latest"
     t.string "licenses"
@@ -814,11 +815,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_123026) do
     t.index ["canonical_number", "rubygem_id", "platform"], name: "index_versions_canonical_platform"
     t.index ["canonical_number", "rubygem_id", "platform"], name: "index_versions_canonical_platform_no_abi", unique: true, where: "(ruby_abi IS NULL)"
     t.index ["created_at"], name: "index_versions_on_created_at"
+    t.index ["created_at"], name: "index_versions_on_created_at_staged", where: "((status)::text = 'staged'::text)"
     t.index ["full_name"], name: "index_versions_on_full_name"
     t.index ["id"], name: "index_versions_on_id_for_indexed_position_zero", where: "(indexed AND (\"position\" = 0))", include: ["rubygem_id"]
     t.index ["indexed", "yanked_at"], name: "index_versions_on_indexed_and_yanked_at"
     t.index ["number"], name: "index_versions_on_number"
     t.index ["position", "rubygem_id"], name: "index_versions_on_position_and_rubygem_id"
+    t.index ["published_at"], name: "index_versions_on_published_at", where: "(indexed IS TRUE)"
     t.index ["prerelease"], name: "index_versions_on_prerelease"
     t.index ["pusher_api_key_id"], name: "index_versions_on_pusher_api_key_id"
     t.index ["pusher_id"], name: "index_versions_on_pusher_id"
