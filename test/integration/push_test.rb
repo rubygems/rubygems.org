@@ -97,6 +97,9 @@ class PushTest < ActionDispatch::IntegrationTest
     assert page.has_css?(css, count: 2)
 
     version = Rubygem.find_by!(name: "sandworm").versions.sole
+
+    assert_equal "published", version.status
+    assert_predicate version.published_at, :present?
     sha256 = Digest::SHA256.hexdigest gem_io.string
 
     assert_equal Digest::MD5.hexdigest(<<~INFO), version.info_checksum_v2
