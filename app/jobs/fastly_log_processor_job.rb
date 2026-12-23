@@ -12,6 +12,10 @@ class FastlyLogProcessorJob < ApplicationJob
     key: name
   )
 
+  retry_on GoodJob::ActiveJobExtensions::Concurrency::ConcurrencyExceededError,
+    wait: 15.seconds,
+    attempts: Float::INFINITY
+
   def perform(bucket: nil, key: nil)
     failed = false
     FastlyLogProcessor.new(bucket, key).perform
