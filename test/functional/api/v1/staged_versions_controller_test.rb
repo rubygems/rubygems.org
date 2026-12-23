@@ -203,7 +203,9 @@ class Api::V1::StagedVersionsControllerTest < ActionController::TestCase
     end
 
     should "refuse approval when the version is no longer staged" do
-      Version.any_instance.stubs(:publish_staged!).returns(:not_staged)
+      StagedPublish.any_instance.stubs(:publish).returns(false)
+      StagedPublish.any_instance.stubs(:message).returns("This version is not staged.")
+      StagedPublish.any_instance.stubs(:code).returns(404)
 
       post :approve, params: version_params
 
@@ -352,7 +354,9 @@ class Api::V1::StagedVersionsControllerTest < ActionController::TestCase
 
   context "on DELETE to reject" do
     should "refuse reject when the version is no longer staged" do
-      Version.any_instance.stubs(:discard_staged!).returns(nil)
+      StagedPublish.any_instance.stubs(:discard).returns(false)
+      StagedPublish.any_instance.stubs(:message).returns("This version is not staged.")
+      StagedPublish.any_instance.stubs(:code).returns(404)
 
       delete :reject, params: version_params
 

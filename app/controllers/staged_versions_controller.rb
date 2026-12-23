@@ -13,9 +13,9 @@ class StagedVersionsController < ApplicationController
   end
 
   def show
-    body = RubygemFs.instance.get(@version.staged_gem_storage_key)
+    body = staged_publish.gem_body
     if body.nil?
-      redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: t("staged_versions.missing")
+      redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: staged_publish.message
       return
     end
 
@@ -23,7 +23,11 @@ class StagedVersionsController < ApplicationController
   end
 
   def approve
-    publish_staged_version
+    if staged_publish.publish
+      redirect_to rubygem_path(@rubygem.slug), notice: staged_publish.message
+    else
+      redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: staged_publish.message
+    end
   end
 
   def reject
@@ -36,27 +40,16 @@ class StagedVersionsController < ApplicationController
 
   private
 
-  def discard_staged_version(past_tense)
-    if @version.discard_staged!
-      redirect_to rubygem_staged_publishing_path(@rubygem.slug),
-                  notice: t("staged_versions.discarded", version: @version.to_title, action: past_tense)
+  def discard_staged_version(action)
+    if staged_publish.discard(action)
+      redirect_to rubygem_staged_publishing_path(@rubygem.slug), notice: staged_publish.message
     else
-      redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: t("staged_versions.not_staged")
+      redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: staged_publish.message
     end
   end
 
-  def publish_staged_version
-    case @version.publish_staged!
-    when :published
-      @version.after_staged_publish!
-      redirect_to rubygem_path(@rubygem.slug), notice: t("staged_versions.published", version: @version.to_title)
-    when :mismatch
-      redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: t("staged_versions.mismatch")
-    when :failed
-      redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: t("staged_versions.failed")
-    else
-      redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: t("staged_versions.not_staged")
-    end
+  def staged_publish
+    @staged_publish ||= StagedPublish.new(@version)
   end
 
   def authorize_staged_publishing

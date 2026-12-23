@@ -9,9 +9,9 @@ class Api::V1::StagedVersionsController < Api::BaseController
   def show
     return unless fresh_otp?
 
-    body = RubygemFs.instance.get(@version.staged_gem_storage_key)
+    body = staged_publish.gem_body
     if body.nil?
-      render plain: "This staged version could not be found.", status: :not_found
+      render plain: staged_publish.message, status: staged_publish.code
       return
     end
 
@@ -22,27 +22,25 @@ class Api::V1::StagedVersionsController < Api::BaseController
   def approve
     return unless authorized_staged_action?("publish")
 
-    publish_staged_version
+    staged_publish.publish
+    render plain: staged_publish.message, status: staged_publish.code
   end
 
   def reject
-    discard_staged_version("reject")
+    discard_staged_version("reject", "rejected")
   end
 
   def cancel
-    discard_staged_version("cancel")
+    discard_staged_version("cancel", "canceled")
   end
 
   private
 
-  def discard_staged_version(verb)
+  def discard_staged_version(verb, action)
     return unless authorized_staged_action?(verb)
 
-    if @version.discard_staged!
-      render plain: "Version #{@version.to_title} was #{verb}ed."
-    else
-      render plain: "This version is not staged.", status: :not_found
-    end
+    staged_publish.discard(action)
+    render plain: staged_publish.message, status: staged_publish.code
   end
 
   def authorized_staged_action?(verb)
@@ -52,18 +50,8 @@ class Api::V1::StagedVersionsController < Api::BaseController
     true
   end
 
-  def publish_staged_version
-    case @version.publish_staged!
-    when :published
-      @version.after_staged_publish!
-      render plain: "Version #{@version.to_title} was published."
-    when :mismatch
-      render plain: "The staged gem no longer matches the uploaded bytes.", status: :unprocessable_content
-    when :failed
-      render plain: "The staged version could not be published.", status: :internal_server_error
-    else
-      render plain: "This version is not staged.", status: :not_found
-    end
+  def staged_publish
+    @staged_publish ||= StagedPublish.new(@version)
   end
 
   def authorize_staged_access

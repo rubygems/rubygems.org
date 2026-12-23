@@ -464,7 +464,7 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
     versions_to_yank.indexed.find_each do |version|
       security_user.deletions.create!(version: version, force:)
     end
-    versions_to_yank.staged.find_each(&:discard_staged!)
+    versions_to_yank.staged.find_each { |version| StagedPublish.new(version).discard }
   end
 
   def linkable_verification_uri

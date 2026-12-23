@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "digest/sha2"
-
 class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   RUBYGEMS_IMPORT_DATE = Date.parse("2009-07-25")
   DEFAULT_CONTENT_ADDRESS_LENGTH = 8
@@ -592,75 +590,6 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
     "staged/#{full_name}.gemspec.rz"
   end
 
-  def discard_staged!
-    rubygem.transaction do
-      rubygem.lock_version_writes!
-      reload
-      discard_staged_upload!
-    end
-  end
-
-  def discard_staged_upload!
-    return unless staged?
-
-    RubygemFs.instance.remove(staged_gem_storage_key, staged_spec_storage_key, gem_storage_key, spec_storage_key)
-    destroy!
-  end
-
-  def publish_staged!
-    rubygem.transaction do
-      rubygem.lock_version_writes!
-      reload
-      publish_staged_upload!
-    end
-  rescue StandardError => e
-    Rails.error.report(e, handled: true)
-    cleanup_failed_publish
-    :failed
-  end
-
-  def remove_staged_public_keys!
-    remove_public_keys_if_still_staged
-  end
-
-  def remove_public_keys_if_still_staged
-    rubygem.transaction do
-      rubygem.lock_version_writes!
-      reload
-      RubygemFs.instance.remove(gem_storage_key, spec_storage_key) if staged?
-    end
-  rescue ActiveRecord::RecordNotFound
-    nil
-  end
-
-  def cleanup_failed_publish
-    remove_public_keys_if_still_staged
-  rescue RubygemFs::S3::DeleteError => e
-    Rails.error.report(e, handled: true)
-    RemoveStagedPublicKeysJob.perform_later(version: self)
-  end
-
-  def publish_staged_upload!
-    return :not_staged unless staged?
-
-    gem_body = RubygemFs.instance.get(staged_gem_storage_key)
-    spec_body = RubygemFs.instance.get(staged_spec_storage_key)
-    return :mismatch unless staged_bytes_match?(gem_body, sha256) && staged_bytes_match?(spec_body, spec_sha256)
-
-    RubygemFs.instance.store(gem_storage_key, gem_body, checksum_sha256: sha256, metadata: gem_object_metadata)
-    RubygemFs.instance.store(spec_storage_key, spec_body, checksum_sha256: spec_sha256)
-    AfterVersionWriteJob.new(version: self).perform(version: self)
-    :published
-  end
-  private :discard_staged_upload!, :publish_staged_upload!, :remove_public_keys_if_still_staged, :cleanup_failed_publish
-
-  def after_staged_publish!
-    Fastly.purge(path: gem_storage_key)
-    Fastly.purge(path: spec_storage_key)
-    GemCachePurger.call(rubygem.name)
-    Rstuf::AddJob.perform_later(version: self)
-  end
-
   def gem_object_metadata
     {
       "gem" => rubygem.name, "version" => number, "platform" => platform,
@@ -883,9 +812,5 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
     jobs.find_each do |job|
       job.fire(Gemcutter::PROTOCOL, Gemcutter::HOST, self)
     end
-  end
-
-  def staged_bytes_match?(body, checksum)
-    body.present? && Digest::SHA2.base64digest(body) == checksum
   end
 end

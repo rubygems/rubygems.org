@@ -4,6 +4,6 @@ class RemoveStagedPublicKeysJob < ApplicationJob
   queue_as :default
 
   def perform(version:)
-    version.remove_staged_public_keys!
+    StagedPublish.new(version).remove_public_keys
   end
 end

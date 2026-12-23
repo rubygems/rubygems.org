@@ -11,7 +11,7 @@ class ExpireStagedVersionsJob < ApplicationJob
   private
 
   def discard_expired(version)
-    version.discard_staged!
+    StagedPublish.new(version).discard
   rescue ActiveRecord::RecordNotFound
     nil
   rescue StandardError => e
