@@ -296,20 +296,28 @@ pt-BR:
     index:
       downloads_counting_html: downloads
       find_blurb_html: Encontre, instale e publique RubyGems.
-      find_blurb_lead:
+      find_blurb_lead: Encontre, instale e publique
       learn:
         install_rubygems: Instalar o RubyGems
       donation:
-        body:
-        cta:
-        title:
+        body: Acredita em código aberto? Faça uma doação dedutível de impostos para
+          a Ruby Central, a organização sem fins lucrativos 501(c)(3) que mantém o
+          RubyGems.org, o RubyGems e o Bundler seguros e sustentáveis.
+        cta: Doar agora
+        title: Faça uma doação
       powered_by:
-        body_html:
-        title:
+        body_html: O site e o serviço do RubyGems são mantidos e operados pelo Programa
+          de Código Aberto da Ruby Central e pela equipe do RubyGems. Se você desenvolve
+          com Ruby e acredita na nossa missão, junte-se a nós para manter o RubyGems.org,
+          o RubyGems e o Bundler seguros e sustentáveis por muitos anos <a href="https://rubycentral.org/">contribuindo
+          aqui</a>.
+        title: Feito por pessoas
       supporters:
-        body:
-        cta:
-        title:
+        body: O RubyGems.org é um serviço mantido pela comunidade e supervisionado
+          pela Ruby Central. Com o Programa de Apoiadores, você ou sua empresa podem
+          financiar diretamente sua manutenção, operação e crescimento.
+        cta: Conheça nossos patrocinadores
+        title: Programa de Apoiadores
   layouts:
     subject:
       subject_label:
@@ -319,66 +327,66 @@ pt-BR:
         about: Sobre
         api: API
         blog: Blog
-        bluesky:
+        bluesky: Bluesky
         contribute: Como Contribuir
         data: Dump de Dados
         docs: Documentação
         designed_by: Design
         discussion_forum: Fóruns
         gems_served_by: Provisionamento
-        github:
+        github: GitHub
         guides: Guias
         help: Ajuda
         hosted_by: Hospedagem
-        mastodon:
+        mastodon: Mastodon
         monitored_by: Monitoramento
         optimized_by: Otimizações
-        policies:
-        releases:
+        policies: Políticas
+        releases: Lançamentos
         resolved_with: DNS
         security: Segurança
         source_code: Código Fonte
         statistics: Estatísticas
         status: Status
-        support_us:
-        x:
-        operated_by:
-        ruby_alliance:
-        rubygems_supporters:
-        infrastructure_donors:
-        see_all_supporters:
+        support_us: Apoie
+        x: X (antigo Twitter)
+        operated_by: Operado por
+        ruby_alliance: Ruby Alliance
+        rubygems_supporters: Apoiadores do RubyGems
+        infrastructure_donors: Doadores de Infraestrutura
+        see_all_supporters: Ver todos os apoiadores
         uptime: Uptime
-        secured_by:
+        secured_by: Protegido por
       header:
-        explore:
+        explore: Explorar
         profile: Perfil
         dashboard: Painel de Controle
         settings: Configurações da Conta
         edit_profile: Editar Perfil
-        account_menu:
-        close_account_menu:
-        signed_in_as:
-        main_navigation:
-        open_menu:
-        close_menu:
+        account_menu: Menu da conta
+        close_account_menu: Fechar menu da conta
+        signed_in_as: Conectado como
+        main_navigation: Navegação principal
+        open_menu: Abrir menu
+        close_menu: Fechar menu
         search_gem_html: Buscar Gems&hellip;
-        members:
+        members: Membros
       mfa_banner_html:
   breadcrumbs:
     home: Início
-    latest_version:
-    versions:
+    latest_version: "%{version} (mais recente)"
+    versions: Versões
     dashboard: Painel de Controle
     settings: Configurações da Conta
     org_name: 'Org: %{name}'
     subscriptions: Observando
-    gems:
-    members:
-    invite_member:
-    reservations:
-    reserve_gem_name:
-    teams:
-    create_team:
+    gems: Gems
+    members: Membros
+    invite_member: Convidar Membro
+    reservations: Nomes Reservados
+    reserve_gem_name: Reservar um Nome
+    teams: Equipes
+    create_team: Criar uma Equipe
   mailer:
     confirm_your_email: Por favor, confirme seu endereço de email através do link
       que enviamos para o seu endereço de email.
@@ -909,66 +917,67 @@ pt-BR:
     aside:
       downloads_for_this_version: Desta versão
       github_star:
-      latest_version_button:
+      latest_version_button: Versão Mais Recente
       versions_button:
-        one:
-        other:
+        one: 1 Versão
+        other: "%{count} Versões"
       gem_version_age: Versão lançada
       required_ruby_version: Versão Requerida do Ruby
       required_rubygems_version: Versão Requerida do RubyGems
-      requires_mfa:
-      released_with_mfa:
+      requires_mfa: Novas versões exigem MFA
+      released_with_mfa: Versão publicada com MFA
       links:
         badge: Badge
-        bugs:
-        changelog:
+        bugs: Bug Tracker
+        changelog: Changelog
         code: Código Fonte
         docs: Documentação
         download: Download
-        funding:
+        funding: Financiamento
         header: Links
         home: Homepage
-        verified:
+        verified: Link verificado
         mail: Lista de Emails
-        analytics:
+        analytics: Análises
         report_abuse: Denunciar Abuso
         reverse_dependencies: Dependências Reversas
-        review_changes:
+        review_changes: Revisar mudanças
         rss: RSS
         subscribe: Inscrever-se
         unsubscribe: Desinscrever-se
         wiki: Wiki
-        resend_ownership_confirmation:
-        ownership:
+        resend_ownership_confirmation: Reenviar confirmação
+        ownership: Donos
         oidc:
           api_key_role:
-            name:
-            new:
-        trusted_publishers:
+            name: 'OIDC: %{name}'
+            new: 'OIDC: Criar'
+        trusted_publishers: Publicadores confiáveis
     reserved:
       reserved_namespace: This namespace is reserved by rubygems.org.
     dependencies:
-      header:
+      header: Dependências de %{title}
     release_info:
-      managed_by:
-      outside_contributors:
+      managed_by: Gerenciada por
+      outside_contributors: Colaboradores Externos
       authors_header: Autores
-      self_no_mfa_warning_html:
+      self_no_mfa_warning_html: Considere <a href="/settings/edit">habilitar a autenticação
+        multifator (MFA)</a> para manter sua conta segura.
       not_using_mfa_warning_show: "* Alguns donos não estão usando MFA. Clique para
         a lista completa."
       not_using_mfa_warning_hide: "* Os seguintes donos não estão usando MFA. Clique
         para esconder."
       owners_header: Donos
-      pushed_by:
+      pushed_by: Publicada por
       using_mfa_info: "* Todos os donos estão usando MFA."
-      yanked_by:
+      yanked_by: Removida por
       sha_256_checksum: SHA 256 checksum
-      signature_period:
-      expired:
-      provenance_header:
+      signature_period: Período de validade da assinatura
+      expired: expirada
+      provenance_header: Proveniência
     version_navigation:
-      previous_version:
-      next_version:
+      previous_version: "← Versão anterior"
+      next_version: Próxima versão →
     index:
       downloads: Downloads
       title: Gems
@@ -996,24 +1005,24 @@ pt-BR:
       empty:
     advisories:
       title:
-        one:
-        other:
-      malware:
-      severity_count:
-      show_fewer:
+        one: 1 vulnerabilidade de segurança conhecida
+        other: "%{count} vulnerabilidades de segurança conhecidas"
+      malware: Malware
+      severity_count: "%{count} %{severity}"
+      show_fewer: Mostrar menos vulnerabilidades
       show_more:
-        one:
-        other:
-      view_advisory:
+        one: Mostrar mais 1 vulnerabilidade
+        other: Mostrar mais %{count} vulnerabilidades
+      view_advisory: Ver alerta
     show:
       bundler_header: Gemfile
       install: instalar
       tabs:
-        label:
-        readme:
-        gem_info:
-        contents:
-        dependencies:
+        label: Navegação da gem
+        readme: Readme
+        gem_info: Informações
+        contents: Conteúdo
+        dependencies: Dependências
       licenses_header:
         one: Licença
         other: Licenças
@@ -1021,7 +1030,7 @@ pt-BR:
       requirements_header: Requisitos
       show_all_versions: Mostrar todas as versões (%{count})
       versions_header: Versões
-      ruby_abi:
+      ruby_abi: ABI do Ruby
       yanked_notice: Esta gem foi removida, e não está mais disponível para download.
     show_yanked:
       not_hosted_notice: Esta gem não está hospedada no Gemcutter.
@@ -1132,13 +1141,13 @@ pt-BR:
       imported_gem_version_notice:
     version:
       yanked: removida
-      ruby_abi:
-      content_address:
-      no_content_address:
-      multi_abi:
-      source_gem:
-      vulnerable:
-      critically_vulnerable:
+      ruby_abi: ABI do Ruby
+      content_address: endereço de conteúdo
+      no_content_address: Sem endereço de conteúdo
+      multi_abi: multi-abi
+      source_gem: código-fonte
+      vulnerable: vulnerável
+      critically_vulnerable: vulnerabilidade crítica
   webauthn_credentials:
     callback:
       success:
