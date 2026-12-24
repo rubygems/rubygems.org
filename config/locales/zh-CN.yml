@@ -216,6 +216,7 @@ zh-CN:
       index_rubygems: 为 Gem 编入索引
       push_rubygem: 推送 Gem
       yank_rubygem: 撤回 Gem
+      approve_rubygem:
       add_owner: 添加 Gem 所有者
       remove_owner: 移除（某个）Gem 所有者
       access_webhooks: 访问后 (Access) Webhook
@@ -777,6 +778,35 @@ zh-CN:
   organization_onboardings:
     confirm:
       success:
+  staged_publishing:
+    show:
+      title:
+      info:
+      setting_title:
+      enabled_status:
+      disabled_status:
+      enable:
+      disable:
+      held_versions:
+      none_held:
+      held_since:
+      download:
+      approve:
+      reject:
+      confirm_reject:
+    update:
+      enabled:
+      disabled:
+      never_published:
+      unavailable:
+  staged_versions:
+    missing:
+    not_staged:
+    missing_version:
+    discarded:
+    published:
+    mismatch:
+    failed:
   owners:
     edit:
       role:
@@ -945,6 +975,7 @@ zh-CN:
             name:
             new:
         trusted_publishers:
+        staged_publishing:
     reserved:
       reserved_namespace: 该命名空间由 RubyGems.org 保留。
     dependencies:

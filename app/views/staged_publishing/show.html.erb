@@ -1,0 +1,73 @@
+<% @title = @rubygem.name %>
+<% @subtitle = t(".info", gem: @rubygem.name) %>
+
+<% add_breadcrumb @rubygem.name, rubygem_path(@rubygem.slug) %>
+<% add_breadcrumb t(".title") %>
+
+<h1 class="text-h2 mb-2"><%= @rubygem.name %></h1>
+<p class="text-b2 text-neutral-700 dark:text-neutral-300 mb-10"><%= @subtitle %></p>
+
+<%= render CardComponent.new do |c| %>
+  <%= c.head(class: "border-b border-neutral-200 dark:border-neutral-800") do %>
+    <%= c.section_title t(".setting_title"), icon: "gems" %>
+  <% end %>
+
+  <div class="my-8 flex flex-col gap-6">
+    <p class="text-b2 text-neutral-800 dark:text-neutral-200">
+      <%= @rubygem.staged_publishing? ? t(".enabled_status") : t(".disabled_status") %>
+    </p>
+
+    <% if @rubygem.staged_publishing? || staged_publishing_enabled? %>
+      <%= form_with url: rubygem_staged_publishing_path(@rubygem.slug), method: :patch, class: "flex flex-col gap-4" do %>
+        <%= hidden_field_tag :enabled, (!@rubygem.staged_publishing?).to_s %>
+        <%= render ButtonComponent.new(
+              @rubygem.staged_publishing? ? t(".disable") : t(".enable"),
+              type: :submit,
+              color: :primary
+            ) %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>
+
+<div class="mt-10">
+  <%= render CardComponent.new do |c| %>
+    <%= c.head(class: "border-b border-neutral-200 dark:border-neutral-800") do %>
+      <%= c.section_title t(".held_versions"), icon: "gems", count: @staged_versions.size %>
+    <% end %>
+
+    <div class="my-8">
+      <% if @staged_versions.empty? %>
+        <p class="text-b2 text-neutral-700 dark:text-neutral-300"><%= t(".none_held") %></p>
+      <% else %>
+        <ul class="flex flex-col gap-6">
+          <% @staged_versions.each do |version| %>
+            <% route_params = version.staged_route_params %>
+            <li class="flex flex-col gap-3 border-b border-neutral-200 dark:border-neutral-800 pb-6 last:border-0 last:pb-0">
+              <div class="text-b2 font-semibold text-neutral-900 dark:text-white">
+                <%= version.to_title %>
+              </div>
+              <p class="text-b3 text-neutral-700 dark:text-neutral-300">
+                <%= t(".held_since", time: l(version.created_at, format: :long)) %>
+              </p>
+              <div class="flex flex-wrap gap-3">
+                <%= link_to t(".download"),
+                      rubygem_staged_version_path(@rubygem.slug, version.number, **route_params),
+                      class: "text-b3 text-orange-500 hover:text-orange-600" %>
+                <%= button_to t(".approve"),
+                      approve_rubygem_staged_version_path(@rubygem.slug, version.number, **route_params),
+                      method: :post,
+                      class: "text-b3 text-green-600 hover:text-green-700 dark:text-green-400" %>
+                <%= button_to t(".reject"),
+                      reject_rubygem_staged_version_path(@rubygem.slug, version.number, **route_params),
+                      method: :delete,
+                      class: "text-b3 text-red-600 hover:text-red-700 dark:text-red-400",
+                      form: { data: { turbo_confirm: t(".confirm_reject") } } %>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </div>
+  <% end %>
+</div>

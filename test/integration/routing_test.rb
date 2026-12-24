@@ -42,6 +42,7 @@ class RoutingTest < ActionDispatch::IntegrationTest
       format_path.gsub!(":version_id", "someid")
       format_path.gsub!(":organization_id", "someid")
       format_path.gsub!(":policy", "privacy")
+      format_path.gsub!(":number", "1.0.0")
 
       assert_nothing_raised do
         # ex: get(/password/new?format=json)
