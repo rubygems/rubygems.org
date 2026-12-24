@@ -1711,6 +1711,28 @@ class VersionTest < ActiveSupport::TestCase
     end
   end
 
+  context "status" do
+    should "treat a pushing row as pushing after the grace period" do
+      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: "pushing")
+
+      assert_includes Version.pushing, version
+      refute_includes Version.yanked, version
+    end
+
+    should "keep an unclassified unindexed row in the legacy yanked scope" do
+      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: nil)
+
+      assert_includes Version.yanked, version
+      assert_predicate version, :yanked?
+    end
+
+    should "not treat a classified pushing row as yanked" do
+      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: "pushing")
+
+      refute_predicate version, :yanked?
+    end
+  end
+
   private
 
   def derived_abi(required_ruby_version, platform: "x86_64-linux")

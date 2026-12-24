@@ -781,7 +781,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090544) do
     t.string "full_name"
     t.string "gem_full_name"
     t.string "gem_platform"
-    t.boolean "indexed", default: true
+    t.boolean "indexed", default: false
     t.string "info_checksum_v2"
     t.boolean "latest"
     t.string "licenses"
@@ -818,6 +818,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090544) do
     t.index ["indexed", "yanked_at"], name: "index_versions_on_indexed_and_yanked_at"
     t.index ["number"], name: "index_versions_on_number"
     t.index ["position", "rubygem_id"], name: "index_versions_on_position_and_rubygem_id"
+    t.index ["published_at"], name: "index_versions_on_published_at", where: "(indexed IS TRUE)"
     t.index ["prerelease"], name: "index_versions_on_prerelease"
     t.index ["pusher_api_key_id"], name: "index_versions_on_pusher_api_key_id"
     t.index ["pusher_id"], name: "index_versions_on_pusher_id"

@@ -47,11 +47,11 @@ class RubygemsHelperTest < ActionView::TestCase
 
   should "know when to show the all versions link" do
     rubygem = stub
-    rubygem.stubs(:versions).returns stub(size: 6)
+    rubygem.stubs(:versions).returns stub(not_staged: stub(size: 6))
     rubygem.stubs(:yanked_versions?).returns false
 
     assert show_all_versions_link?(rubygem)
-    rubygem.stubs(:versions).returns stub(size: 1)
+    rubygem.stubs(:versions).returns stub(not_staged: stub(size: 1))
     rubygem.stubs(:yanked_versions?).returns false
 
     refute show_all_versions_link?(rubygem)
