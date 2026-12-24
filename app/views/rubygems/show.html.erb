@@ -70,7 +70,7 @@
         <%= render partial: "versions/grouped_versions", locals: { versions: @versions, advisories: @advisories } %>
       </ol>
       <% if show_all_versions_link?(@rubygem) %>
-        <%= link_to t(".show_all_versions", count: @rubygem.versions.size), rubygem_versions_url(@rubygem.slug),
+        <%= link_to t(".show_all_versions", count: @rubygem.versions.not_staged.count), rubygem_versions_url(@rubygem.slug),
               class: "inline-block mt-2 text-b3 text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-300" %>
       <% end %>
     </div>

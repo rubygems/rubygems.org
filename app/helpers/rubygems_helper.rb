@@ -181,12 +181,12 @@ module RubygemsHelper
   end
 
   def show_all_versions_link?(rubygem)
-    rubygem.versions.size > 5 || rubygem.yanked_versions?
+    rubygem.versions.not_staged.size > 5 || rubygem.yanked_versions?
   end
 
   def latest_version_number(rubygem)
     return rubygem.version if rubygem.respond_to?(:version)
-    (rubygem.latest_version || rubygem.versions.last)&.number
+    (rubygem.latest_version || rubygem.versions.not_staged.last)&.number
   end
 
   def link_to_github(rubygem)

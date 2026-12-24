@@ -19,7 +19,7 @@ class YankVersionContentsJobTest < ActiveJob::TestCase
     assert_predicate @paths, :any?
     assert_predicate @checksums, :any?
 
-    @version.update(indexed: false, yanked_at: Time.now.utc)
+    @version.update!(indexed: false, yanked_at: Time.now.utc, status: "yanked")
   end
 
   teardown do
@@ -47,7 +47,7 @@ class YankVersionContentsJobTest < ActiveJob::TestCase
 
   context "a unyanked gem" do
     setup do
-      @version.update(indexed: true, yanked_at: nil)
+      @version.update!(indexed: true, yanked_at: nil, status: "published")
     end
 
     should "exit processing before doing anything" do
