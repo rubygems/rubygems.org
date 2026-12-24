@@ -119,7 +119,7 @@ class NotificationSettingsTest < ApplicationSystemTestCase
     create(:rubygem, number: "0.0.1", owners: [user])
 
     yanked_rubygem = create(:rubygem, name: "yanked-gem", owners: [user])
-    create(:version, rubygem: yanked_rubygem, indexed: false)
+    create(:version, :yanked, rubygem: yanked_rubygem)
 
     visit edit_settings_path(as: user)
 

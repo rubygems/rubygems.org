@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_090544) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_095300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -805,7 +805,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090544) do
     t.datetime "updated_at", precision: nil
     t.datetime "yanked_at", precision: nil
     t.string "yanked_info_checksum_v2"
-    t.string "status"
+    t.string "status", null: false
     t.datetime "published_at"
     t.index "lower((full_name)::text)", name: "index_versions_on_lower_full_name"
     t.index "lower((gem_full_name)::text)", name: "index_versions_on_lower_gem_full_name"
@@ -820,8 +820,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090544) do
     t.index ["indexed", "yanked_at"], name: "index_versions_on_indexed_and_yanked_at"
     t.index ["number"], name: "index_versions_on_number"
     t.index ["position", "rubygem_id"], name: "index_versions_on_position_and_rubygem_id"
-    t.index ["published_at"], name: "index_versions_on_published_at", where: "(indexed IS TRUE)"
     t.index ["prerelease"], name: "index_versions_on_prerelease"
+    t.index ["published_at"], name: "index_versions_on_published_at", where: "(indexed IS TRUE)"
     t.index ["pusher_api_key_id"], name: "index_versions_on_pusher_api_key_id"
     t.index ["pusher_id"], name: "index_versions_on_pusher_id"
     t.index ["rubygem_id", "created_at"], name: "index_versions_on_rubygem_id_and_created_at", order: { created_at: :desc }, where: "(indexed = true)"
@@ -832,6 +832,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090544) do
     t.index ["rubygem_id", "position", "created_at"], name: "index_versions_on_rubygem_id_and_position_and_created_at", order: { created_at: :desc }, where: "(indexed = true)", include: ["full_name", "number", "platform"]
     t.index ["rubygem_id", "position"], name: "index_versions_on_rubygem_id_and_position"
     t.index ["rubygem_id", "position"], name: "index_versions_on_rubygem_id_and_position_where_latest", where: "(latest = true)"
+    t.check_constraint "status IS NOT NULL", name: "versions_status_null"
+    t.check_constraint "status::text = ANY (ARRAY['pushing'::character varying, 'staged'::character varying, 'published'::character varying, 'yanked'::character varying]::text[])", name: "versions_status_inclusion"
   end
 
   create_table "web_hooks", id: :serial, force: :cascade do |t|

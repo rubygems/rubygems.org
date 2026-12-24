@@ -18,7 +18,7 @@ class Maintenance::BackfillRubygemVersionsCountTaskTest < ActiveSupport::TestCas
   test "#process sets the count of the gem's versions, including yanked ones" do
     rubygem = create(:rubygem)
     create(:version, rubygem: rubygem, number: "1.0.0")
-    create(:version, rubygem: rubygem, number: "2.0.0", indexed: false)
+    create(:version, :yanked, rubygem: rubygem, number: "2.0.0")
     other = create(:rubygem)
     create(:version, rubygem: other)
     Rubygem.update_all(versions_count: 0)

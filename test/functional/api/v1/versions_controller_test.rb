@@ -59,7 +59,7 @@ class Api::V1::VersionsControllerTest < ActionController::TestCase
       @rubygem = create(:rubygem)
       create(:version, rubygem: @rubygem, number: "2.0.0")
       create(:version, rubygem: @rubygem, number: "1.0.0.pre", prerelease: true)
-      create(:version, rubygem: @rubygem, number: "3.0.0", indexed: false)
+      create(:version, :yanked, rubygem: @rubygem, number: "3.0.0")
       create(:version, rubygem: @rubygem, number: "4.0.0", built_at: 2.days.from_now)
 
       @rubygem2 = create(:rubygem)
@@ -118,7 +118,7 @@ class Api::V1::VersionsControllerTest < ActionController::TestCase
       set_cache_header
 
       travel 1.second do
-        @rubygem.public_versions.each { |v| v.update!(indexed: false) }
+        @rubygem.public_versions.each { |v| v.update!(indexed: false, yanked_at: Time.now.utc, status: "yanked") }
       end
 
       get_show(@rubygem)
@@ -144,7 +144,7 @@ class Api::V1::VersionsControllerTest < ActionController::TestCase
   context "on GET to show for a yanked gem" do
     setup do
       @rubygem = create(:rubygem)
-      create(:version, rubygem: @rubygem, indexed: false, number: "1.0.0")
+      create(:version, :yanked, rubygem: @rubygem, number: "1.0.0")
       get_show(@rubygem)
     end
 
@@ -256,7 +256,7 @@ class Api::V1::VersionsControllerTest < ActionController::TestCase
   context "on GET to of latest for a gem with no versions" do
     setup do
       @rubygem = create(:rubygem)
-      @version = create(:version, rubygem: @rubygem, number: "1.0.0", indexed: false)
+      @version = create(:version, :yanked, rubygem: @rubygem, number: "1.0.0")
     end
 
     should "return latest version" do

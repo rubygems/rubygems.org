@@ -127,6 +127,7 @@ class DependencyTest < ActiveSupport::TestCase
         @rubygem       = Rubygem.new(name: @specification.name)
         @version       = @rubygem.find_or_initialize_version_from_spec(@specification)
         @version.sha256 = Digest::SHA256.base64digest("dummy")
+        @version.status = "pushing"
 
         @rubygem.update_attributes_from_gem_specification!(@version, @specification)
 

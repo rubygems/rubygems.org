@@ -20,7 +20,7 @@ class SearchTest < ApplicationSystemTestCase
 
   test "searching for a yanked gem" do
     rubygem = create(:rubygem, name: "LDAP")
-    create(:version, :reindex, rubygem: rubygem, indexed: false)
+    create(:version, :yanked, :reindex, rubygem: rubygem)
 
     visit search_path
 
@@ -39,7 +39,7 @@ class SearchTest < ApplicationSystemTestCase
   test "searching for a gem with yanked versions" do
     rubygem = create(:rubygem, name: "LDAP")
     create(:version, :reindex, rubygem: rubygem, number: "1.1.1", indexed: true)
-    create(:version, :reindex, rubygem: rubygem, number: "2.2.2", indexed: false)
+    create(:version, :yanked, :reindex, rubygem: rubygem, number: "2.2.2")
 
     visit search_path
 

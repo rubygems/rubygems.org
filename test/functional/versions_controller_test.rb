@@ -219,7 +219,7 @@ class VersionsControllerTest < ActionController::TestCase
     setup do
       @version = create(:version, number: "1.0.1")
       create(:ownership, rubygem: @version.rubygem, user: create(:user, handle: "johndoe"))
-      create(:version, number: "1.0.2", rubygem: @version.rubygem, indexed: false)
+      create(:version, :yanked, number: "1.0.2", rubygem: @version.rubygem)
       get :show, params: { rubygem_id: @version.rubygem.name, id: "1.0.2" }
     end
 

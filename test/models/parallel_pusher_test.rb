@@ -156,7 +156,7 @@ class ParallelPusherTest < ActiveSupport::TestCase
 
   should "take the advisory lock before changing gem name case during a push" do
     rubygem = create(:rubygem, name: track_gem("case-lock-ordering"))
-    create(:version, rubygem: rubygem, indexed: false)
+    create(:version, :yanked, rubygem: rubygem)
     rubygem.create_ownership(@user)
     gem = build_gem(new_gemspec(rubygem.name.upcase, "2.0.0", "GemCutter", "ruby"))
     pusher = Pusher.new(@api_key, gem)

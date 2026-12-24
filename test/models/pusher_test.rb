@@ -608,7 +608,7 @@ class PusherTest < ActiveSupport::TestCase
       end
 
       should "let its owner push a new version after yanking every version" do
-        @existing.versions.each { |version| version.update!(indexed: false, yanked_at: Time.zone.now) }
+        @existing.versions.each { |version| version.update!(indexed: false, yanked_at: Time.zone.now, status: "yanked") }
         @existing.update_columns(created_at: 1.year.ago, updated_at: 1.year.ago)
         cutter = push_gem_named("acme-existing", version: "0.0.2", api_key: create(:api_key, owner: @outside_owner))
 
@@ -806,7 +806,7 @@ class PusherTest < ActiveSupport::TestCase
     end
 
     should "pushes gem if scoped to the same gem" do
-      create(:version, rubygem: @rubygem, number: "0.1.1", indexed: false)
+      create(:version, :yanked, rubygem: @rubygem, number: "0.1.1")
       @api_key.ownership = create(:ownership, rubygem: @rubygem, user: @user)
       cutter = Pusher.new(@api_key, @gem)
       cutter.stubs(:rubygem).returns @rubygem
@@ -815,7 +815,7 @@ class PusherTest < ActiveSupport::TestCase
     end
 
     should "does not push gem if scoped to another gem" do
-      create(:version, rubygem: @rubygem, number: "0.1.1", indexed: false)
+      create(:version, :yanked, rubygem: @rubygem, number: "0.1.1")
       @api_key.ownership = create(:ownership, rubygem: create(:rubygem), user: @user)
       cutter = Pusher.new(@api_key, @gem)
       cutter.stubs(:rubygem).returns @rubygem

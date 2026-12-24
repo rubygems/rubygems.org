@@ -73,7 +73,7 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   validates :content_address, absence: true, unless: :content_addressable?
   validates :ruby_abi, format: { with: /\A\d+\.\d+\z/ }, allow_nil: true
   validates :ruby_abi, absence: true, unless: :platformed?
-  validates :status, inclusion: { in: STATUSES }, allow_nil: true
+  validates :status, presence: true, inclusion: { in: STATUSES }
   validate :content_addressable_required_rubygems_version, if: :content_addressable?
 
   validate :unique_canonical_number, on: :create
@@ -184,12 +184,11 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def self.yanked
-    where(indexed: false).where("status IS NULL OR status = ?", YANKED)
+    where(status: YANKED)
   end
 
   def self.pushing
-    where(indexed: false, yanked_at: nil)
-      .where("status = ? OR (status IS NULL AND created_at >= ?)", PUSHING, PUSH_GRACE_PERIOD.ago)
+    where(indexed: false, yanked_at: nil, status: PUSHING)
   end
 
   def self.staged
@@ -366,8 +365,6 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def yanked?
-    return !indexed if status.nil?
-
     status == YANKED
   end
 

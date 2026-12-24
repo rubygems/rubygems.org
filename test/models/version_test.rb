@@ -128,11 +128,11 @@ class VersionTest < ActiveSupport::TestCase
       @another_gem = create(:rubygem)
       @third = create(:version, rubygem: @another_gem, created_at: 3.days.ago)
       @first = create(:version, rubygem: @another_gem, created_at: 1.minute.ago)
-      @yanked = create(:version, rubygem: @another_gem, created_at: 30.seconds.ago, indexed: false)
+      @yanked = create(:version, :yanked, rubygem: @another_gem, created_at: 30.seconds.ago)
 
       @bad_gem = create(:rubygem)
       @only_one = create(:version, rubygem: @bad_gem, created_at: 1.minute.ago)
-      create(:version, rubygem: @bad_gem, created_at: 2.minutes.ago, indexed: false)
+      create(:version, :yanked, rubygem: @bad_gem, created_at: 2.minutes.ago)
     end
 
     should "order gems by created at and show only gems that have more than one version" do
@@ -565,7 +565,7 @@ class VersionTest < ActiveSupport::TestCase
     should_not allow_value("Gem::Platform::Ruby").for(:platform)
     should_not allow_value("ruby.gem").for(:platform)
 
-    should allow_value(nil).for(:status)
+    should_not allow_value(nil).for(:status)
     should allow_value("pushing").for(:status)
     should allow_value("staged").for(:status)
     should allow_value("published").for(:status)
@@ -1378,7 +1378,7 @@ class VersionTest < ActiveSupport::TestCase
       @rack = create(:version, authors: %w[rack], built_at: 1.day.ago)
       @haml = create(:version, authors: %w[haml], built_at: 1.hour.ago)
       @dust = create(:version, authors: %w[dust], built_at: 1.day.from_now)
-      @fake = create(:version, authors: %w[fake], indexed: false, built_at: 1.minute.ago)
+      @fake = create(:version, :yanked, authors: %w[fake], built_at: 1.minute.ago)
     end
 
     should "get the latest versions" do
@@ -1590,7 +1590,7 @@ class VersionTest < ActiveSupport::TestCase
 
   should "validate authors the same twice" do
     g = Rubygem.new(name: "test-gem")
-    v = Version.new(authors: %w[arthurnn dwradcliffe], number: 1, platform: "ruby", gem_platform: "ruby", rubygem: g)
+    v = Version.new(authors: %w[arthurnn dwradcliffe], number: 1, platform: "ruby", gem_platform: "ruby", rubygem: g, status: "published")
 
     assert_equal "arthurnn, dwradcliffe", v.authors
     assert_predicate v, :valid?
@@ -1600,9 +1600,9 @@ class VersionTest < ActiveSupport::TestCase
 
   should "not allow full name collision" do
     g1 = Rubygem.create(name: "test-gem-733.t")
-    Version.create(authors: %w[arthurnn dwradcliffe], number: "0.0.1", platform: "ruby", gem_platform: "ruby", rubygem: g1)
+    Version.create(authors: %w[arthurnn dwradcliffe], number: "0.0.1", platform: "ruby", gem_platform: "ruby", rubygem: g1, status: "published")
     g2 = Rubygem.create(name: "test-gem")
-    v2 = Version.new(authors: %w[arthurnn dwradcliffe], number: "733.t-0.0.1", platform: "ruby", gem_platform: "ruby", rubygem: g2)
+    v2 = Version.new(authors: %w[arthurnn dwradcliffe], number: "733.t-0.0.1", platform: "ruby", gem_platform: "ruby", rubygem: g2, status: "published")
 
     refute_predicate v2, :valid?
     assert_equal %i[full_name gem_full_name number], v2.errors.attribute_names
@@ -1722,74 +1722,12 @@ class VersionTest < ActiveSupport::TestCase
   end
 
   context "status" do
-    should "read an indexed row as published after backfill and leave indexed true" do
-      version = create(:version, indexed: true)
-
-      Maintenance::BackfillVersionStatusTask.process(version)
-
-      assert_equal "published", version.reload.status
-      assert_predicate version, :indexed?
-    end
-
-    should "read an unindexed row with yanked_at as yanked" do
-      version = create(:version, :yanked)
-
-      Maintenance::BackfillVersionStatusTask.process(version)
-
-      assert_equal "yanked", version.reload.status
-      assert_predicate version, :yanked?
-      assert_predicate version.yanked_at, :present?
-    end
-
-    should "read an old unindexed row without a yank as pushing" do
-      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago)
-
-      Maintenance::BackfillVersionStatusTask.process(version)
-
-      assert_equal "pushing", version.reload.status
-      refute_predicate version, :yanked?
-      assert_nil version.deletion
-    end
-
-    should "leave an already classified row alone" do
-      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: "pushing")
-
-      Maintenance::BackfillVersionStatusTask.process(version)
-
-      assert_equal "pushing", version.reload.status
-    end
-
-    should "mark a deletion with a null version_id as yanked" do
-      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: nil)
-      Deletion.insert!(
-        {
-          user_id: create(:user).id,
-          rubygem: version.rubygem.name,
-          number: version.number,
-          platform: version.platform,
-          ruby_abi: nil,
-          created_at: Time.current,
-          updated_at: Time.current
-        }
-      )
-
-      Maintenance::BackfillVersionStatusTask.process(version)
-
-      assert_equal "yanked", version.reload.status
-    end
-
     should "treat a pushing row as pushing after the grace period" do
       version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: "pushing")
 
       assert_includes Version.pushing, version
       refute_includes Version.yanked, version
-    end
-
-    should "keep an unclassified unindexed row in the legacy yanked scope" do
-      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: nil)
-
-      assert_includes Version.yanked, version
-      assert_predicate version, :yanked?
+      refute_predicate version, :yanked?
     end
   end
 

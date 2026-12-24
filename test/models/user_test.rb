@@ -937,13 +937,13 @@ class UserTest < ActiveSupport::TestCase
     end
 
     should "not include gem if all versions have been yanked" do
-      @rubygems.first.versions.first.update! indexed: false
+      @rubygems.first.versions.first.update! indexed: false, yanked_at: Time.now.utc, status: "yanked"
 
       assert_equal 2, @user.rubygems_downloaded.count
     end
 
     should "total their number of pushed rubygems except yanked gems" do
-      @rubygems.first.versions.first.update! indexed: false
+      @rubygems.first.versions.first.update! indexed: false, yanked_at: Time.now.utc, status: "yanked"
 
       assert_equal(2, @user.total_rubygems_count)
     end
