@@ -344,7 +344,7 @@ class Api::V1::OwnersControllerTest < ActionController::TestCase
       context "when mfa is required by yanked gem" do
         setup do
           metadata = { "rubygems_mfa_required" => "true" }
-          create(:version, rubygem: @rubygem, number: "1.0.0", indexed: false, metadata: metadata)
+          create(:version, :yanked, rubygem: @rubygem, number: "1.0.0", metadata: metadata)
 
           post :create, params: { rubygem_id: @rubygem.slug, email: @second_user.email }
         end

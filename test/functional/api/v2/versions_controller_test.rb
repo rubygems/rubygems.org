@@ -60,7 +60,7 @@ class Api::V2::VersionsControllerTest < ActionController::TestCase
       @rubygem = create(:rubygem)
       create(:version, rubygem: @rubygem, number: "2.0.0")
       create(:version, rubygem: @rubygem, number: "1.0.0.pre", prerelease: true)
-      create(:version, rubygem: @rubygem, number: "3.0.0", indexed: false)
+      create(:version, :yanked, rubygem: @rubygem, number: "3.0.0")
 
       @rubygem2 = create(:rubygem)
       create(:version, rubygem: @rubygem2, number: "3.0.0")
@@ -202,7 +202,7 @@ class Api::V2::VersionsControllerTest < ActionController::TestCase
       set_cache_header
 
       travel_to(Time.zone.now + 1) do
-        @rubygem.public_versions.each { |v| v.update!(indexed: false) }
+        @rubygem.public_versions.each { |v| v.update!(indexed: false, yanked_at: Time.now.utc, status: "yanked") }
       end
 
       get_show(@rubygem, "2.0.0")
@@ -254,7 +254,7 @@ class Api::V2::VersionsControllerTest < ActionController::TestCase
   context "on GET to show for a yanked gem" do
     setup do
       @rubygem = create(:rubygem)
-      create(:version, rubygem: @rubygem, indexed: false, number: "1.0.0")
+      create(:version, :yanked, rubygem: @rubygem, number: "1.0.0")
       get_show(@rubygem, "2.0.0")
     end
 

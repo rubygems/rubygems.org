@@ -14,7 +14,7 @@ class AddPublishedAtIndexToVersions < ActiveRecord::Migration[8.1]
 
       add_index :versions, :published_at,
         name: :index_versions_on_published_at,
-        where: "indexed IS TRUE",
+        where: "published_at IS NOT NULL",
         algorithm: :concurrently,
         if_not_exists: true
     ensure

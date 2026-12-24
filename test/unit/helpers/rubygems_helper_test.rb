@@ -235,7 +235,7 @@ class RubygemsHelperTest < ActionView::TestCase
   context "change_diff_link" do
     context "with yanked version" do
       setup do
-        @version = create(:version, indexed: false)
+        @version = create(:version, :yanked)
         @rubygem = @version.rubygem
       end
 

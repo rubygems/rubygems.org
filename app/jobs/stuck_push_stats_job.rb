@@ -10,7 +10,7 @@ class StuckPushStatsJob < ApplicationJob
   def perform
     stuck = Version.where(indexed: false, yanked_at: nil)
       .where(created_at: LOOKBACK.ago..Version::PUSH_GRACE_PERIOD.ago)
-      .where("status IS NULL OR status = ?", Version::PUSHING)
+      .where(status: Version::PUSHING)
       .count
 
     StatsD.gauge("push.stuck_versions", stuck)

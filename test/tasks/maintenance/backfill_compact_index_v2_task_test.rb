@@ -40,7 +40,7 @@ class Maintenance::BackfillCompactIndexV2TaskTest < ActiveSupport::TestCase
       should "enqueue UploadInfoFileJob for v2 only" do
         rubygem = create(:rubygem, name: "testgem")
         create(:version, rubygem: rubygem, number: "1.0.0", indexed: true).update_columns(info_checksum_v2: nil)
-        create(:version, rubygem: rubygem, number: "1.0.1", indexed: false)
+        create(:version, :yanked, rubygem: rubygem, number: "1.0.1")
           .update_columns(info_checksum_v2: nil, yanked_info_checksum_v2: nil)
 
         task = Maintenance::BackfillCompactIndexV2Task.new
@@ -74,7 +74,7 @@ class Maintenance::BackfillCompactIndexV2TaskTest < ActiveSupport::TestCase
 
       should "skip version that already has yanked_info_checksum_v2" do
         rubygem = create(:rubygem, name: "testgem")
-        create(:version, rubygem: rubygem, number: "1.0.0", indexed: false, yanked_info_checksum_v2: "already_set")
+        create(:version, :yanked, rubygem: rubygem, number: "1.0.0", yanked_info_checksum_v2: "already_set")
 
         task = Maintenance::BackfillCompactIndexV2Task.new
         task.process(rubygem)
@@ -95,7 +95,7 @@ class Maintenance::BackfillCompactIndexV2TaskTest < ActiveSupport::TestCase
 
       should "enqueue UploadInfoFileJob when forced and yanked_info_checksum_v2 is already set" do
         rubygem = create(:rubygem, name: "testgem")
-        create(:version, rubygem: rubygem, number: "1.0.0", indexed: false, yanked_info_checksum_v2: "already_set")
+        create(:version, :yanked, rubygem: rubygem, number: "1.0.0", yanked_info_checksum_v2: "already_set")
 
         task = Maintenance::BackfillCompactIndexV2Task.new
         task.force_upload_info_file_job = true

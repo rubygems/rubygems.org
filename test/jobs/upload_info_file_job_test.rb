@@ -90,7 +90,7 @@ class UploadInfoFileJobTest < ActiveJob::TestCase
   test "backfill_only_version: 2 persists yanked_info_checksum_v2 when last version is yanked" do
     rubygem = create(:rubygem, name: "testgem")
     create(:version, rubygem: rubygem, number: "1.0.0", indexed: true).update_columns(yanked_info_checksum_v2: nil)
-    last_version = create(:version, rubygem: rubygem, number: "1.0.1", indexed: false)
+    last_version = create(:version, :yanked, rubygem: rubygem, number: "1.0.1")
     last_version.update_columns(yanked_info_checksum_v2: nil)
 
     UploadInfoFileJob.perform_now(rubygem_name: "testgem", backfill_only_version: 2)
@@ -119,7 +119,7 @@ class UploadInfoFileJobTest < ActiveJob::TestCase
 
   test "backfill_only_version: 2 does not overwrite an already-populated yanked_info_checksum_v2" do
     rubygem = create(:rubygem, name: "testgem")
-    last_version = create(:version, rubygem: rubygem, number: "1.0.0", indexed: false, yanked_info_checksum_v2: "set-by-deletion")
+    last_version = create(:version, :yanked, rubygem: rubygem, number: "1.0.0", yanked_info_checksum_v2: "set-by-deletion")
 
     UploadInfoFileJob.perform_now(rubygem_name: "testgem", backfill_only_version: 2)
 
@@ -134,7 +134,7 @@ class UploadInfoFileJobTest < ActiveJob::TestCase
   end
 
   test "persist_backfill_checksum does not write info_checksum_v2 if indexed flipped to false mid-perform" do
-    version = create(:version, indexed: false, yanked_at: 1.minute.ago)
+    version = create(:version, :yanked, yanked_at: 1.minute.ago)
     version.update_column(:info_checksum_v2, nil)
 
     Version.any_instance.stubs(:indexed).returns(true)

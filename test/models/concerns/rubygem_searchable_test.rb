@@ -144,7 +144,7 @@ class RubygemSearchableTest < ActiveSupport::TestCase
     setup do
       example1 = create(:rubygem, name: "example_1")
       example2 = create(:rubygem, name: "example_2")
-      create(:version, :reindex, rubygem: example1, indexed: false)
+      create(:version, :yanked, :reindex, rubygem: example1)
       create(:version, :reindex, rubygem: example2)
     end
 

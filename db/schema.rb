@@ -806,7 +806,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_074110) do
     t.datetime "updated_at", precision: nil
     t.datetime "yanked_at", precision: nil
     t.string "yanked_info_checksum_v2"
-    t.string "status"
+    t.string "status", null: false
     t.datetime "published_at"
     t.index "lower((full_name)::text)", name: "index_versions_on_lower_full_name"
     t.index "lower((gem_full_name)::text)", name: "index_versions_on_lower_gem_full_name"
@@ -821,8 +821,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_074110) do
     t.index ["indexed", "yanked_at"], name: "index_versions_on_indexed_and_yanked_at"
     t.index ["number"], name: "index_versions_on_number"
     t.index ["position", "rubygem_id"], name: "index_versions_on_position_and_rubygem_id"
-    t.index ["published_at"], name: "index_versions_on_published_at", where: "(indexed IS TRUE)"
     t.index ["prerelease"], name: "index_versions_on_prerelease"
+    t.index ["published_at"], name: "index_versions_on_published_at", where: "(published_at IS NOT NULL)"
     t.index ["pusher_api_key_id"], name: "index_versions_on_pusher_api_key_id"
     t.index ["pusher_id"], name: "index_versions_on_pusher_id"
     t.index ["rubygem_id", "created_at"], name: "index_versions_on_rubygem_id_and_created_at", order: { created_at: :desc }, where: "(indexed = true)"
@@ -834,6 +834,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_074110) do
     t.index ["rubygem_id", "position"], name: "index_versions_on_rubygem_id_and_position"
     t.index ["rubygem_id", "position"], name: "index_versions_on_rubygem_id_and_position_where_latest", where: "(latest = true)"
     t.index ["rubygem_id"], name: "index_versions_on_rubygem_id_for_indexer", where: "(indexed AND (ruby_abi IS NULL))", include: ["number", "platform", "position", "prerelease", "latest"]
+    t.check_constraint "status IS NOT NULL", name: "versions_status_null"
+    t.check_constraint "status::text = ANY (ARRAY['pushing'::character varying, 'staged'::character varying, 'published'::character varying, 'yanked'::character varying]::text[])", name: "versions_status_inclusion"
   end
 
   create_table "web_hooks", id: :serial, force: :cascade do |t|
