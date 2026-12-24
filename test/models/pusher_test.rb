@@ -703,6 +703,21 @@ class PusherTest < ActiveSupport::TestCase
         assert_equal 403, @cutter.code
       end
 
+      should "reject a stranger while a version is staged and keep the owner" do
+        owner = create(:user)
+        rubygem = create(:rubygem, name: "held-gem", owners: [owner], created_at: 1.day.ago)
+        create(:version, :yanked, rubygem: rubygem, number: "1.0.0")
+        create(:version, rubygem: rubygem, number: "1.0.1", indexed: false, yanked_at: nil, status: "staged", created_at: 11.minutes.ago)
+        cutter = push_gem_named("held-gem", version: "1.0.2", api_key: create(:api_key, owner: create(:user)))
+
+        assert_no_difference [-> { Version.count }, -> { Ownership.count }] do
+          refute cutter.process
+        end
+        assert_equal 403, cutter.code
+        assert_match(/You do not have permission to push to this gem/, cutter.message)
+        assert_equal [owner], rubygem.reload.owners
+      end
+
       should "be false if api key has unexpected owner type" do
         owner = stub("owner", to_gid: nil)
         @api_key.update_columns(owner_id: 0, owner_type: "stub")
@@ -948,6 +963,54 @@ class PusherTest < ActiveSupport::TestCase
 
       refute @cutter.verify_sigstore
       assert_equal "Attestation verification failed:\nAttestation failed to validate", @cutter.message
+    end
+
+    should "reject a bad attestation before writing a version" do
+      rubygem = create(:rubygem, name: "test", owners: [@user])
+      create(:version, rubygem:, number: "0.0.1")
+      trusted_publisher = create(:oidc_rubygem_trusted_publisher, rubygem:)
+      api_key = create(:api_key, owner: trusted_publisher.trusted_publisher, scopes: %i[push_rubygem])
+      cutter = Pusher.new(api_key, gem_file)
+      cutter.stubs(:attestations).returns(
+        [
+          "media_type" => Sigstore::BundleType::BUNDLE_0_3.media_type,
+           "verification_material" => {
+             "certificate" => {
+               "rawBytes" => [build(:x509_certificate, :key_usage).to_der].pack("m0")
+             },
+             "tlogEntries" => [
+
+               "inclusionProof" => {
+                 "checkpoint" => { "envelope" => "" }
+               },
+                "canonicalizedBody" => [
+                  JSON.dump(
+                    spec: {
+                      signature: {
+                        content: {
+                          publicKey: { content: [""].pack("m0") }
+                        }
+                      },
+                      kind: "hashedrekord",
+                      apiVersion: "0.0.1"
+                    }
+                  )
+                ].pack("m0")
+
+             ]
+           },
+           "message_signature" => {}
+        ]
+      )
+      cutter.send(:sigstore_verifier).expects(:verify).with(input: anything, policy: anything, offline: true)
+        .returns Sigstore::VerificationFailure.new("Attestation failed to validate")
+
+      assert_no_difference -> { rubygem.versions.count } do
+        refute cutter.process
+      end
+
+      assert_equal 422, cutter.code
+      assert_nil Version.find_by(full_name: "test-0.0.0")
     end
   end
 
@@ -1271,7 +1334,241 @@ class PusherTest < ActiveSupport::TestCase
     end
   end
 
+  context "staged publishing" do
+    setup do
+      enable_feature(FeatureFlag::STAGED_PUBLISHING)
+    end
+
+    should "keep an upload off the install path when the gem holds releases" do
+      rubygem = create(:rubygem, name: "held-gem", owners: [@user], staged_publishing: true)
+      create(:version, rubygem:, number: "1.0.0")
+      cutter = Pusher.new(@api_key, build_gem(new_gemspec("held-gem", "1.0.1", "Gemcutter", "ruby")))
+
+      assert_no_enqueued_jobs only: Rstuf::AddJob do
+        assert_no_enqueued_jobs only: Indexer do
+          GemCachePurger.expects(:call).never
+          Fastly.expects(:purge).never
+
+          assert cutter.process
+        end
+      end
+
+      version = cutter.version.reload
+
+      assert_equal "staged", version.status
+      refute_predicate version, :indexed
+      assert_nil version.gem_download
+      assert RubygemFs.instance.get("staged/#{version.gem_file_name}")
+      assert RubygemFs.instance.get("staged/#{version.full_name}.gemspec.rz")
+      assert_nil RubygemFs.instance.get("gems/#{version.gem_file_name}")
+      assert_nil RubygemFs.instance.get("quick/Marshal.4.8/#{version.full_name}.gemspec.rz")
+      pushed = rubygem.events.where(tag: Events::RubygemEvent::VERSION_PUSHED).map { |event| event.additional.number }
+
+      refute_includes pushed, "1.0.1"
+      assert_equal 200, cutter.code
+      assert_equal "Gem version #{version.to_title} was pushed and is waiting for approval.", cutter.message
+    end
+
+    should "publish when staged publishing is off" do
+      rubygem = create(:rubygem, name: "open-gem", owners: [@user], staged_publishing: false)
+      create(:version, rubygem:, number: "1.0.0")
+      cutter = Pusher.new(@api_key, build_gem(new_gemspec("open-gem", "1.0.1", "Gemcutter", "ruby")))
+
+      assert cutter.process
+
+      version = cutter.version.reload
+
+      assert_equal "published", version.status
+      assert_predicate version, :indexed
+      assert version.gem_download
+      assert RubygemFs.instance.get("gems/#{version.gem_file_name}")
+      assert RubygemFs.instance.get("quick/Marshal.4.8/#{version.full_name}.gemspec.rz")
+      assert_nil RubygemFs.instance.get("staged/#{version.gem_file_name}")
+    end
+
+    should "publish when the feature flag is off even if the gem holds releases" do
+      rubygem = create(:rubygem, name: "flag-off-gem", owners: [@user], staged_publishing: true)
+      create(:version, rubygem:, number: "1.0.0")
+      cutter = Pusher.new(@api_key, build_gem(new_gemspec("flag-off-gem", "1.0.1", "Gemcutter", "ruby")))
+
+      disable_feature(FeatureFlag::STAGED_PUBLISHING)
+      begin
+        refute FeatureFlag.enabled?(FeatureFlag::STAGED_PUBLISHING)
+        assert cutter.process
+      ensure
+        enable_feature(FeatureFlag::STAGED_PUBLISHING)
+      end
+
+      version = cutter.version.reload
+
+      assert_equal "published", version.status
+      assert_predicate version, :indexed
+      assert RubygemFs.instance.get("gems/#{version.gem_file_name}")
+      assert_nil RubygemFs.instance.get("staged/#{version.gem_file_name}")
+    end
+
+    should "publish the first upload of a new name" do
+      cutter = Pusher.new(@api_key, build_gem(new_gemspec("brand-new-gem", "0.1.0", "Gemcutter", "ruby")))
+
+      assert cutter.process
+
+      version = cutter.version.reload
+
+      assert_equal "published", version.status
+      assert_predicate version, :indexed
+      assert RubygemFs.instance.get("gems/#{version.gem_file_name}")
+      assert_nil RubygemFs.instance.get("staged/#{version.gem_file_name}")
+    end
+
+    should "accept the same bytes again without publishing or moving the hold clock" do
+      rubygem = create(:rubygem, name: "held-gem", owners: [@user], staged_publishing: true)
+      create(:version, rubygem:, number: "1.0.0")
+      bytes = build_gem(new_gemspec("held-gem", "1.0.1", "Gemcutter", "ruby")).read
+      first = Pusher.new(@api_key, StringIO.new(bytes))
+
+      assert first.process
+
+      version = first.version.reload
+      created_at = 6.days.ago.change(usec: 0)
+      version.update_column(:created_at, created_at)
+      second = Pusher.new(@api_key, StringIO.new(bytes))
+      second.process
+      version.reload
+
+      assert_equal 200, second.code
+      assert_match(/staged/, second.message)
+      assert_equal "staged", version.status
+      refute_predicate version, :indexed
+      assert_equal created_at, version.created_at
+      assert_nil RubygemFs.instance.get("gems/#{version.gem_file_name}")
+      assert_equal 1, rubygem.versions.where(number: "1.0.1").count
+    end
+
+    should "refuse different bytes for a staged version without the unfinished push message" do
+      rubygem = create(:rubygem, name: "held-gem", owners: [@user], staged_publishing: true)
+      create(:version, rubygem:, number: "1.0.0")
+      first = Pusher.new(@api_key, build_gem(new_gemspec("held-gem", "1.0.1", "Gemcutter", "ruby")))
+
+      assert first.process
+
+      version = first.version.reload
+      replacement = Pusher.new(
+        @api_key,
+        build_gem(new_gemspec("held-gem", "1.0.1", "Gemcutter", "ruby") { |spec| spec.summary = "different bytes" })
+      )
+
+      refute replacement.process
+      version.reload
+
+      assert_equal 409, replacement.code
+      assert_match(/staged/, replacement.message)
+      refute_match(/did not finish pushing/, replacement.message)
+      refute_match(/support@rubygems.org/, replacement.message)
+      assert_equal "staged", version.status
+      assert_equal 1, rubygem.versions.where(number: "1.0.1").count
+    end
+
+    should "hold an upload found before the gem opted in" do
+      rubygem = create(:rubygem, name: "race-gem", owners: [@user], staged_publishing: false)
+      create(:version, rubygem:, number: "1.0.0")
+      cutter = Pusher.new(@api_key, build_gem(new_gemspec("race-gem", "1.0.1", "Gemcutter", "ruby")))
+
+      assert cutter.pull_spec && cutter.find
+      assert_equal "pushing", cutter.version.status
+
+      rubygem.update!(staged_publishing: true)
+
+      assert cutter.save
+
+      version = cutter.version.reload
+
+      assert_equal "staged", version.status
+      refute_predicate version, :indexed
+      assert_nil RubygemFs.instance.get("gems/#{version.gem_file_name}")
+    end
+
+    should "keep the unfinished push message for a pushing version" do
+      rubygem = create(:rubygem, name: "held-gem", owners: [@user])
+      create(:version, rubygem:, number: "1.0.1", indexed: false, status: "pushing", yanked_at: nil, created_at: 11.minutes.ago)
+      cutter = Pusher.new(@api_key, build_gem(new_gemspec("held-gem", "1.0.1", "Gemcutter", "ruby")))
+
+      refute cutter.process
+
+      assert_equal 409, cutter.code
+      assert_match(/did not finish pushing/, cutter.message)
+      assert_match(/support@rubygems.org/, cutter.message)
+      assert_equal "pushing", rubygem.versions.find_by!(number: "1.0.1").status
+    end
+
+    should "destroy the staged version when the spec upload fails" do
+      rubygem = create(:rubygem, name: "spec-fail-gem", owners: [@user], staged_publishing: true)
+      create(:version, rubygem:, number: "1.0.0")
+      cutter = Pusher.new(@api_key, build_gem(new_gemspec("spec-fail-gem", "1.0.1", "Gemcutter", "ruby")))
+      fail_spec_upload do
+        processed = cutter.process
+
+        refute processed
+      end
+
+      assert_equal 500, cutter.code
+      assert_nil Version.find_by(id: cutter.version.id)
+    end
+
+    should "restore missing staged bytes when the same push is retried" do
+      rubygem = create(:rubygem, name: "held-gem", owners: [@user], staged_publishing: true)
+      create(:version, rubygem:, number: "1.0.0")
+      bytes = build_gem(new_gemspec("held-gem", "1.0.1", "Gemcutter", "ruby")).read
+      first = Pusher.new(@api_key, StringIO.new(bytes))
+
+      assert first.process
+
+      version = first.version.reload
+      RubygemFs.instance.remove(version.staged_spec_storage_key)
+      second = Pusher.new(@api_key, StringIO.new(bytes))
+      second.process
+      version.reload
+
+      assert_equal 200, second.code
+      assert_equal "staged", version.status
+      assert_equal version.sha256, Digest::SHA2.base64digest(RubygemFs.instance.get(version.staged_gem_storage_key))
+      assert_equal version.spec_sha256, Digest::SHA2.base64digest(RubygemFs.instance.get(version.staged_spec_storage_key))
+    end
+
+    should "return 500 when missing staged bytes cannot be restored" do
+      rubygem = create(:rubygem, name: "held-gem", owners: [@user], staged_publishing: true)
+      create(:version, rubygem:, number: "1.0.0")
+      bytes = build_gem(new_gemspec("held-gem", "1.0.1", "Gemcutter", "ruby")).read
+      first = Pusher.new(@api_key, StringIO.new(bytes))
+
+      assert first.process
+
+      version = first.version.reload
+      RubygemFs.instance.remove(version.staged_spec_storage_key)
+      RubygemFs.instance.stubs(:store).raises(StandardError, "s3 down")
+      second = Pusher.new(@api_key, StringIO.new(bytes))
+
+      assert_error_reported(StandardError) do
+        refute second.process
+      end
+
+      assert_equal 500, second.code
+      assert_equal "staged", version.reload.status
+    end
+  end
+
   private
+
+  def fail_spec_upload
+    original_store = RubygemFs.instance.method(:store)
+    RubygemFs.instance.define_singleton_method(:store) do |key, body, **kwargs|
+      raise "spec upload failed" if key.end_with?(".gemspec.rz")
+
+      original_store.call(key, body, **kwargs)
+    end
+    yield
+  ensure
+    RubygemFs.instance.define_singleton_method(:store, original_store)
+  end
 
   def authorized_pusher(user, number)
     cutter = Pusher.new(create(:api_key, owner: user), build_gem(new_gemspec(@rubygem.name, number, "Gemcutter", "ruby")))

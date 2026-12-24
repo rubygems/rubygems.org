@@ -1,13 +1,12 @@
 # frozen_string_literal: true
 
-require "digest/sha2"
-
 class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   RUBYGEMS_IMPORT_DATE = Date.parse("2009-07-25")
   DEFAULT_CONTENT_ADDRESS_LENGTH = 8
   CONTENT_ADDRESS_FORMAT = /\A[0-9a-f]{#{DEFAULT_CONTENT_ADDRESS_LENGTH},64}\z/
   CONTENT_ADDRESSABLE_REQUIRED_RUBYGEMS_VERSION = ">= 4.1.0.a"
   PUSH_GRACE_PERIOD = 10.minutes
+  STAGED_EXPIRY = 7.days
   PUSHING = "pushing"
   STAGED = "staged"
   PUBLISHED = "published"
@@ -35,9 +34,10 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   before_save :create_link_verifications, if: :metadata_changed?
   before_save :update_prerelease, if: :number_changed?
   # TODO: Remove this once we move to GemDownload only
-  after_create :create_gem_download
-  after_create :record_push_event
+  after_create :create_gem_download, unless: :staged?
+  after_create :record_push_event, unless: :staged?
   before_destroy :serialize_indexed_writes_per_gem, prepend: true
+  after_save :announce_publication, if: :became_installable?
   after_save :reorder_versions, if: -> { saved_change_to_indexed? || saved_change_to_id? }
   after_save :enqueue_web_hook_jobs, if: -> { saved_change_to_indexed? && (!saved_change_to_id? || indexed?) }
   after_save :refresh_rubygem_indexed, if: -> { saved_change_to_indexed? || saved_change_to_id? }
@@ -574,6 +574,33 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
     "#{full_name}.gem"
   end
 
+  def gem_storage_key
+    "gems/#{gem_file_name}"
+  end
+
+  def spec_storage_key
+    "quick/Marshal.4.8/#{full_name}.gemspec.rz"
+  end
+
+  def staged_gem_storage_key
+    "staged/#{gem_file_name}"
+  end
+
+  def staged_spec_storage_key
+    "staged/#{full_name}.gemspec.rz"
+  end
+
+  def gem_object_metadata
+    {
+      "gem" => rubygem.name, "version" => number, "platform" => platform,
+      "surrogate-key" => "gem/#{rubygem.name}", "sha256" => sha256
+    }
+  end
+
+  def staged_route_params
+    { platform: platformed? ? platform : nil, ruby_abi: ruby_abi }
+  end
+
   def content_addressable?
     platformed? && ruby_abi.present?
   end
@@ -764,6 +791,15 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
       verification = verifications.fetch(uri) { rubygem.link_verifications.create_or_find_by!(uri:) }
       verification.retry_if_needed
     end
+  end
+
+  def became_installable?
+    indexed? && status == PUBLISHED && saved_change_to_status&.first == STAGED
+  end
+
+  def announce_publication
+    create_gem_download unless gem_download
+    record_push_event
   end
 
   def record_push_event

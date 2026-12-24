@@ -45,6 +45,12 @@ Rails.application.configure do # rubocop:disable Metrics/BlockLength
       class: "SyncAdvisoriesJob",
       set: { priority: 10 },
       description: "Syncing security advisories every hour"
+    },
+    expire_staged_versions: {
+      cron: "every hour",
+      class: "ExpireStagedVersionsJob",
+      set: { priority: 10 },
+      description: "Deleting staged versions older than seven days every hour"
     }
   }
 

@@ -464,6 +464,7 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
     versions_to_yank.indexed.find_each do |version|
       security_user.deletions.create!(version: version, force:)
     end
+    versions_to_yank.staged.find_each { |version| StagedPublish.new(version).discard }
   end
 
   def linkable_verification_uri
@@ -509,7 +510,8 @@ class Rubygem < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def bulk_reorder_versions
-    version_numbers = reload.versions.pluck(:id, :number)
+    version_numbers = reload.versions.not_staged.pluck(:id, :number)
+    return if version_numbers.empty?
     # Equal versions spelled differently, such as 1.0 and 1.0.0 on different
     # platforms, share a position, like builds of the same number do.
     numbers = version_numbers.to_h { |_, number| [number, Gem::Version.new(number)] }
