@@ -470,6 +470,13 @@ class RubygemTest < ActiveSupport::TestCase
       assert_nil @rubygem.reload.most_recent_version
     end
 
+    should "leave the published release at position 0 when a higher version is staged" do
+      published = create(:version, rubygem: @rubygem, number: "1.0.0")
+      create(:version, rubygem: @rubygem, number: "2.0.0", indexed: false, status: "staged")
+
+      assert_equal 0, published.reload.position
+    end
+
     should "return the ruby version for most_recent if one exists" do
       create(:version,
         rubygem: @rubygem,
@@ -1361,6 +1368,14 @@ class RubygemTest < ActiveSupport::TestCase
         refute_predicate @rubygem, :new_record?
         assert_predicate @rubygem.versions, :present?
       end
+
+      should "keep staged publishing when the gem specification is saved" do
+        @rubygem.update!(staged_publishing: true)
+
+        @rubygem.update_attributes_from_gem_specification!(@version, @specification)
+
+        assert @rubygem.reload.staged_publishing
+      end
     end
 
     context "from a Gem::Specification with metadata with links" do
@@ -1822,18 +1837,32 @@ class RubygemTest < ActiveSupport::TestCase
       refute_predicate @version_three, :yanked?
     end
 
-    should "yank the published version and leave pushing and staged rows" do
+    should "yank the published version and discard staged rows without a yank" do
+      RubygemFs.mock!
       pushing = create(:version, rubygem: @rubygem, indexed: false, yanked_at: nil, status: "pushing", created_at: 11.minutes.ago)
       staged = create(:version, rubygem: @rubygem, indexed: false, yanked_at: nil, status: "staged", created_at: 2.days.ago)
+      RubygemFs.instance.store(staged.staged_gem_storage_key, "held")
+      RubygemFs.instance.store(staged.staged_spec_storage_key, "spec")
 
       @rubygem.yank_versions!
 
       assert_predicate @version_one.reload, :yanked?
       assert_equal "yanked", @version_one.status
       assert_equal "pushing", pushing.reload.status
-      assert_equal "staged", staged.reload.status
       assert_nil pushing.deletion
-      assert_nil staged.deletion
+      assert_nil Version.find_by(id: staged.id)
+      assert_nil RubygemFs.instance.get(staged.staged_gem_storage_key)
+      assert_nil RubygemFs.instance.get(staged.staged_spec_storage_key)
+      assert_equal 0, Deletion.where(rubygem: @rubygem.name, number: staged.number).count
+    end
+
+    should "leave staged rows when yanking one published version" do
+      staged = create(:version, rubygem: @rubygem, indexed: false, yanked_at: nil, status: "staged", created_at: 2.days.ago)
+
+      @rubygem.yank_versions!(version_id: @version_one.id)
+
+      assert_predicate @version_one.reload, :yanked?
+      assert_equal "staged", staged.reload.status
     end
   end
 
