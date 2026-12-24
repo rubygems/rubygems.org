@@ -84,4 +84,72 @@ class Api::RubygemPolicyTest < ApiPolicyTestCase
     should_require_rubygem_scope scope, action
     should_delegate_to_policy scope, action, RubygemPolicy
   end
+
+  context "#update_staged_publishing?" do
+    scope = :approve_rubygem
+    action = :update_staged_publishing?
+
+    should_require_user_key scope, action
+    should_require_scope scope, action
+    should_require_rubygem_scope scope, action
+
+    should "deny an OIDC role key" do
+      api_key = key_with_scope(scope)
+      create(:oidc_id_token, api_key:, api_key_role: create(:oidc_api_key_role, user: @owner))
+
+      refute_authorized api_key, action, I18n.t(:api_key_forbidden)
+    end
+  end
+
+  context "#approve_staged_version?" do
+    scope = :approve_rubygem
+    action = :approve_staged_version?
+
+    should_require_user_key scope, action
+    should_require_mfa scope, action
+    should_require_scope scope, action
+    should_require_rubygem_scope scope, action
+
+    should "deny an OIDC role key" do
+      api_key = key_with_scope(scope)
+      create(:oidc_id_token, api_key:, api_key_role: create(:oidc_api_key_role, user: @owner))
+
+      refute_authorized api_key, action, I18n.t(:api_key_forbidden)
+    end
+  end
+
+  context "#download_staged_version?" do
+    should "allow a user key that can push" do
+      assert_authorized key_with_scope(:push_rubygem), :download_staged_version?
+    end
+
+    should "deny a trusted publisher key" do
+      refute_authorized trusted_publisher_key(:push_rubygem), :download_staged_version?, I18n.t(:api_key_forbidden)
+    end
+
+    should "deny an OIDC role key" do
+      api_key = key_with_scope(:push_rubygem)
+      create(:oidc_id_token, api_key:, api_key_role: create(:oidc_api_key_role, user: @owner))
+
+      refute_authorized api_key, :download_staged_version?, I18n.t(:api_key_forbidden)
+    end
+
+    should "allow a push key scoped to this gem" do
+      assert_authorized key_with_scope(:push_rubygem, rubygem: @rubygem), :download_staged_version?
+    end
+
+    should "allow an approve key scoped to this gem" do
+      assert_authorized key_with_scope(:approve_rubygem, rubygem: @rubygem), :download_staged_version?
+    end
+
+    should "deny a push key scoped to another gem" do
+      other = create(:rubygem, owners: [@owner])
+
+      refute_authorized key_with_scope(:push_rubygem, rubygem: other), :download_staged_version?
+    end
+
+    should "deny a show_dashboard key" do
+      refute_authorized key_with_scope(:show_dashboard), :download_staged_version?
+    end
+  end
 end

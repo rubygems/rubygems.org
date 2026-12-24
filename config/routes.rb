@@ -89,6 +89,15 @@ Rails.application.routes.draw do
         end
         constraints rubygem_id: Patterns::ROUTE_PATTERN do
           resource :owners, only: %i[show create update destroy]
+          resource :staged_publishing, only: :update, controller: "staged_publishing"
+          resources :staged_versions, only: :show, param: :number, controller: "staged_versions", format: false, constraints: {
+            number: /#{Gem::Version::VERSION_PATTERN}/o
+          } do
+            member do
+              post :approve
+              delete :reject
+            end
+          end
           resources :trusted_publishers, controller: 'oidc/rubygem_trusted_publishers', only: %i[index create destroy show]
         end
       end

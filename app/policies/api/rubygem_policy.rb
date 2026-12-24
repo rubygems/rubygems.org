@@ -42,10 +42,36 @@ class Api::RubygemPolicy < Api::ApplicationPolicy
       user_authorized?(rubygem, :remove_owner?)
   end
 
+  def update_staged_publishing?
+    return deny(t(:api_key_forbidden)) unless plain_user_key?
+
+    api_key_scope?(:approve_rubygem, rubygem)
+  end
+
+  def approve_staged_version?
+    return deny(t(:api_key_forbidden)) unless plain_user_key?
+
+    mfa_requirement_satisfied?(rubygem) &&
+      api_key_scope?(:approve_rubygem, rubygem)
+  end
+
+  def download_staged_version?
+    return deny(t(:api_key_forbidden)) unless plain_user_key?
+    return true if api_key.scope?(:push_rubygem, rubygem) || api_key.scope?(:approve_rubygem, rubygem)
+
+    deny(t(:api_key_insufficient_scope))
+  end
+
   def configure_trusted_publishers?
     user_api_key? &&
       mfa_requirement_satisfied?(rubygem) &&
       api_key_scope?(:configure_trusted_publishers, rubygem) &&
       user_authorized?(rubygem, :configure_trusted_publishers?)
+  end
+
+  private
+
+  def plain_user_key?
+    api_key.user? && api_key.oidc_id_token.nil?
   end
 end
