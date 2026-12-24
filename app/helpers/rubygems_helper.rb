@@ -47,7 +47,7 @@ module RubygemsHelper
   end
 
   def simple_markup(text)
-    if /^==+ [A-Z]/.match?(text)
+    if /^=+[ \t]+\S|^[ \t]*(?:[*+-]|\d+\.)[ \t]+\S/.match?(text)
       sanitize RDoc::Markup.new.convert(text, RDoc::Markup::ToHtml.new(pipe: true))
     else
       tag.p(escape_once(sanitize(text.strip)))
