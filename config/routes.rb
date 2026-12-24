@@ -230,6 +230,15 @@ Rails.application.routes.draw do
         get 'resend_confirmation', to: 'owners#resend_confirmation', as: :resend_confirmation, on: :collection
       end
       resources :trusted_publishers, controller: 'oidc/rubygem_trusted_publishers', only: %i[index create destroy new]
+      resource :staged_publishing, only: %i[show update], controller: "staged_publishing"
+      resources :staged_versions, only: :show, param: :number, controller: "staged_versions", format: false, constraints: {
+        number: /#{Gem::Version::VERSION_PATTERN}/o
+      } do
+        member do
+          post :approve
+          delete :reject
+        end
+      end
 
       collection do
         get "transfer", to: redirect("/gems/transfer/organization")

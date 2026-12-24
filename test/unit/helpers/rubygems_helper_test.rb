@@ -260,4 +260,24 @@ class RubygemsHelperTest < ActionView::TestCase
       end
     end
   end
+
+  context "rubygem_staged_publishing_link" do
+    setup do
+      @rubygem = create(:rubygem)
+    end
+
+    should "hide the link when staged publishing is off" do
+      assert_nil rubygem_staged_publishing_link(@rubygem)
+    end
+
+    should "link to staged publishing when the feature is on" do
+      enable_feature(FeatureFlag::STAGED_PUBLISHING)
+
+      expected_link = link_to "Staged publishing",
+        rubygem_staged_publishing_path(@rubygem.slug),
+        class: RubygemsHelper::ASIDE_LINK_CLASSES
+
+      assert_equal expected_link, rubygem_staged_publishing_link(@rubygem)
+    end
+  end
 end

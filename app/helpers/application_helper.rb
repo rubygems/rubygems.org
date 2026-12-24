@@ -122,4 +122,8 @@ module ApplicationHelper
   def organizations_enabled?(user)
     FeatureFlag.enabled?(FeatureFlag::ORGANIZATIONS, user)
   end
+
+  def staged_publishing_enabled?
+    FeatureFlag.enabled?(FeatureFlag::STAGED_PUBLISHING)
+  end
 end

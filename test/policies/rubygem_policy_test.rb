@@ -156,4 +156,33 @@ class RubygemPolicyTest < PolicyTestCase
       refute_authorized policy!(nil), :transfer_gem?
     end
   end
+
+  context "#show_staged_publishing?" do
+    should "allow any gem owner including maintainers" do
+      assert_authorized policy!(@owner), :show_staged_publishing?
+      assert_authorized policy!(@maintainer), :show_staged_publishing?
+      refute_authorized policy!(@user), :show_staged_publishing?
+      refute_authorized policy!(nil), :show_staged_publishing?
+    end
+
+    should "allow anyone with access to the gem" do
+      assert_authorized org_policy!(@org_owner), :show_staged_publishing?
+      assert_authorized org_policy!(@org_admin), :show_staged_publishing?
+      assert_authorized org_policy!(@org_maintainer), :show_staged_publishing?
+      assert_authorized org_policy!(@owner), :show_staged_publishing?
+      assert_authorized org_policy!(@maintainer), :show_staged_publishing?
+
+      refute_authorized org_policy!(@user), :show_staged_publishing?
+      refute_authorized org_policy!(nil), :show_staged_publishing?
+    end
+  end
+
+  context "#manage_staged_publishing?" do
+    should "allow any gem owner including maintainers" do
+      assert_authorized policy!(@owner), :manage_staged_publishing?
+      assert_authorized policy!(@maintainer), :manage_staged_publishing?
+      refute_authorized policy!(@user), :manage_staged_publishing?
+      refute_authorized policy!(nil), :manage_staged_publishing?
+    end
+  end
 end

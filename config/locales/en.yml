@@ -220,6 +220,7 @@ en:
       index_rubygems: Index rubygems
       push_rubygem: Push rubygem
       yank_rubygem: Yank rubygem
+      approve_rubygem: Approve rubygem
       add_owner: Add owner
       remove_owner: Remove owner
       access_webhooks: Access webhooks
@@ -779,6 +780,35 @@ en:
   organization_onboardings:
     confirm:
       success: Organization onboarded successfully!
+  staged_publishing:
+    show:
+      title: Staged publishing
+      info: hold new releases until another approval
+      setting_title: Hold releases
+      enabled_status: Staged publishing is enabled. New uploads stay off the install path until approved.
+      disabled_status: Staged publishing is disabled. New uploads publish immediately.
+      enable: Enable staged publishing
+      disable: Disable staged publishing
+      held_versions: Held versions
+      none_held: No versions are currently held.
+      held_since: "Held since %{time}"
+      download: Download
+      approve: Approve
+      reject: Reject
+      confirm_reject: Reject this held version and free its number?
+    update:
+      enabled: Staged publishing is enabled.
+      disabled: Staged publishing is disabled.
+      never_published: Staged publishing can be enabled only for a gem that has already been published.
+      unavailable: Staged publishing is not available.
+  staged_versions:
+    missing: This staged version could not be found.
+    not_staged: This version is not staged.
+    missing_version: "The version %{number} does not exist."
+    discarded: "Version %{version} was rejected."
+    published: "Version %{version} was published."
+    mismatch: The staged gem no longer matches the uploaded bytes.
+    failed: The staged version could not be published.
   owners:
     edit:
       role: Role
@@ -943,6 +973,7 @@ en:
             name: "OIDC: %{name}"
             new: "OIDC: Create"
         trusted_publishers: Trusted publishers
+        staged_publishing: Staged publishing
     reserved:
       reserved_namespace: This namespace is reserved by rubygems.org.
     dependencies:

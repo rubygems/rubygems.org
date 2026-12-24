@@ -148,6 +148,13 @@ module RubygemsHelper
       security_events_rubygem_path(rubygem.slug), class: ASIDE_LINK_CLASSES
   end
 
+  def rubygem_staged_publishing_link(rubygem)
+    return unless staged_publishing_enabled?
+
+    link_to t("rubygems.aside.links.staged_publishing"),
+      rubygem_staged_publishing_path(rubygem.slug), class: ASIDE_LINK_CLASSES
+  end
+
   def clickgems_analytics_link(rubygem)
     link_to t("rubygems.aside.links.analytics"),
       "https://clickgems.clickhouse.com/dashboard/#{rubygem.name}",
