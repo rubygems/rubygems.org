@@ -7,14 +7,14 @@ ruby file: ".ruby-version"
 gem "rails", "~> 8.1.4.1"
 gem "rails-i18n", "~> 8.1.2"
 
-gem "aws-sdk-s3", "~> 1.248"
-gem "aws-sdk-sqs", "~> 1.133"
-gem "aws_advanced_ruby_driver_wrapper", "~> 1.1.0", require: "aws_advanced_ruby_driver_wrapper/postgresql"
+gem "aws-sdk-s3", "~> 1.249"
+gem "aws-sdk-sqs", "~> 1.134"
+gem "aws_advanced_ruby_driver_wrapper", "~> 1.2.0", require: "aws_advanced_ruby_driver_wrapper/postgresql"
 gem "bootsnap", "~> 1.27"
 gem "clearance", "~> 2.12"
 # Pinned: verify any change against production ElastiCache memcached (1.6.22), below Dalli 5.1+'s documented 1.6.27 minimum.
 gem "dalli", "5.5.1"
-gem "datadog", "~> 2.49"
+gem "datadog", "~> 2.50"
 gem "dogstatsd-ruby", "~> 5.7"
 gem "google-protobuf", "~> 4.37"
 gem "faraday", "~> 2.16"
@@ -106,7 +106,7 @@ group :assets, :development do
 end
 
 group :development, :test do
-  gem "debug", "~> 1.11", require: "debug/prelude"
+  gem "debug", "~> 1.12", require: "debug/prelude"
   gem "factory_bot_rails", "~> 6.5"
   gem "dotenv-rails", "~> 3.2"
   gem "lookbook", "~> 2.3"
