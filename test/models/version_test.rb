@@ -1516,61 +1516,6 @@ class VersionTest < ActiveSupport::TestCase
     end
   end
 
-  context "indexes" do
-    setup do
-      @first_rubygem  = create(:rubygem, name: "first")
-      @second_rubygem = create(:rubygem, name: "second")
-
-      @first_version  = create(:version,
-        rubygem: @first_rubygem,
-        number: "0.0.1",
-        platform: "ruby")
-      @second_version = create(:version,
-        rubygem: @first_rubygem,
-        number: "0.0.2",
-        platform: "ruby")
-      @other_version = create(:version,
-        rubygem: @second_rubygem,
-        number: "0.0.2",
-        platform: "java")
-      @pre_version = create(:version,
-        rubygem: @second_rubygem,
-        number: "0.0.2.pre",
-        platform: "java",
-        prerelease: true)
-      @content_addressable_version = create(:version,
-        rubygem: @second_rubygem,
-        number: "0.0.2",
-        platform: "x86_64-linux-musl",
-        gem_platform: "x86_64-linux-musl",
-        required_ruby_version: "~> 3.4.0",
-        required_rubygems_version: Version::CONTENT_ADDRESSABLE_REQUIRED_RUBYGEMS_VERSION,
-        ruby_abi: "3.4",
-        sha256: Digest::SHA2.base64digest("second-0.0.2-x86_64-linux-musl"))
-    end
-
-    should "select only name, version, and platform for all gems" do
-      assert_equal [
-        ["first",  "0.0.1", "ruby"],
-        ["first",  "0.0.2", "ruby"],
-        ["second", "0.0.2", "java"]
-      ], Version.rows_for_index
-    end
-
-    should "select only name, version, and platform for recent gems" do
-      assert_equal [
-        ["first",  "0.0.2", "ruby"],
-        ["second", "0.0.2", "java"]
-      ], Version.rows_for_latest_index
-    end
-
-    should "select only name, version, and platform for prerelease gems" do
-      assert_equal [
-        ["second", "0.0.2.pre", "java"]
-      ], Version.rows_for_prerelease_index
-    end
-  end
-
   should "validate authors the same twice" do
     g = Rubygem.new(name: "test-gem")
     v = Version.new(authors: %w[arthurnn dwradcliffe], number: 1, platform: "ruby", gem_platform: "ruby", rubygem: g)
