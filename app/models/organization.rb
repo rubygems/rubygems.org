@@ -16,6 +16,7 @@ class Organization < ApplicationRecord
   has_many :users, through: :memberships
   has_many :push_notifiable_members, ->(org) { org.users.push_notifiable_members }, through: :memberships, source: :user
   has_many :rubygems, dependent: :nullify
+  has_many :domains, class_name: "OrganizationDomain", inverse_of: :organization, dependent: :destroy
   has_many :gem_name_reservations, dependent: :destroy
   has_many :organization_teams, dependent: :destroy do
     def find_by_case_insensitive_handle!(handle)
@@ -70,6 +71,10 @@ class Organization < ApplicationRecord
 
   def flipper_id
     "org:#{handle}"
+  end
+
+  def domains_enabled?
+    FeatureFlag.enabled?(FeatureFlag::ORGANIZATION_DOMAINS, self)
   end
 
   def gem_name_reservations_unlimited?

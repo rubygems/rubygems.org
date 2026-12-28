@@ -3,6 +3,7 @@
 class FeatureFlag
   ORGANIZATIONS = :organizations
   ORGANIZATION_TEAMS = :organization_teams
+  ORGANIZATION_DOMAINS = :organization_domains
   CONTENT_ADDRESSABLE_GEM_PUSHES = :content_addressable_gem_pushes
   UNLIMITED_GEM_NAME_RESERVATIONS = :unlimited_gem_name_reservations
 
