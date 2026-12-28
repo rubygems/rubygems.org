@@ -17,7 +17,7 @@ AllCops:
   DisplayCopNames: true
   DisplayStyleGuide: true
   ParserEngine: parser_prism
-  TargetRubyVersion: 4.0
+  TargetRubyVersion: 4.1
   NewCops: enable
 
 FactoryBot/RepeatedNestedCreate:
