@@ -7,6 +7,8 @@
 - For security-sensitive changes, exercise the actual security gate with
   relevant allowed and denied cases. For denials, assert both the response
   and absence of unauthorized state changes and unauthorized side effects.
+- Check how job changes affect jobs already queued at deploy.
+- Benchmark query changes against the latest public database dump.
 - `script/load-pg-dump` drops and recreates its target database without
   confirmation. Ensure Rails targets the same database, host,
   and port before running it.
