@@ -385,7 +385,7 @@ class RubygemTest < ActiveSupport::TestCase
         2.times do
           @rubygem.reorder_versions
 
-          assert_equal [[@rubygem.name, preferred.number, "ruby"]], @rubygem.versions.rows_for_latest_index
+          assert_equal [[preferred.number, "ruby"]], @rubygem.versions.indexed.latest.where(ruby_abi: nil).pluck(:number, :platform)
           assert_equal [preferred.id], @rubygem.versions.latest.pluck(:id)
         end
       end

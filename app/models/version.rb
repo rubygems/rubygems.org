@@ -203,31 +203,18 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
     order(created_at: :desc)
   end
 
-  def self.rows_for_index
-    joins(:rubygem)
-      .indexed
-      .release
-      .where(ruby_abi: nil)
-      .order("rubygems.name asc, position desc")
-      .pluck("rubygems.name", :number, :platform)
-  end
+  def self.rows_for_indexes
+    rows = connection.select_rows(indexed.where(ruby_abi: nil).select(:rubygem_id, :number, :platform, :position, :prerelease, :latest).to_sql)
+    names = Rubygem.order(:name).pluck(:id, :name)
+    rank_by_id = names.each_with_index.to_h { |(id, _), rank| [id, rank] }
 
-  def self.rows_for_latest_index
-    joins(:rubygem)
-      .indexed
-      .latest
-      .where(ruby_abi: nil)
-      .order("rubygems.name asc, position desc")
-      .pluck("rubygems.name", :number, :platform)
-  end
-
-  def self.rows_for_prerelease_index
-    joins(:rubygem)
-      .indexed
-      .prerelease
-      .where(ruby_abi: nil)
-      .order("rubygems.name asc, position desc")
-      .pluck("rubygems.name", :number, :platform)
+    rows.each { |row| row[0] = rank_by_id[row[0]] }
+    rows.select!(&:first)
+    rows.sort_by! { |row| (row[0] << 32) - row[3] }
+    rows.each do |row|
+      row[0] = names[row[0]][1]
+      row.delete_at(3)
+    end
   end
 
   # This method returns the new versions for brand new rubygems

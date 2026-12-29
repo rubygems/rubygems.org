@@ -44,16 +44,18 @@ class Indexer < ApplicationJob
   end
 
   def update_index
+    latest = prerelease = nil
     trace("gemcutter.indexer.index", resource: "specs.4.8.gz") do
-      upload("specs.4.8.gz", specs_index)
+      specs, latest, prerelease = split_indexes(Version.rows_for_indexes)
+      upload("specs.4.8.gz", specs)
       log "Uploaded all specs index"
     end
     trace("gemcutter.indexer.index", resource: "latest_specs.4.8.gz") do
-      upload("latest_specs.4.8.gz", latest_index)
+      upload("latest_specs.4.8.gz", latest)
       log "Uploaded latest specs index"
     end
     trace("gemcutter.indexer.index", resource: "prerelease_specs.4.8.gz") do
-      upload("prerelease_specs.4.8.gz", prerelease_index)
+      upload("prerelease_specs.4.8.gz", prerelease)
       log "Uploaded prerelease specs index"
     end
   end
@@ -62,30 +64,25 @@ class Indexer < ApplicationJob
     log "Purged index urls from fastly" if Fastly.purge_key("full-index")
   end
 
-  def minimize_specs(data)
-    names     = Hash.new { |h, k| h[k] = k }
-    versions  = Hash.new { |h, k| h[k] = Gem::Version.new(k) }
+  def split_indexes(data)
+    versions  = Hash.new { |h, k| h[k] = Gem::Version.new(k.strip) }
     platforms = Hash.new { |h, k| h[k] = k }
+    specs = []
+    latest = []
+    prerelease = []
 
     data.each do |row|
-      row[0] = names[row[0]]
-      row[1] = versions[row[1].strip]
+      is_latest = row.pop
+      is_prerelease = row.pop
+      row[1] = versions[row[1]]
       row[2] = platforms[row[2]]
+
+      specs << row if is_prerelease == false
+      prerelease << row if is_prerelease
+      latest << row if is_latest
     end
 
-    data
-  end
-
-  def specs_index
-    minimize_specs Version.rows_for_index
-  end
-
-  def latest_index
-    minimize_specs Version.rows_for_latest_index
-  end
-
-  def prerelease_index
-    minimize_specs Version.rows_for_prerelease_index
+    [specs, latest, prerelease]
   end
 
   def log(message)
