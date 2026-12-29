@@ -135,7 +135,7 @@ you can use this repository's DevContainer configuration.
 
 ### Installing ruby, gem dependencies, and setting up the database
 
-* Use Ruby 4.1.x
+* Use Ruby 4.0.x
   * See: [Ruby install instructions](https://www.ruby-lang.org/en/downloads/).
   * `.ruby-version` is present and can be used.
 * Use Rubygems 3.6.x
