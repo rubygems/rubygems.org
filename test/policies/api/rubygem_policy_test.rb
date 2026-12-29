@@ -90,6 +90,7 @@ class Api::RubygemPolicyTest < ApiPolicyTestCase
     action = :update_staged_publishing?
 
     should_require_user_key scope, action
+    should_require_mfa scope, action
     should_require_scope scope, action
     should_require_rubygem_scope scope, action
 
@@ -119,6 +120,8 @@ class Api::RubygemPolicyTest < ApiPolicyTestCase
   end
 
   context "#download_staged_version?" do
+    should_require_mfa :push_rubygem, :download_staged_version?
+
     should "allow a user key that can push" do
       assert_authorized key_with_scope(:push_rubygem), :download_staged_version?
     end

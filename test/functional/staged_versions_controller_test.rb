@@ -126,6 +126,18 @@ class StagedVersionsControllerTest < ActionController::TestCase
       assert_still_staged
     end
 
+    should "refuse approve when the gem requires MFA and the owner has MFA disabled" do
+      @rubygem.versions.find_by!(number: "1.0.0").update!(metadata: { "rubygems_mfa_required" => "true" })
+
+      assert_no_enqueued_jobs only: Rstuf::AddJob do
+        post :approve, params: version_params
+      end
+
+      assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
+      assert_equal I18n.t("staged_publishing.mfa_required"), flash[:alert]
+      assert_still_staged
+    end
+
     should "redirect when publishing finds the version is no longer staged" do
       StagedPublish.any_instance.stubs(:publish).returns(false)
       StagedPublish.any_instance.stubs(:message).returns(I18n.t("staged_versions.not_staged"))
@@ -157,6 +169,17 @@ class StagedVersionsControllerTest < ActionController::TestCase
       assert_equal I18n.t("staged_versions.not_staged"), flash[:alert]
       assert_still_staged
     end
+
+    should "refuse reject when the gem requires MFA and the owner has MFA disabled" do
+      @rubygem.versions.find_by!(number: "1.0.0").update!(metadata: { "rubygems_mfa_required" => "true" })
+
+      delete :reject, params: version_params
+
+      assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
+      assert_equal I18n.t("staged_publishing.mfa_required"), flash[:alert]
+      assert_held_staged_bytes
+      assert_still_staged
+    end
   end
 
   context "when unverified" do
@@ -183,6 +206,14 @@ class StagedVersionsControllerTest < ActionController::TestCase
       assert_equal HELD_GEM, RubygemFs.instance.get(@version.staged_gem_storage_key)
       assert_still_staged
     end
+
+    should "not reject without verification" do
+      delete :reject, params: version_params
+
+      assert_redirected_to verify_session_path
+      assert_held_staged_bytes
+      assert_still_staged
+    end
   end
 
   context "when a stranger is verified" do
@@ -197,6 +228,14 @@ class StagedVersionsControllerTest < ActionController::TestCase
       end
 
       assert_redirected_to rubygem_path(@rubygem.slug)
+      assert_still_staged
+    end
+
+    should "refuse reject" do
+      delete :reject, params: version_params
+
+      assert_redirected_to rubygem_path(@rubygem.slug)
+      assert_held_staged_bytes
       assert_still_staged
     end
 
@@ -241,6 +280,14 @@ class StagedVersionsControllerTest < ActionController::TestCase
       assert_equal HELD_GEM, RubygemFs.instance.get(@version.staged_gem_storage_key)
       assert_still_staged
     end
+
+    should "send reject to sign in" do
+      delete :reject, params: version_params
+
+      assert_redirected_to sign_in_path
+      assert_held_staged_bytes
+      assert_still_staged
+    end
   end
 
   private
@@ -277,5 +324,10 @@ class StagedVersionsControllerTest < ActionController::TestCase
     refute_predicate @version, :indexed
     assert_nil RubygemFs.instance.get("gems/#{@version.gem_file_name}")
     assert_nil RubygemFs.instance.get("quick/Marshal.4.8/#{@version.full_name}.gemspec.rz")
+  end
+
+  def assert_held_staged_bytes
+    assert_equal HELD_GEM, RubygemFs.instance.get(@version.staged_gem_storage_key)
+    assert_equal HELD_SPEC, RubygemFs.instance.get(@version.staged_spec_storage_key)
   end
 end

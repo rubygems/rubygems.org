@@ -126,6 +126,16 @@ class StagedPublishingControllerTest < ActionController::TestCase
         end
       end
 
+      should "refuse enable when the gem requires MFA and the owner has MFA disabled" do
+        @rubygem.versions.find_by!(number: "1.0.0").update!(metadata: { "rubygems_mfa_required" => "true" })
+
+        patch :update, params: { rubygem_id: @rubygem.name, enabled: "true" }
+
+        assert_redirected_to rubygem_staged_publishing_path(@rubygem.slug)
+        refute @rubygem.reload.staged_publishing
+        assert_equal I18n.t("staged_publishing.mfa_required"), flash[:alert]
+      end
+
       should "refuse enable for a stranger" do
         stranger = create(:user)
         verified_sign_in_as(stranger)

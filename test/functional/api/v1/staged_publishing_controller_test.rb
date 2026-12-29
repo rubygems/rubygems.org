@@ -120,6 +120,18 @@ class Api::V1::StagedPublishingControllerTest < ActionController::TestCase
       assert @rubygem.reload.staged_publishing
     end
 
+    should "refuse enable when the gem requires MFA and the owner has MFA disabled" do
+      create(:version, rubygem: @rubygem, number: "1.0.0", status: "published",
+                       metadata: { "rubygems_mfa_required" => "true" })
+      @owner.disable_totp!
+
+      patch :update, params: { rubygem_id: @rubygem.name, enabled: true }
+
+      assert_response :forbidden
+      assert_includes response.body, I18n.t("multifactor_auths.api.mfa_required")
+      refute @rubygem.reload.staged_publishing
+    end
+
     should "allow an owner who has not enabled MFA" do
       owner = create(:user)
       rubygem = create(:rubygem, owners: [owner])

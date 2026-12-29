@@ -1547,7 +1547,8 @@ class VersionTest < ActiveSupport::TestCase
     g1 = Rubygem.create(name: "test-gem-733.t")
     Version.create(authors: %w[arthurnn dwradcliffe], number: "0.0.1", platform: "ruby", gem_platform: "ruby", rubygem: g1, status: "published")
     g2 = Rubygem.create(name: "test-gem")
-    v2 = Version.new(authors: %w[arthurnn dwradcliffe], number: "733.t-0.0.1", platform: "ruby", gem_platform: "ruby", rubygem: g2, status: "published")
+    v2 = Version.new(authors: %w[arthurnn dwradcliffe], number: "733.t-0.0.1",
+                     platform: "ruby", gem_platform: "ruby", rubygem: g2, status: "published")
 
     refute_predicate v2, :valid?
     assert_equal %i[full_name gem_full_name number], v2.errors.attribute_names

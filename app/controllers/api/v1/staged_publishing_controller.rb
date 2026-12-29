@@ -3,14 +3,11 @@
 class Api::V1::StagedPublishingController < Api::BaseController
   before_action :authenticate_with_api_key
   before_action :find_rubygem
+  before_action :verify_ownership
+  before_action :verify_with_otp
 
   def update
     authorize @rubygem, :update_staged_publishing?
-    unless @rubygem.owned_by?(@api_key.user)
-      render_forbidden "You do not have permission to change staged publishing for this gem."
-      return
-    end
-    return unless fresh_otp?
 
     enabling = ActiveModel::Type::Boolean.new.cast(params.expect(:enabled))
     if enabling
@@ -33,5 +30,13 @@ class Api::V1::StagedPublishingController < Api::BaseController
       @rubygem.update!(staged_publishing: enabling)
     end
     render plain: enabling ? "Staged publishing is enabled." : "Staged publishing is disabled."
+  end
+
+  private
+
+  def verify_ownership
+    return if @rubygem.owned_by?(@api_key.user)
+
+    render_forbidden "You do not have permission to change staged publishing for this gem."
   end
 end

@@ -45,7 +45,8 @@ class Api::RubygemPolicy < Api::ApplicationPolicy
   def update_staged_publishing?
     return deny(t(:api_key_forbidden)) unless plain_user_key?
 
-    api_key_scope?(:approve_rubygem, rubygem)
+    mfa_requirement_satisfied?(rubygem) &&
+      api_key_scope?(:approve_rubygem, rubygem)
   end
 
   def approve_staged_version?
@@ -57,6 +58,7 @@ class Api::RubygemPolicy < Api::ApplicationPolicy
 
   def download_staged_version?
     return deny(t(:api_key_forbidden)) unless plain_user_key?
+    return false unless mfa_requirement_satisfied?(rubygem)
     return true if api_key.scope?(:push_rubygem, rubygem) || api_key.scope?(:approve_rubygem, rubygem)
 
     deny(t(:api_key_insufficient_scope))

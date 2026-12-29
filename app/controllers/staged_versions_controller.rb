@@ -6,6 +6,7 @@ class StagedVersionsController < ApplicationController
   before_action :find_rubygem
   verify_session_before only: %i[show approve reject]
   before_action :authorize_staged_publishing
+  before_action :verify_mfa_requirement
   before_action :find_staged_version
 
   rescue_from(Pundit::NotAuthorizedError) do |e|
@@ -45,7 +46,7 @@ class StagedVersionsController < ApplicationController
   end
 
   def authorize_staged_publishing
-    authorize @rubygem, :show_staged_publishing?
+    authorize @rubygem, :manage_staged_publishing?
   end
 
   def find_staged_version
@@ -62,5 +63,11 @@ class StagedVersionsController < ApplicationController
 
   def verify_session_redirect_path
     rubygem_staged_publishing_path(params[:rubygem_id])
+  end
+
+  def verify_mfa_requirement
+    return if @rubygem.mfa_requirement_satisfied_for?(current_user)
+
+    redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: t("staged_publishing.mfa_required")
   end
 end

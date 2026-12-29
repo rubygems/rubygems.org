@@ -882,6 +882,7 @@ de:
       disabled:
       never_published:
       unavailable:
+    mfa_required:
   staged_versions:
     missing:
     not_staged:

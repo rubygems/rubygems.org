@@ -3,11 +3,13 @@
 class Api::V1::StagedVersionsController < Api::BaseController
   before_action :authenticate_with_api_key
   before_action :find_rubygem
-  before_action :authorize_staged_access
+  before_action :verify_ownership
   before_action :find_staged_version
+  before_action :verify_with_otp
+  before_action :refuse_uploader, only: %i[approve reject]
 
   def show
-    return unless fresh_otp?
+    authorize @rubygem, :download_staged_version?
 
     body = staged_publish.gem_body
     if body.nil?
@@ -20,14 +22,14 @@ class Api::V1::StagedVersionsController < Api::BaseController
   end
 
   def approve
-    return unless authorized_staged_action?("publish")
+    authorize @rubygem, :approve_staged_version?
 
     staged_publish.publish
     render plain: staged_publish.message, status: staged_publish.code
   end
 
   def reject
-    return unless authorized_staged_action?("reject")
+    authorize @rubygem, :approve_staged_version?
 
     staged_publish.discard
     render plain: staged_publish.message, status: staged_publish.code
@@ -35,31 +37,22 @@ class Api::V1::StagedVersionsController < Api::BaseController
 
   private
 
-  def authorized_staged_action?(verb)
-    return false unless fresh_otp?
-    return false unless different_uploader?(verb)
-
-    true
-  end
-
   def staged_publish
     @staged_publish ||= StagedPublish.new(@version)
   end
 
-  def authorize_staged_access
-    if action_name == "show"
-      authorize @rubygem, :download_staged_version?
-      gem_owner?("You do not have permission to download this staged version.")
-    else
-      authorize @rubygem, :approve_staged_version?
-      gem_owner?("You do not have permission to #{staged_action_verb} this staged version.")
-    end
+  def verify_ownership
+    return if @rubygem.owned_by?(@api_key.user)
 
-    nil
+    render_forbidden ownership_forbidden_message
   end
 
-  def staged_action_verb
-    action_name == "approve" ? "publish" : action_name
+  def ownership_forbidden_message
+    case action_name
+    when "show" then "You do not have permission to download this staged version."
+    when "approve" then "You do not have permission to publish this staged version."
+    else "You do not have permission to reject this staged version."
+    end
   end
 
   def find_staged_version
@@ -74,17 +67,9 @@ class Api::V1::StagedVersionsController < Api::BaseController
     render plain: "The version #{number} does not exist.", status: :not_found
   end
 
-  def gem_owner?(message)
-    return true if @rubygem.owned_by?(@api_key.user)
+  def refuse_uploader
+    return unless @version.pusher_api_key_id == @api_key.id
 
-    render_forbidden message
-    false
-  end
-
-  def different_uploader?(verb)
-    return true unless @version.pusher_api_key_id == @api_key.id
-
-    render_forbidden "The API key that uploaded a staged version cannot #{verb} it."
-    false
+    render_forbidden "The API key that uploaded a staged version cannot #{action_name} it."
   end
 end

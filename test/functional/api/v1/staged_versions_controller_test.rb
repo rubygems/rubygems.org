@@ -309,6 +309,19 @@ class Api::V1::StagedVersionsControllerTest < ActionController::TestCase
       assert_still_staged
     end
 
+    should "refuse download when the gem requires MFA and the owner has MFA disabled" do
+      @rubygem.versions.find_by!(number: "1.0.0").update!(metadata: { "rubygems_mfa_required" => "true" })
+      @owner.disable_totp!
+
+      get :show, params: version_params
+
+      assert_response :forbidden
+      assert_includes response.body, I18n.t("multifactor_auths.api.mfa_required")
+      refute_equal HELD_GEM, response.body
+      assert_equal HELD_GEM, RubygemFs.instance.get(@version.staged_gem_storage_key)
+      assert_still_staged
+    end
+
     should "refuse download when the OTP is missing" do
       @request.env["HTTP_OTP"] = nil
 
