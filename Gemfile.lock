@@ -1404,7 +1404,7 @@ CHECKSUMS
   zlib (3.3.1) sha256=3d0ebd710948449b80e1cb12faa1eb93ff8eec00a27fd0553ca67f51c634501c
 
 RUBY VERSION
-  ruby 4.1.0
+  ruby 4.0.10
 
 BUNDLED WITH
   4.1.0
