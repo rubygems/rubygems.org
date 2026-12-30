@@ -343,6 +343,25 @@ class RubygemSearchableTest < ActiveSupport::TestCase
     end
   end
 
+  context "metadata" do
+    setup do
+      @many_keys = create(:rubygem, name: "many_keys")
+      create(:version, rubygem: @many_keys, metadata: 1_000.times.to_h { |i| ["key_#{i}_version", "0.#{i}.0"] })
+      @new_key = create(:rubygem, name: "new_key")
+      create(:version, rubygem: @new_key, metadata: { "rubygems_mfa_required" => "true", "brand_new_version" => "1.2.3" })
+    end
+
+    should "index gems with more unique keys than the field limit and search them by key" do
+      @many_keys.reindex(refresh: true)
+      @new_key.reindex(refresh: true)
+
+      assert_equal ["many_keys"], ElasticSearcher.new("metadata.key_999_version:0.999.0").api_search.pluck("name")
+      assert_equal ["new_key"], ElasticSearcher.new("metadata.brand_new_version:1.2.3").api_search.pluck("name")
+      assert_equal ["new_key"], ElasticSearcher.new("metadata.rubygems_mfa_required:true").api_search.pluck("name")
+      assert_equal @new_key.most_recent_version.metadata, ElasticSearcher.new("new_key").api_search.first["metadata"]
+    end
+  end
+
   context "aggregations" do
     setup do
       rubygem1 = create(:rubygem, name: "example")

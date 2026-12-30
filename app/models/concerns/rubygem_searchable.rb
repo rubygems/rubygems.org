@@ -27,7 +27,8 @@ module RubygemSearchable
           yanked: { type: "boolean" },
           downloads: { type: "long" },
           updated: { type: "date" },
-          published_at: { type: "date" }
+          published_at: { type: "date" },
+          metadata: { type: "flat_object" }
         }
       }
     scope :search_import, -> { includes(:linkset, :gem_download, :most_recent_version, :versions, :latest_version) }
