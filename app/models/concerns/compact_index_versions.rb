@@ -9,22 +9,24 @@ module CompactIndexVersions
       checksum_column = config[:checksum_column]
       yanked_checksum_column = config[:yanked_checksum_column]
 
-      query = ["SELECT * FROM (
-                  (SELECT r.name, v.created_at as date, v.#{checksum_column} as info_checksum, v.number, v.platform, v.ruby_abi, v.content_address
-                  FROM rubygems AS r, versions AS v
-                  WHERE v.rubygem_id = r.id AND
-                        v.created_at > ?)
-                  UNION
-                  (SELECT r.name, v.yanked_at as date, v.#{yanked_checksum_column} as info_checksum, '-'||v.number,
-                          v.platform, v.ruby_abi, v.content_address
-                  FROM rubygems AS r, versions AS v
-                  WHERE v.rubygem_id = r.id AND
-                        v.indexed is false AND
-                        v.yanked_at > ?)
-                ) AS u
-                ORDER BY date, number, platform, ruby_abi, content_address, name", date, date]
+      query = ["(SELECT r.name, v.created_at as date, v.#{checksum_column} as info_checksum, v.number, v.platform, v.ruby_abi, v.content_address
+                FROM rubygems AS r, versions AS v
+                WHERE v.rubygem_id = r.id AND
+                      v.created_at > ?)
+                UNION ALL
+                (SELECT r.name, v.yanked_at as date, v.#{yanked_checksum_column} as info_checksum, '-'||v.number,
+                        v.platform, v.ruby_abi, v.content_address
+                FROM rubygems AS r, versions AS v
+                WHERE v.rubygem_id = r.id AND
+                      v.indexed is false AND
+                      v.yanked_at > ?)", date, date]
 
-      map_gem_versions(execute_raw_sql(query).map { |v| [v["name"], [v]] }, version:)
+      rows = execute_raw_sql(query).to_a
+      rows.sort_by! { |v| (v["date"].to_i * 1_000_000) + v["date"].usec }
+      rows = rows.chunk_while { |a, b| a["date"] == b["date"] }.flat_map do |tied|
+        tied.size == 1 ? tied : tied.sort_by { |v| [v["number"], v["platform"], v["ruby_abi"].to_s, v["content_address"].to_s, v["name"]] }
+      end
+      map_gem_versions(rows.map { |v| [v["name"], [v]] }, version:)
     end
 
     def each_compact_index_public_version(updated_at, version: self::CURRENT_VERSION, &block)
