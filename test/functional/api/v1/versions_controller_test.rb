@@ -90,8 +90,9 @@ class Api::V1::VersionsControllerTest < ActionController::TestCase
 
       get_show(rubygem)
 
-      assert_equal [%w[2.0.0 x86-mingw32], %w[2.0.0 java], %w[2.0.0 ruby], %w[1.0.0 ruby], %w[0.1.0 ruby]],
-        JSON.load(@response.body).map { |version| version.values_at("number", "platform") }
+      order = JSON.load(@response.body).map { |version| version.values_at("number", "platform") }
+
+      assert_equal [%w[2.0.0 x86-mingw32], %w[2.0.0 java], %w[2.0.0 ruby], %w[1.0.0 ruby], %w[0.1.0 ruby]], order
     end
 
     should "return Last-Modified header" do
