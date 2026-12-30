@@ -14,9 +14,9 @@ class StagedVersionsController < ApplicationController
   end
 
   def show
-    body = staged_publish.gem_body
+    body = RubygemFs.instance.get(@version.staged_gem_storage_key)
     if body.nil?
-      redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: staged_publish.message
+      redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: t("staged_versions.missing")
       return
     end
 
@@ -24,26 +24,24 @@ class StagedVersionsController < ApplicationController
   end
 
   def approve
-    if staged_publish.publish
-      redirect_to rubygem_path(@rubygem.slug), notice: staged_publish.message
+    publish = StagedPublish::Publish.new(@version)
+    if publish.call
+      redirect_to rubygem_path(@rubygem.slug), notice: publish.message
     else
-      redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: staged_publish.message
+      redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: publish.message
     end
   end
 
   def reject
-    if staged_publish.discard
-      redirect_to rubygem_staged_publishing_path(@rubygem.slug), notice: staged_publish.message
+    discard = StagedPublish::Discard.new(@version)
+    if discard.call
+      redirect_to rubygem_staged_publishing_path(@rubygem.slug), notice: discard.message
     else
-      redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: staged_publish.message
+      redirect_to rubygem_staged_publishing_path(@rubygem.slug), alert: discard.message
     end
   end
 
   private
-
-  def staged_publish
-    @staged_publish ||= StagedPublish.new(@version)
-  end
 
   def authorize_staged_publishing
     authorize @rubygem, :manage_staged_publishing?

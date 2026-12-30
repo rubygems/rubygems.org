@@ -2,14 +2,16 @@
 
 require "test_helper"
 
-class StagedPublishTest < ActiveSupport::TestCase
+class StagedPublish::PublishTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   should "keep public bytes and leave the version pushing when after-write fails" do
     version = staged_version_whose_publish_raises
 
     report = assert_error_reported(RuntimeError) do
-      staged_publish = StagedPublish.new(version)
+      staged_publish = StagedPublish::Publish.new(version)
 
-      refute staged_publish.publish
+      refute staged_publish.call
 
       assert_equal 500, staged_publish.code
     end
@@ -30,9 +32,9 @@ class StagedPublishTest < ActiveSupport::TestCase
     RubygemFs.instance.stubs(:store).raises("s3 down")
 
     report = assert_error_reported(RuntimeError) do
-      staged_publish = StagedPublish.new(version)
+      staged_publish = StagedPublish::Publish.new(version)
 
-      refute staged_publish.publish
+      refute staged_publish.call
 
       assert_equal 500, staged_publish.code
     end
@@ -52,10 +54,10 @@ class StagedPublishTest < ActiveSupport::TestCase
     fail_public_spec_write_after_gem_store
     RubygemFs.instance.stubs(:remove).raises(RubygemFs::S3::DeleteError, "failed to delete gems/gem")
 
-    staged_publish = StagedPublish.new(version)
+    staged_publish = StagedPublish::Publish.new(version)
 
     assert_error_reported(RubygemFs::S3::DeleteError) do
-      refute staged_publish.publish
+      refute staged_publish.call
     end
     version.reload
 
@@ -65,25 +67,27 @@ class StagedPublishTest < ActiveSupport::TestCase
     assert_equal "gem-bytes", RubygemFs.instance.get(version.gem_storage_key)
   end
 
-  should "keep the row when discarding a staged version fails to delete storage" do
-    version = create(:version, indexed: false, status: "staged", yanked_at: nil)
-    RubygemFs.instance.stubs(:remove).raises(RubygemFs::S3::DeleteError, "failed to delete staged/gem")
+  should "return published when Fastly purge fails after the version is committed" do
+    setup_rstuf
+    version = staged_version_ready_to_publish
+    Fastly.stubs(:purge).raises("fastly down")
+    staged_publish = StagedPublish::Publish.new(version)
 
-    assert_raises(RubygemFs::S3::DeleteError) { StagedPublish.new(version).discard }
+    GemCachePurger.expects(:call).with(version.rubygem.name)
+    assert_enqueued_with(job: FastlyPurgeJob, args: [path: version.gem_storage_key, soft: false]) do
+      assert_enqueued_with(job: FastlyPurgeJob, args: [path: version.spec_storage_key, soft: false]) do
+        assert_enqueued_with(job: Rstuf::AddJob, args: [version:]) do
+          assert staged_publish.call
+        end
+      end
+    end
+    version.reload
 
-    assert_equal "staged", version.reload.status
-  end
-
-  should "leave a published version in place when discard is requested" do
-    version = create(:version, status: "published")
-
-    staged_publish = StagedPublish.new(version)
-
-    refute staged_publish.discard
-
-    assert_equal 404, staged_publish.code
-    assert_equal "published", version.reload.status
+    assert_equal 200, staged_publish.code
+    assert_equal "published", version.status
     assert_predicate version, :indexed
+  ensure
+    teardown_rstuf
   end
 
   private

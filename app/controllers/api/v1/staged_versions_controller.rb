@@ -11,9 +11,9 @@ class Api::V1::StagedVersionsController < Api::BaseController
   def show
     authorize @rubygem, :download_staged_version?
 
-    body = staged_publish.gem_body
+    body = RubygemFs.instance.get(@version.staged_gem_storage_key)
     if body.nil?
-      render plain: staged_publish.message, status: staged_publish.code
+      render plain: "This staged version could not be found.", status: :not_found
       return
     end
 
@@ -24,22 +24,20 @@ class Api::V1::StagedVersionsController < Api::BaseController
   def approve
     authorize @rubygem, :approve_staged_version?
 
-    staged_publish.publish
-    render plain: staged_publish.message, status: staged_publish.code
+    publish = StagedPublish::Publish.new(@version)
+    publish.call
+    render plain: publish.message, status: publish.code
   end
 
   def reject
     authorize @rubygem, :approve_staged_version?
 
-    staged_publish.discard
-    render plain: staged_publish.message, status: staged_publish.code
+    discard = StagedPublish::Discard.new(@version)
+    discard.call
+    render plain: discard.message, status: discard.code
   end
 
   private
-
-  def staged_publish
-    @staged_publish ||= StagedPublish.new(@version)
-  end
 
   def verify_ownership
     return if @rubygem.owned_by?(@api_key.user)

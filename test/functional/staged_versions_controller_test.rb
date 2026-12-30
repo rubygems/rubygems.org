@@ -139,8 +139,8 @@ class StagedVersionsControllerTest < ActionController::TestCase
     end
 
     should "redirect when publishing finds the version is no longer staged" do
-      StagedPublish.any_instance.stubs(:publish).returns(false)
-      StagedPublish.any_instance.stubs(:message).returns(I18n.t("staged_versions.not_staged"))
+      StagedPublish::Publish.any_instance.stubs(:call).returns(false)
+      StagedPublish::Publish.any_instance.stubs(:message).returns(I18n.t("staged_versions.not_staged"))
 
       post :approve, params: version_params
 
@@ -160,8 +160,8 @@ class StagedVersionsControllerTest < ActionController::TestCase
     end
 
     should "redirect when discard finds the version is no longer staged" do
-      StagedPublish.any_instance.stubs(:discard).returns(false)
-      StagedPublish.any_instance.stubs(:message).returns(I18n.t("staged_versions.not_staged"))
+      StagedPublish::Discard.any_instance.stubs(:call).returns(false)
+      StagedPublish::Discard.any_instance.stubs(:message).returns(I18n.t("staged_versions.not_staged"))
 
       delete :reject, params: version_params
 
