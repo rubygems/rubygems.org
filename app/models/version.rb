@@ -806,7 +806,8 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def became_installable?
-    indexed? && status == PUBLISHED && saved_change_to_status&.first == STAGED
+    previous_status = saved_change_to_status&.first
+    indexed? && status == PUBLISHED && (previous_status == STAGED || (previous_status == PUSHING && gem_download.nil?))
   end
 
   def announce_publication
