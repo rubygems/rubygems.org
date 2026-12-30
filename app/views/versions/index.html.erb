@@ -15,7 +15,7 @@
 <% section_heading_class = "text-b1 font-semibold text-neutral-900 dark:text-white" %>
 
 <div class="flex flex-col gap-8 pb-16 lg:pt-10 text-neutral-800 dark:text-neutral-200">
-  <% if @versions.load.size.zero? %>
+  <% if @versions.empty? %>
     <%= render AlertComponent.new(style: :notice) do %>
       <%= t(".not_hosted_notice") %>
     <% end %>
