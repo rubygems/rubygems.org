@@ -201,7 +201,8 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   # The key is position * 2**52 minus created_at in microseconds since the epoch:
   #
   # * Shifting position left by 52 bits leaves room below it for any timestamp
-  #   before 2112, so a lower position always sorts first.
+  #   from 1970 up to 2112, so a lower position always sorts first. A timestamp
+  #   outside that range would push the version into a neighbouring position.
   # * Within a position, subtracting the timestamp puts newer versions first.
   #
   # NULLs sort where Postgres puts them by default, last for ASC and first for DESC:
