@@ -76,6 +76,25 @@ class Api::V1::VersionsControllerTest < ActionController::TestCase
       YAML.safe_load(body)
     end
 
+    should "order platforms newest first within a position and put missing positions and timestamps where SQL does" do
+      rubygem = create(:rubygem)
+      ruby = create(:version, rubygem: rubygem, number: "2.0.0")
+      java = create(:version, rubygem: rubygem, number: "2.0.0", platform: "java")
+      mingw = create(:version, rubygem: rubygem, number: "2.0.0", platform: "x86-mingw32")
+      create(:version, rubygem: rubygem, number: "1.0.0")
+      unpositioned = create(:version, rubygem: rubygem, number: "0.1.0")
+      ruby.update_columns(created_at: 2.minutes.ago)
+      java.update_columns(created_at: 1.minute.ago)
+      mingw.update_columns(created_at: nil)
+      unpositioned.update_columns(position: nil)
+
+      get_show(rubygem)
+
+      order = JSON.load(@response.body).map { |version| version.values_at("number", "platform") }
+
+      assert_equal [%w[2.0.0 x86-mingw32], %w[2.0.0 java], %w[2.0.0 ruby], %w[1.0.0 ruby], %w[0.1.0 ruby]], order
+    end
+
     should "return Last-Modified header" do
       get_show(@rubygem)
 

@@ -189,6 +189,34 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
     order(:position)
   end
 
+  # Sort key that orders versions like Rubygem#public_versions does in SQL
+  # (ORDER BY position ASC, created_at DESC), for sorting loaded records in Ruby:
+  #
+  #   versions.sort_by(&:public_versions_sort_key)
+  #
+  # Sorting whole rows in Postgres spills to disk for gems with thousands of
+  # versions, and an array key such as [position, -created_at] is about four
+  # times slower to sort in Ruby than this single Integer.
+  #
+  # The key is position * 2**52 minus created_at in microseconds since the epoch:
+  #
+  # * Shifting position left by 52 bits leaves room below it for any timestamp
+  #   from 1970 up to 2112, so a lower position always sorts first. A timestamp
+  #   outside that range would push the version into a neighbouring position.
+  # * Within a position, subtracting the timestamp puts newer versions first.
+  #
+  # NULLs sort where Postgres puts them by default, last for ASC and first for DESC:
+  #
+  # * A nil position counts as 2**31, one more than the largest integer column
+  #   value, so those versions come after every positioned version.
+  # * A nil created_at counts as 2**52 - 1, the largest timestamp that fits, so
+  #   that version comes first within its position.
+  def public_versions_sort_key
+    rank = position || (2**31)
+    microseconds = created_at ? (created_at.to_i * 1_000_000) + created_at.usec : (2**52) - 1
+    (rank << 52) - microseconds
+  end
+
   def self.by_display_order
     reorder(:position)
       .order(Arel.sql("CASE WHEN platform = 'ruby' THEN 0 ELSE 1 END ASC"))
