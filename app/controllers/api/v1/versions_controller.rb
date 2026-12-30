@@ -9,8 +9,7 @@ class Api::V1::VersionsController < Api::BaseController
     cache_expiry_headers
     set_surrogate_key "gem/#{@rubygem.name}"
 
-    versions = @rubygem.versions.indexed.includes(:gem_download)
-      .sort_by { |version| (version.position << 52) - ((version.created_at.to_i * 1_000_000) + version.created_at.usec) }
+    versions = @rubygem.versions.indexed.includes(:gem_download).sort_by(&:public_versions_sort_key)
     if versions.present?
       respond_to do |format|
         format.json { render json: versions }
