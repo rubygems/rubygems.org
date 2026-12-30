@@ -204,10 +204,16 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   #   before 2112, so a lower position always sorts first.
   # * Within a position, subtracting the timestamp puts newer versions first.
   #
-  # Every indexed version has a position, because reorder_versions sets it in the
-  # same transaction that saves the version.
+  # NULLs sort where Postgres puts them by default, last for ASC and first for DESC:
+  #
+  # * A nil position counts as 2**31, one more than the largest integer column
+  #   value, so those versions come after every positioned version.
+  # * A nil created_at counts as 2**52 - 1, the largest timestamp that fits, so
+  #   that version comes first within its position.
   def public_versions_sort_key
-    (position << 52) - ((created_at.to_i * 1_000_000) + created_at.usec)
+    rank = position || (2**31)
+    microseconds = created_at ? (created_at.to_i * 1_000_000) + created_at.usec : (2**52) - 1
+    (rank << 52) - microseconds
   end
 
   def self.by_display_order
