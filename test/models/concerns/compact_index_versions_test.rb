@@ -65,6 +65,21 @@ class CompactIndexVersionsTest < ActiveSupport::TestCase
       assert_equal expected_versions, versions
     end
 
+    should "order versions sharing a timestamp like Postgres, with a NULL Ruby ABI last" do
+      created_at = 2.days.ago
+      rubygem = create(:rubygem, name: "tied")
+      create(:version, rubygem:, number: "1.0.0", platform: "x86_64-linux", gem_platform: "x86_64-linux",
+        created_at:, info_checksum_v2: "tied-generic")
+      create(:version, rubygem:, number: "1.0.0", platform: "x86_64-linux", gem_platform: "x86_64-linux",
+        required_ruby_version: "~> 3.2.0", sha256: Digest::SHA2.base64digest("tied-1.0.0-x86_64-linux-3.2"),
+        required_rubygems_version: Version::CONTENT_ADDRESSABLE_REQUIRED_RUBYGEMS_VERSION, ruby_abi: "3.2",
+        created_at:, info_checksum_v2: "tied-abi")
+
+      checksums = GemInfo.compact_index_versions(3.days.ago).map { |gem| gem.versions.first.info_checksum }
+
+      assert_equal %w[tied-abi tied-generic], checksums
+    end
+
     should "return yanked versions" do
       rubygem = create(:rubygem, name: "bar")
       create(:version, :yanked, rubygem: rubygem, number: "1.0.0", created_at: 10.days.ago,
