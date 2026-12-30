@@ -621,6 +621,37 @@ class Api::V1::DeletionsControllerTest < ActionController::TestCase
                                          number: @v1.number).count
         end
       end
+
+      context "ON DELETE to create for a staged version" do
+        setup do
+          @staged = create(:version, rubygem: @rubygem, number: "0.2.0", platform: "ruby",
+                           indexed: false, yanked_at: nil, status: "staged")
+          RubygemFs.instance.store(@staged.staged_gem_storage_key, "held-bytes", public_acl: false)
+          RubygemFs.instance.store(@staged.staged_spec_storage_key, "held-spec", public_acl: false)
+          delete :create, params: { gem_name: @rubygem.slug, version: @staged.number }
+        end
+
+        should respond_with :unprocessable_content
+
+        should "tell the owner the version is staged and must be rejected" do
+          assert_includes @response.body, "SomeGem 0.2.0 is staged and must be rejected instead of yanked"
+          refute_includes @response.body, "already been deleted"
+        end
+
+        should "leave the staged hold in place" do
+          @staged.reload
+
+          assert_equal "staged", @staged.status
+          refute_predicate @staged, :indexed?
+          assert_predicate @v1.reload, :indexed?
+          assert_equal "held-bytes", RubygemFs.instance.get(@staged.staged_gem_storage_key)
+          assert_equal "held-spec", RubygemFs.instance.get(@staged.staged_spec_storage_key)
+        end
+
+        should "not record the deletion" do
+          assert_empty Deletion.where(user: @user, rubygem: @rubygem.name, number: @staged.number)
+        end
+      end
     end
 
     context "rubygem with no versions" do

@@ -76,7 +76,11 @@ class Deletion < ApplicationRecord
   end
 
   def version_is_indexed
-    errors.add(:base, "#{rubygem_name} #{version} has already been deleted") unless version.indexed?
+    if version.staged?
+      errors.add(:base, "#{rubygem_name} #{version} is staged and must be rejected instead of yanked")
+    elsif !version.indexed?
+      errors.add(:base, "#{rubygem_name} #{version} has already been deleted")
+    end
   end
 
   def eligibility
