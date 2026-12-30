@@ -24,7 +24,12 @@ module CompactIndexVersions
       rows = execute_raw_sql(query).to_a
       rows.sort_by! { |v| (v["date"].to_i * 1_000_000) + v["date"].usec }
       rows = rows.chunk_while { |a, b| a["date"] == b["date"] }.flat_map do |tied|
-        tied.size == 1 ? tied : tied.sort_by { |v| [v["number"], v["platform"], v["ruby_abi"].to_s, v["content_address"].to_s, v["name"]] }
+        next tied if tied.size == 1
+
+        tied.sort_by do |v|
+          [v["number"], v["platform"], v["ruby_abi"].nil? ? 1 : 0, v["ruby_abi"].to_s,
+           v["content_address"].nil? ? 1 : 0, v["content_address"].to_s, v["name"]]
+        end
       end
       map_gem_versions(rows.map { |v| [v["name"], [v]] }, version:)
     end
