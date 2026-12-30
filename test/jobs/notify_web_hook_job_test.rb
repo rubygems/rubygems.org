@@ -39,6 +39,14 @@ class NotifyWebHookJobTest < ActiveJob::TestCase
       assert_equal "http://localhost:1234/gems/foogem", payload["project_uri"]
       assert_equal "http://localhost:1234/gems/foogem-2.0.0.gem", payload["gem_uri"]
     end
+
+    should "not need the Ruby 2 keywords flag on its arguments" do
+      job     = NotifyWebHookJob.new({ webhook: @hook, protocol: "http", host_with_port: "localhost:1234", version: @version })
+      payload = job.run_callbacks(:perform) { JSON.parse(job.payload) }
+
+      assert_equal "foogem", payload["name"]
+      assert_equal "3.2.1",  payload["version"]
+    end
   end
 
   context "with a successful request" do
