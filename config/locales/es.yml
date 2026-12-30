@@ -841,6 +841,10 @@ es:
     failed_verification:
       title: Error - Falló la verification
       close_browser: Por favor cierra este navegador e inténtalo de nuevo.
+    unreachable_client:
+      title:
+      unreachable:
+      check_terminal:
   organization_onboardings:
     confirm:
       success:

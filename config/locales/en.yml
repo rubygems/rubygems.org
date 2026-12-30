@@ -776,6 +776,10 @@ en:
     failed_verification:
       title: Error - Verification Failed
       close_browser: Please close this browser and try again.
+    unreachable_client:
+      title: Security Device Verified
+      unreachable: Your security device was verified, but this browser could not confirm that the gem command on this computer received it.
+      check_terminal: Check your terminal. The gem command checks back for this verification and continues on its own within a few seconds. If it is still waiting, stop it and run it again. Please close this browser.
   organization_onboardings:
     confirm:
       success: Organization onboarded successfully!
