@@ -19,7 +19,8 @@ class RubygemsController < ApplicationController
     respond_to do |format|
       format.html do
         @letter = Rubygem.letterize(gem_params[:letter])
-        @gems   = Rubygem.letter(@letter).includes(:latest_version, :gem_download).page(@page)
+        @gems_page = Rubygem.letter(@letter).page(@page)
+        @gems      = Rubygem.where(name: @gems_page.select(:name)).by_name.includes(:latest_version, :gem_download)
         add_breadcrumb t(".title")
       end
       format.atom do
