@@ -2,8 +2,10 @@
 
 class StagedPublish::Publish < StagedPublish::Base
   def call
-    staged_bytes = start_publish
+    staged_bytes = read_staged_bytes
     return false unless staged_bytes
+
+    return false unless start_publish(staged_bytes)
 
     gem_bytes, spec_bytes = staged_bytes
     return false unless write_public_bytes(gem_bytes, spec_bytes)
@@ -22,25 +24,33 @@ class StagedPublish::Publish < StagedPublish::Base
 
   private
 
-  def start_publish
+  def read_staged_bytes
+    gem_bytes = RubygemFs.instance.get(version.staged_gem_storage_key)
+    spec_bytes = RubygemFs.instance.get(version.staged_spec_storage_key)
+    return notify(I18n.t("staged_versions.mismatch"), 422) unless staged_bytes_match?(gem_bytes, spec_bytes)
+
+    [gem_bytes, spec_bytes]
+  rescue StandardError => e
+    fail_publish(e)
+  end
+
+  def start_publish(staged_bytes)
+    gem_bytes, spec_bytes = staged_bytes
     rubygem.transaction do
       rubygem.lock_version_writes!
       version.reload
-      publish_upload
+      publish_upload(gem_bytes, spec_bytes)
     end
   rescue StandardError => e
     fail_publish(e)
   end
 
-  def publish_upload
+  def publish_upload(gem_bytes, spec_bytes)
     return notify(I18n.t("staged_versions.not_staged"), 404) unless version.staged?
-
-    gem_bytes = RubygemFs.instance.get(version.staged_gem_storage_key)
-    spec_bytes = RubygemFs.instance.get(version.staged_spec_storage_key)
     return notify(I18n.t("staged_versions.mismatch"), 422) unless staged_bytes_match?(gem_bytes, spec_bytes)
 
     version.update!(status: Version::PUSHING)
-    [gem_bytes, spec_bytes]
+    true
   end
 
   def staged_bytes_match?(gem_bytes, spec_bytes)
