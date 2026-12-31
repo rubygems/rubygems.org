@@ -565,6 +565,13 @@ class VersionTest < ActiveSupport::TestCase
     should_not allow_value("Gem::Platform::Ruby").for(:platform)
     should_not allow_value("ruby.gem").for(:platform)
 
+    should allow_value(nil).for(:status)
+    should allow_value("pushing").for(:status)
+    should allow_value("staged").for(:status)
+    should allow_value("published").for(:status)
+    should allow_value("yanked").for(:status)
+    should_not allow_value("unknown").for(:status)
+
     should "be invalid with platform longer than maximum field length" do
       @version.platform = "r" * (Gemcutter::MAX_FIELD_LENGTH + 1)
 

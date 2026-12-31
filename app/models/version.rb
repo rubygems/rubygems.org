@@ -8,6 +8,11 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   CONTENT_ADDRESS_FORMAT = /\A[0-9a-f]{#{DEFAULT_CONTENT_ADDRESS_LENGTH},64}\z/
   CONTENT_ADDRESSABLE_REQUIRED_RUBYGEMS_VERSION = ">= 4.1.0.a"
   PUSH_GRACE_PERIOD = 10.minutes
+  PUSHING = "pushing"
+  STAGED = "staged"
+  PUBLISHED = "published"
+  YANKED = "yanked"
+  STATUSES = [PUSHING, STAGED, PUBLISHED, YANKED].freeze
 
   belongs_to :rubygem, touch: true, counter_cache: true
   has_many :dependencies, lambda {
@@ -68,6 +73,7 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
   validates :content_address, absence: true, unless: :content_addressable?
   validates :ruby_abi, format: { with: /\A\d+\.\d+\z/ }, allow_nil: true
   validates :ruby_abi, absence: true, unless: :platformed?
+  validates :status, inclusion: { in: STATUSES }, allow_nil: true
   validate :content_addressable_required_rubygems_version, if: :content_addressable?
 
   validate :unique_canonical_number, on: :create

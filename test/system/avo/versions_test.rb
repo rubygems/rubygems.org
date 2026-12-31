@@ -45,6 +45,8 @@ class Avo::VersionsSystemTest < ApplicationSystemTestCase
     assert deletion.version.indexed
     assert_nil version.yanked_at
     assert_nil version.yanked_info_checksum_v2
+    assert_equal "published", version.status
+    assert_operator version.published_at, :>, version_attributes[:published_at]
 
     audit = version.audits.sole
 
@@ -68,12 +70,14 @@ class Avo::VersionsSystemTest < ApplicationSystemTestCase
             "changes" =>
             {
               "indexed" => [false, true],
+              "published_at" => [version_attributes[:published_at].as_json, version.published_at.as_json],
+              "status" => [version_attributes[:status], "published"],
               "yanked_at" => [version_attributes[:yanked_at].as_json, nil],
               "yanked_info_checksum_v2" => [version_attributes[:yanked_info_checksum_v2], nil],
               "updated_at" => [version_attributes[:updated_at].as_json, version.updated_at.as_json]
             },
             "unchanged" => version_attributes
-              .except("updated_at", "yanked_info_checksum_v2", "yanked_at", "indexed")
+              .except("updated_at", "yanked_info_checksum_v2", "yanked_at", "indexed", "published_at", "status")
               .merge("position" => 0, "latest" => false)
               .transform_values(&:as_json)
           },

@@ -108,13 +108,13 @@ class Deletion < ApplicationRecord
   end
 
   def remove_from_index
-    version.update!(indexed: false, yanked_at: Time.now.utc)
+    version.update!(indexed: false, yanked_at: Time.now.utc, status: Version::YANKED)
     reindex
     Rstuf::RemoveJob.perform_later(version:)
   end
 
   def restore_to_index
-    version.update!(indexed: true, yanked_at: nil, yanked_info_checksum_v2: nil)
+    version.update!(indexed: true, yanked_at: nil, yanked_info_checksum_v2: nil, status: Version::PUBLISHED, published_at: Time.now.utc)
     reindex
     Rstuf::AddJob.perform_later(version:)
   end
