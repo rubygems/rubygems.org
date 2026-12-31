@@ -807,11 +807,11 @@ class Version < ApplicationRecord # rubocop:disable Metrics/ClassLength
 
   def became_installable?
     previous_status = saved_change_to_status&.first
-    indexed? && status == PUBLISHED && (previous_status == STAGED || (previous_status == PUSHING && gem_download.nil?))
+    indexed? && status == PUBLISHED && (previous_status == STAGED || (previous_status == PUSHING && !GemDownload.exists?(version_id: id)))
   end
 
   def announce_publication
-    create_gem_download unless gem_download
+    create_gem_download unless GemDownload.exists?(version_id: id)
     record_push_event
   end
 

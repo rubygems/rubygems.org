@@ -1381,6 +1381,9 @@ class PusherTest < ActiveSupport::TestCase
       assert_equal "published", version.status
       assert_predicate version, :indexed
       assert version.gem_download
+      pushed = rubygem.events.where(tag: Events::RubygemEvent::VERSION_PUSHED).map { |event| event.additional.number }
+
+      assert_equal 1, pushed.count("1.0.1")
       assert RubygemFs.instance.get("gems/#{version.gem_file_name}")
       assert RubygemFs.instance.get("quick/Marshal.4.8/#{version.full_name}.gemspec.rz")
       assert_nil RubygemFs.instance.get("staged/#{version.gem_file_name}")
