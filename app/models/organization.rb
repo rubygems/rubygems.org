@@ -3,6 +3,9 @@
 class Organization < ApplicationRecord
   include Events::Recordable
 
+  DEFAULT_TEAM_NAME = "All Organization Members"
+  DEFAULT_TEAM_HANDLE = "all-members"
+
   validates :handle, presence: true,
     uniqueness: { case_sensitive: false },
     length: { within: 2..40 },
@@ -32,6 +35,37 @@ class Organization < ApplicationRecord
 
   after_create do
     record_event!(Events::OrganizationEvent::CREATED, actor_gid: memberships.first&.to_gid)
+    create_default_team!(actor: memberships.find(&:owner?)&.user)
+  end
+
+  def create_default_team!(actor:, handle: DEFAULT_TEAM_HANDLE)
+    transaction do
+      organization_teams.create!(name: DEFAULT_TEAM_NAME, handle:, default: true).tap do |team|
+        record_event!(
+          Events::OrganizationEvent::TEAM_CREATED,
+          team: team.handle,
+          team_gid: team.to_gid,
+          created_by: actor&.display_handle, actor_gid: actor&.to_gid
+        )
+        memberships.each { add_to_default_teams!(it, actor:) }
+      end
+    end
+  end
+
+  def add_to_default_teams!(membership, actor:)
+    return [] unless membership.confirmed?
+    return [] if deleted_at.present?
+
+    transaction do
+      self.class.unscoped.lock.where(id:).pick(:id)
+      organization_teams.default_teams.each do |team|
+        next if team.team_memberships.exists?(membership:)
+
+        team.team_memberships.create!(membership:).tap do
+          team.record_member_event!(Events::OrganizationEvent::TEAM_MEMBER_ADDED, membership, actor)
+        end
+      end
+    end
   end
 
   def add_new_rubygem!(rubygem, actor:)

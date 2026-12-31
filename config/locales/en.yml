@@ -129,6 +129,8 @@ en:
           attributes:
             handle:
               reserved: is reserved and cannot be used
+            base:
+              last_default_team: An organization must have at least one default team
         organization_team_membership:
           attributes:
             membership:
@@ -579,6 +581,7 @@ en:
         team_created: Team created.
       index:
         create: Create a Team
+        default: Default
         no_teams: No teams yet
       new:
         title: Create a Team

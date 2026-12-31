@@ -63,6 +63,14 @@ class Organizations::InvitationsControllerTest < ActionDispatch::IntegrationTest
     refute_predicate @membership.reload, :confirmed?
   end
 
+  test "PATCH /organizations/:organization_handle/invitation adds the member to the default team" do
+    patch organization_invitation_path(@organization, as: @user)
+
+    team = @organization.organization_teams.default_teams.sole
+
+    assert_includes team.memberships, @membership.reload
+  end
+
   test "GET /organizations/:organization_handle/invitation shows when the invitation expires" do
     freeze_time do
       @membership.update!(invitation_expires_at: 3.days.from_now)

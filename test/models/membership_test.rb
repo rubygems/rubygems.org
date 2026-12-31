@@ -58,6 +58,37 @@ class MembershipTest < ActiveSupport::TestCase
       end
     end
 
+    should "add the member to the default teams with the member as actor" do
+      membership = create(:membership, :pending)
+
+      assert membership.confirm!
+
+      team = membership.organization.organization_teams.default_teams.sole
+
+      assert_includes team.memberships, membership
+
+      event = membership.organization.events.find_by(tag: Events::OrganizationEvent::TEAM_MEMBER_ADDED)
+
+      assert_equal membership.user, event.additional.actor_gid.find
+    end
+
+    should "not add an expired invitation to any team" do
+      membership = create(:membership, :pending)
+      membership.update!(invitation_expires_at: 1.minute.ago)
+
+      refute membership.confirm!
+      assert_empty membership.organization_team_memberships
+      refute membership.organization.events.exists?(tag: Events::OrganizationEvent::TEAM_MEMBER_ADDED)
+    end
+
+    should "leave the membership unconfirmed when the team add fails" do
+      membership = create(:membership, :pending)
+      Organization.any_instance.stubs(:add_to_default_teams!).raises(ActiveRecord::RecordInvalid)
+
+      assert_raises(ActiveRecord::RecordInvalid) { membership.confirm! }
+      assert_nil membership.reload.confirmed_at
+    end
+
     should "not confirm an expired invitation" do
       membership = Membership.create!(organization: @organization, user: @user, invited_by: @owner)
       membership.update!(invitation_expires_at: 1.day.ago)

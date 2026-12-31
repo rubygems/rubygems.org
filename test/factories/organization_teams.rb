@@ -5,5 +5,9 @@ FactoryBot.define do
     organization
     handle
     name
+
+    trait :default do
+      default { true }
+    end
   end
 end
