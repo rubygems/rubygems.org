@@ -9,7 +9,7 @@ class ParallelPusherTest < ActiveSupport::TestCase
 
   setup do
     @fs = RubygemFs.mock!
-    @user = create(:user, email: "parallel-pusher-#{SecureRandom.hex(6)}@rubygems-test.org")
+    @user = create(:user, email: "parallel-pusher-#{SecureRandom.hex(6)}@rubygems-test.org", handle: "parallel#{SecureRandom.hex(4)}")
     @api_key = create(:api_key, owner: @user)
     @gem_names = []
   end
@@ -156,7 +156,7 @@ class ParallelPusherTest < ActiveSupport::TestCase
 
   should "take the advisory lock before changing gem name case during a push" do
     rubygem = create(:rubygem, name: track_gem("case-lock-ordering"))
-    create(:version, rubygem: rubygem, indexed: false)
+    create(:version, :yanked, rubygem: rubygem)
     rubygem.create_ownership(@user)
     gem = build_gem(new_gemspec(rubygem.name.upcase, "2.0.0", "GemCutter", "ruby"))
     pusher = Pusher.new(@api_key, gem)
@@ -280,7 +280,82 @@ class ParallelPusherTest < ActiveSupport::TestCase
     end
   end
 
+  should "wait for an in-flight version write before enabling staged publishing" do
+    html_user = nil
+    with_feature(FeatureFlag::STAGED_PUBLISHING) do
+      gem_name = track_gem("hold-api")
+      rubygem = create(:rubygem, name: gem_name)
+      create(:ownership, rubygem: rubygem, user: @user, authorizer: @user)
+      create(:version, rubygem: rubygem, number: "1.0.0")
+      raw_key = "hold-api-#{SecureRandom.hex(4)}"
+      create(:api_key, owner: @user, key: raw_key, scopes: %i[approve_rubygem])
+      password = PasswordHelpers::SECURE_TEST_PASSWORD
+
+      assert_waits_for_version_lock(rubygem) do |session|
+        session.patch(
+          "/api/v1/gems/#{gem_name}/staged_publishing",
+          params: { enabled: true },
+          headers: { "Authorization" => raw_key }
+        )
+      end
+
+      assert_predicate rubygem.reload, :staged_publishing?
+
+      rubygem.update!(staged_publishing: false)
+      html_user = create(
+        :user,
+        email: "hold-html-#{SecureRandom.hex(6)}@rubygems-test.org",
+        handle: "holdhtml#{SecureRandom.hex(4)}",
+        password: password,
+        remember_token_expires_at: Gemcutter::REMEMBER_FOR.from_now
+      )
+      create(:ownership, rubygem: rubygem, user: html_user, authorizer: @user)
+
+      assert_waits_for_version_lock(rubygem) do |session|
+        session.post "/session", params: { session: { who: html_user.handle, password: password } }
+        session.post "/session/authenticate", params: { verify_password: { password: password } }
+        session.patch "/gems/#{gem_name}/staged_publishing", params: { enabled: "true" }
+      end
+
+      assert_predicate rubygem.reload, :staged_publishing?
+    end
+  ensure
+    html_user&.destroy!
+  end
+
   private
+
+  def assert_waits_for_version_lock(rubygem)
+    backend_pid = Queue.new
+    status = Queue.new
+    enabler = nil
+
+    Rubygem.transaction do
+      rubygem.lock_version_writes!
+      enabler = Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection do |connection|
+          backend_pid << connection.select_value("SELECT pg_backend_pid()")
+          session = ActionDispatch::Integration::Session.new(Rails.application)
+          session.host! "www.example.com"
+          yield session
+          status << session.response.status
+        end
+      end
+      waiting_pid = backend_pid.pop(timeout: 5)
+
+      assert waiting_pid, "enable did not check out a connection within 5 seconds"
+      wait_for_advisory_lock(waiting_pid, enabler)
+
+      refute_predicate Rubygem.find(rubygem.id), :staged_publishing?
+    end
+
+    Timeout.timeout(5) { enabler.value }
+
+    assert_includes [200, 302], status.pop
+  ensure
+    enabler&.kill if enabler&.alive?
+    enabler&.join(5)
+  end
 
   # While the writer waits on the advisory lock, none of its earlier writes may
   # hold row locks. NOWAIT detects a callback or transaction entry point locking

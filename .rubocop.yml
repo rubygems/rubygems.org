@@ -109,6 +109,7 @@ Metrics/ModuleLength:
   Exclude:
     - lib/patterns.rb
     - app/models/concerns/rubygem_searchable.rb
+    - app/helpers/application_helper.rb
     - app/helpers/rubygems_helper.rb
 
 Metrics/PerceivedComplexity:

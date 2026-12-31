@@ -96,7 +96,7 @@ class ApiKeyTest < ActiveSupport::TestCase
     end
 
     should "be valid if applicable API scope is enabled" do
-      %i[push_rubygem yank_rubygem add_owner remove_owner].each do |scope|
+      %i[push_rubygem yank_rubygem add_owner remove_owner approve_rubygem].each do |scope|
         api_key = build(:api_key, scopes: [scope], owner: @ownership.user, ownership: @ownership)
 
         assert_predicate api_key, :valid?

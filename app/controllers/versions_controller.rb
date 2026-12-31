@@ -10,7 +10,7 @@ class VersionsController < ApplicationController
     @latest_version      = @rubygem.most_recent_version
     @versioned_links     = @rubygem.links(@latest_version) if @latest_version
     @oldest_version_date = @rubygem.versions.oldest_authored_at
-    version_ids = @rubygem.versions.by_display_order.select(:id).page(@page).per(Gemcutter::VERSIONS_PER_PAGE).load
+    version_ids = @rubygem.versions.not_staged.by_display_order.select(:id).page(@page).per(Gemcutter::VERSIONS_PER_PAGE).load
     versions = @rubygem.versions.unscope(where: :rubygem_id).where(id: version_ids.map(&:id)).by_display_order.to_a
     @versions = Kaminari.paginate_array(versions, total_count: version_ids.total_count,
                                                   limit: version_ids.limit_value, offset: version_ids.offset_value)

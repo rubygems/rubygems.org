@@ -189,12 +189,15 @@ class RubygemFsTest < ActiveSupport::TestCase
         assert_equal %w[foo bar], keys
       end
 
-      should "returns keys for which delete did not work" do
+      should "raises when delete did not work" do
         @s3.stub_responses(:delete_objects, lambda { |_|
           { errors: [key: "missing"] }
         })
 
-        assert_equal ["missing"], @fs.remove(%w[foo missing])
+        error = assert_raises(RubygemFs::S3::DeleteError) do
+          @fs.remove(%w[foo missing])
+        end
+        assert_equal "failed to delete missing", error.message
       end
     end
 

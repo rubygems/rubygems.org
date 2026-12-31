@@ -97,11 +97,21 @@ class Api::V1::DownloadsControllerTest < ActionController::TestCase
   context "on GET to show for a yanked gem" do
     setup do
       rubygem = create(:rubygem)
-      @version = create(:version, rubygem: rubygem, number: "1.0.0", indexed: false)
+      @version = create(:version, :yanked, rubygem: rubygem, number: "1.0.0")
       get :show, params: { id: @version.full_name }, format: "json"
     end
 
     should respond_with :success
+  end
+
+  context "on GET to show for a staged gem" do
+    setup do
+      rubygem = create(:rubygem)
+      @version = create(:version, rubygem: rubygem, number: "1.0.1", indexed: false, status: "staged")
+      get :show, params: { id: @version.full_name }, format: "json"
+    end
+
+    should respond_with :not_found
   end
 
   context "On GET to all" do

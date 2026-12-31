@@ -216,6 +216,33 @@ class PushTest < ActionDispatch::IntegrationTest
     assert page.has_content?("2.0.0")
   end
 
+  test "a held upload stays off the install path" do
+    enable_feature(FeatureFlag::STAGED_PUBLISHING)
+    rubygem = create(:rubygem, name: "sandworm", number: "1.0.0", owners: [@user], staged_publishing: true)
+
+    push_gem build_gem(new_gemspec("sandworm", "2.0.0", "Gemcutter", "ruby"))
+
+    assert_response :success
+    assert_equal "Gem version sandworm (2.0.0) was pushed and is waiting for approval.", response.body
+    version = rubygem.versions.find_by!(number: "2.0.0")
+
+    assert_equal "staged", version.status
+    refute_predicate version, :indexed
+    assert RubygemFs.instance.get("staged/sandworm-2.0.0.gem")
+    assert RubygemFs.instance.get("staged/sandworm-2.0.0.gemspec.rz")
+    assert_nil RubygemFs.instance.get("gems/sandworm-2.0.0.gem")
+    assert_nil RubygemFs.instance.get("quick/Marshal.4.8/sandworm-2.0.0.gemspec.rz")
+
+    get rubygem_path("sandworm")
+
+    assert_response :success
+    versions_html = css_select("[data-testid=gem-versions]").text
+
+    assert_includes versions_html, "1.0.0"
+    refute_includes versions_html, "2.0.0"
+    refute_includes response.body, "/gems/sandworm/versions/2.0.0"
+  end
+
   test "pushing a fully yanked gem invalidates keys scoped through its previous ownerships" do
     invited_user = create(:user)
     yanked_gem = create(:rubygem, name: "fully-yanked", owners: [@user])

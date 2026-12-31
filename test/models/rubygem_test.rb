@@ -255,7 +255,7 @@ class RubygemTest < ActiveSupport::TestCase
     should "skip unchanged non-latest rows while repairing null ordering values" do
       oldest = create(:version, rubygem: @rubygem, number: "1.0.0")
       newest = create(:version, rubygem: @rubygem, number: "3.0.0")
-      yanked = create(:version, rubygem: @rubygem, number: "2.0.0", indexed: false)
+      yanked = create(:version, :yanked, rubygem: @rubygem, number: "2.0.0")
       yanked.update_columns(position: nil, latest: nil)
       original_tuple = Version.connection.select_value("SELECT ctid::text FROM versions WHERE id = #{oldest.id}")
 
@@ -464,6 +464,19 @@ class RubygemTest < ActiveSupport::TestCase
       assert_nil @rubygem.most_recent_version
     end
 
+    should "not treat a staged version as the most recent" do
+      create(:version, rubygem: @rubygem, number: "1.0.1", indexed: false, status: "staged", created_at: 1.minute.ago)
+
+      assert_nil @rubygem.reload.most_recent_version
+    end
+
+    should "leave the published release at position 0 when a higher version is staged" do
+      published = create(:version, rubygem: @rubygem, number: "1.0.0")
+      create(:version, rubygem: @rubygem, number: "2.0.0", indexed: false, status: "staged")
+
+      assert_equal 0, published.reload.position
+    end
+
     should "return the ruby version for most_recent if one exists" do
       create(:version,
         rubygem: @rubygem,
@@ -525,7 +538,7 @@ class RubygemTest < ActiveSupport::TestCase
     end
 
     should "return the most_recent indexed version when a more recent yanked version exists" do
-      create(:version, rubygem: @rubygem, number: "0.1.1", indexed: false)
+      create(:version, :yanked, rubygem: @rubygem, number: "0.1.1")
       indexed_v1 = create(:version, rubygem: @rubygem, number: "0.1.0", indexed: true)
 
       assert_equal indexed_v1.reload, @rubygem.reload.most_recent_version
@@ -714,13 +727,13 @@ class RubygemTest < ActiveSupport::TestCase
       end
 
       should "return ruby if the jruby version is yanked" do
-        @jruby_version.update!(indexed: false)
+        @jruby_version.update!(indexed: false, yanked_at: Time.now.utc, status: "yanked")
 
         assert_equal @version, @rubygem.find_public_version(@version.number)
       end
 
       should "return nil if all versions are yanked" do
-        @rubygem.versions.update_all(indexed: false)
+        @rubygem.versions.update_all(indexed: false, yanked_at: Time.now.utc, status: "yanked")
 
         assert_nil @rubygem.find_public_version(@version.number)
       end
@@ -746,7 +759,7 @@ class RubygemTest < ActiveSupport::TestCase
       end
 
       should "return nil when only skinny ABI variants exist and no ruby_abi is given" do
-        @rubygem.versions.update_all(indexed: false)
+        @rubygem.versions.update_all(indexed: false, yanked_at: Time.now.utc, status: "yanked")
         create(:version, rubygem: @rubygem, number: @version.number, platform: "x86_64-linux", gem_platform: "x86_64-linux",
                required_ruby_version: "~> 3.2.0", required_rubygems_version: Version::CONTENT_ADDRESSABLE_REQUIRED_RUBYGEMS_VERSION, ruby_abi: "3.2",
                sha256: Digest::SHA2.base64digest("find-pub-only-1.0.0-x86_64-linux-3.2"))
@@ -1159,7 +1172,7 @@ class RubygemTest < ActiveSupport::TestCase
 
     context "when yanking the last version of a gem with an owner" do
       setup do
-        @rubygem_with_version.versions.first.update! indexed: false
+        @rubygem_with_version.versions.first.update! indexed: false, yanked_at: Time.now.utc, status: "yanked"
       end
 
       should "still be owned" do
@@ -1173,7 +1186,7 @@ class RubygemTest < ActiveSupport::TestCase
 
     context "when yanking one of many versions of a gem" do
       setup do
-        @rubygem_with_versions.versions.first.update! indexed: false
+        @rubygem_with_versions.versions.first.update! indexed: false, yanked_at: Time.now.utc, status: "yanked"
       end
 
       should "remain owned" do
@@ -1247,15 +1260,25 @@ class RubygemTest < ActiveSupport::TestCase
       end
 
       should "not be pushable while a push is unfinished" do
-        create(:version, rubygem: @haml, indexed: false, created_at: (Version::PUSH_GRACE_PERIOD - 1.minute).ago)
+        create(:version, rubygem: @haml, indexed: false, status: "pushing", created_at: (Version::PUSH_GRACE_PERIOD - 1.minute).ago)
 
         refute_predicate @haml, :pushable?
       end
 
-      should "be pushable once an unfinished push is past the grace period" do
-        create(:version, rubygem: @haml, indexed: false, created_at: (Version::PUSH_GRACE_PERIOD + 1.minute).ago)
+      should "not be pushable while a pushing version remains after the grace period" do
+        create(:version, rubygem: @haml, indexed: false, status: "pushing", created_at: (Version::PUSH_GRACE_PERIOD + 1.minute).ago)
 
-        assert_predicate @haml, :pushable?
+        refute_predicate @haml, :pushable?
+      end
+
+      should "not be pushable while a version is staged" do
+        owner = create(:user)
+        create(:ownership, rubygem: @haml, user: owner)
+        create(:version, :yanked, rubygem: @haml, number: "1.0.0")
+        create(:version, rubygem: @haml, number: "1.0.1", indexed: false, yanked_at: nil, status: "staged", created_at: 11.minutes.ago)
+
+        refute_predicate @haml.reload, :pushable?
+        assert_equal [owner], @haml.owners
       end
     end
 
@@ -1338,12 +1361,21 @@ class RubygemTest < ActiveSupport::TestCase
         @rubygem       = Rubygem.new(name: @specification.name)
         @version       = @rubygem.find_or_initialize_version_from_spec(@specification)
         @version.sha256 = Digest::SHA256.base64digest("dummy")
+        @version.status = "pushing"
         @rubygem.update_attributes_from_gem_specification!(@version, @specification)
       end
 
       should "create a rubygem and associated records" do
         refute_predicate @rubygem, :new_record?
         assert_predicate @rubygem.versions, :present?
+      end
+
+      should "keep staged publishing when the gem specification is saved" do
+        @rubygem.update!(staged_publishing: true)
+
+        @rubygem.update_attributes_from_gem_specification!(@version, @specification)
+
+        assert @rubygem.reload.staged_publishing
       end
     end
 
@@ -1364,6 +1396,7 @@ class RubygemTest < ActiveSupport::TestCase
         @rubygem       = Rubygem.new(name: @specification.name)
         @version       = @rubygem.find_or_initialize_version_from_spec(@specification)
         @version.sha256 = Digest::SHA256.base64digest("dummy")
+        @version.status = "pushing"
         @rubygem.update_attributes_from_gem_specification!(@version, @specification)
       end
 
@@ -1389,6 +1422,7 @@ class RubygemTest < ActiveSupport::TestCase
         @rubygem       = Rubygem.new(name: @specification.name)
         @version       = @rubygem.find_or_initialize_version_from_spec(@specification)
         @version.sha256 = Digest::SHA256.base64digest("dummy")
+        @version.status = "pushing"
       end
 
       should "save the gem" do
@@ -1409,6 +1443,7 @@ class RubygemTest < ActiveSupport::TestCase
         @rubygem       = Rubygem.new(name: @specification.name)
         @version       = @rubygem.find_or_initialize_version_from_spec(@specification)
         @version.sha256 = Digest::SHA256.base64digest("dummy")
+        @version.status = "pushing"
 
         @rubygem.update_attributes_from_gem_specification!(@version, @specification)
 
@@ -1434,6 +1469,7 @@ class RubygemTest < ActiveSupport::TestCase
         @rubygem       = Rubygem.new(name: @specification.name)
         @version       = @rubygem.find_or_initialize_version_from_spec(@specification)
         @version.sha256 = Digest::SHA256.base64digest("dummy")
+        @version.status = "pushing"
       end
 
       should "save the gem" do
@@ -1455,6 +1491,7 @@ class RubygemTest < ActiveSupport::TestCase
         @rubygem = create(:rubygem, name: "test", number: "1.0.0", linkset: linkset)
         gemspec  = new_gemspec("test", "0.0.1", "test", "ruby") { |spec| spec.homepage = "http://test.com" }
         version  = @rubygem.find_or_initialize_version_from_spec(gemspec)
+        version.status = "pushing"
         @rubygem.update_attributes_from_gem_specification!(version, gemspec)
       end
 
@@ -1513,7 +1550,7 @@ class RubygemTest < ActiveSupport::TestCase
       create(:version, rubygem: @charlie, created_at: 2.days.ago)
       create(:version, rubygem: @bravo, created_at: 3.days.ago)
       # A yanked release is not a publish, and touching the gem is not one either.
-      create(:version, rubygem: @bravo, created_at: 1.hour.ago, indexed: false)
+      create(:version, :yanked, rubygem: @bravo, created_at: 1.hour.ago)
       @charlie.touch
     end
 
@@ -1804,6 +1841,34 @@ class RubygemTest < ActiveSupport::TestCase
       assert_predicate @version_one, :yanked?
       refute_predicate @version_two, :yanked?
       refute_predicate @version_three, :yanked?
+    end
+
+    should "yank the published version and discard staged rows without a yank" do
+      RubygemFs.mock!
+      pushing = create(:version, rubygem: @rubygem, indexed: false, yanked_at: nil, status: "pushing", created_at: 11.minutes.ago)
+      staged = create(:version, rubygem: @rubygem, indexed: false, yanked_at: nil, status: "staged", created_at: 2.days.ago)
+      RubygemFs.instance.store(staged.staged_gem_storage_key, "held")
+      RubygemFs.instance.store(staged.staged_spec_storage_key, "spec")
+
+      @rubygem.yank_versions!
+
+      assert_predicate @version_one.reload, :yanked?
+      assert_equal "yanked", @version_one.status
+      assert_equal "pushing", pushing.reload.status
+      assert_nil pushing.deletion
+      assert_nil Version.find_by(id: staged.id)
+      assert_nil RubygemFs.instance.get(staged.staged_gem_storage_key)
+      assert_nil RubygemFs.instance.get(staged.staged_spec_storage_key)
+      assert_equal 0, Deletion.where(rubygem: @rubygem.name, number: staged.number).count
+    end
+
+    should "leave staged rows when yanking one published version" do
+      staged = create(:version, rubygem: @rubygem, indexed: false, yanked_at: nil, status: "staged", created_at: 2.days.ago)
+
+      @rubygem.yank_versions!(version_id: @version_one.id)
+
+      assert_predicate @version_one.reload, :yanked?
+      assert_equal "staged", staged.reload.status
     end
   end
 

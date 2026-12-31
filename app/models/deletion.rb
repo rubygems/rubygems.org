@@ -76,7 +76,11 @@ class Deletion < ApplicationRecord
   end
 
   def version_is_indexed
-    errors.add(:base, "#{rubygem_name} #{version} has already been deleted") unless version.indexed?
+    if version.staged?
+      errors.add(:base, "#{rubygem_name} #{version} is staged and must be rejected instead of yanked")
+    elsif !version.indexed?
+      errors.add(:base, "#{rubygem_name} #{version} has already been deleted")
+    end
   end
 
   def eligibility
@@ -127,15 +131,12 @@ class Deletion < ApplicationRecord
   end
 
   def remove_from_storage
-    RubygemFs.instance.remove(
-      "gems/#{version.gem_file_name}",
-      "quick/Marshal.4.8/#{version.full_name}.gemspec.rz"
-    )
+    RubygemFs.instance.remove(version.gem_storage_key, version.spec_storage_key)
   end
 
   def restore_to_storage
-    RubygemFs.instance.restore("gems/#{version.gem_file_name}")
-    RubygemFs.instance.restore("quick/Marshal.4.8/#{version.full_name}.gemspec.rz")
+    RubygemFs.instance.restore(version.gem_storage_key)
+    RubygemFs.instance.restore(version.spec_storage_key)
   end
 
   def remove_version_contents
@@ -147,8 +148,8 @@ class Deletion < ApplicationRecord
   end
 
   def purge_fastly
-    FastlyPurgeJob.perform_later(path: "gems/#{version.gem_file_name}", soft: false)
-    FastlyPurgeJob.perform_later(path: "quick/Marshal.4.8/#{version.full_name}.gemspec.rz", soft: false)
+    FastlyPurgeJob.perform_later(path: version.gem_storage_key, soft: false)
+    FastlyPurgeJob.perform_later(path: version.spec_storage_key, soft: false)
   end
 
   def update_search_index

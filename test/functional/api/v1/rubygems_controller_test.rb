@@ -132,7 +132,7 @@ class Api::V1::RubygemsControllerTest < ActionController::TestCase
     context "On GET to show for a gem that's yanked" do
       setup do
         @rubygem = create(:rubygem)
-        create(:version, rubygem: @rubygem, number: "1.0.0", indexed: false)
+        create(:version, :yanked, rubygem: @rubygem, number: "1.0.0")
         get :show, params: { id: @rubygem.slug }, format: "json"
       end
 

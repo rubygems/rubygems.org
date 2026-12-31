@@ -128,11 +128,11 @@ class VersionTest < ActiveSupport::TestCase
       @another_gem = create(:rubygem)
       @third = create(:version, rubygem: @another_gem, created_at: 3.days.ago)
       @first = create(:version, rubygem: @another_gem, created_at: 1.minute.ago)
-      @yanked = create(:version, rubygem: @another_gem, created_at: 30.seconds.ago, indexed: false)
+      @yanked = create(:version, :yanked, rubygem: @another_gem, created_at: 30.seconds.ago)
 
       @bad_gem = create(:rubygem)
       @only_one = create(:version, rubygem: @bad_gem, created_at: 1.minute.ago)
-      create(:version, rubygem: @bad_gem, created_at: 2.minutes.ago, indexed: false)
+      create(:version, :yanked, rubygem: @bad_gem, created_at: 2.minutes.ago)
     end
 
     should "order gems by created at and show only gems that have more than one version" do
@@ -565,7 +565,7 @@ class VersionTest < ActiveSupport::TestCase
     should_not allow_value("Gem::Platform::Ruby").for(:platform)
     should_not allow_value("ruby.gem").for(:platform)
 
-    should allow_value(nil).for(:status)
+    should_not allow_value(nil).for(:status)
     should allow_value("pushing").for(:status)
     should allow_value("staged").for(:status)
     should allow_value("published").for(:status)
@@ -599,6 +599,16 @@ class VersionTest < ActiveSupport::TestCase
 
     should "not be platformed" do
       refute_predicate @version, :platformed?
+    end
+
+    should "omit the ruby platform from staged route params" do
+      assert_equal({ platform: nil, ruby_abi: nil }, @version.staged_route_params)
+    end
+
+    should "keep platform and ruby_abi in staged route params" do
+      version = build(:version, platform: "x86_64-linux", gem_platform: "x86_64-linux", ruby_abi: "3.4")
+
+      assert_equal({ platform: "x86_64-linux", ruby_abi: "3.4" }, version.staged_route_params)
     end
 
     should "save full name" do
@@ -1368,7 +1378,7 @@ class VersionTest < ActiveSupport::TestCase
       @rack = create(:version, authors: %w[rack], built_at: 1.day.ago)
       @haml = create(:version, authors: %w[haml], built_at: 1.hour.ago)
       @dust = create(:version, authors: %w[dust], built_at: 1.day.from_now)
-      @fake = create(:version, authors: %w[fake], indexed: false, built_at: 1.minute.ago)
+      @fake = create(:version, :yanked, authors: %w[fake], built_at: 1.minute.ago)
     end
 
     should "get the latest versions" do
@@ -1525,7 +1535,7 @@ class VersionTest < ActiveSupport::TestCase
 
   should "validate authors the same twice" do
     g = Rubygem.new(name: "test-gem")
-    v = Version.new(authors: %w[arthurnn dwradcliffe], number: 1, platform: "ruby", gem_platform: "ruby", rubygem: g)
+    v = Version.new(authors: %w[arthurnn dwradcliffe], number: 1, platform: "ruby", gem_platform: "ruby", rubygem: g, status: "published")
 
     assert_equal "arthurnn, dwradcliffe", v.authors
     assert_predicate v, :valid?
@@ -1535,9 +1545,10 @@ class VersionTest < ActiveSupport::TestCase
 
   should "not allow full name collision" do
     g1 = Rubygem.create(name: "test-gem-733.t")
-    Version.create(authors: %w[arthurnn dwradcliffe], number: "0.0.1", platform: "ruby", gem_platform: "ruby", rubygem: g1)
+    Version.create(authors: %w[arthurnn dwradcliffe], number: "0.0.1", platform: "ruby", gem_platform: "ruby", rubygem: g1, status: "published")
     g2 = Rubygem.create(name: "test-gem")
-    v2 = Version.new(authors: %w[arthurnn dwradcliffe], number: "733.t-0.0.1", platform: "ruby", gem_platform: "ruby", rubygem: g2)
+    v2 = Version.new(authors: %w[arthurnn dwradcliffe], number: "733.t-0.0.1",
+                     platform: "ruby", gem_platform: "ruby", rubygem: g2, status: "published")
 
     refute_predicate v2, :valid?
     assert_equal %i[full_name gem_full_name number], v2.errors.attribute_names
@@ -1653,6 +1664,16 @@ class VersionTest < ActiveSupport::TestCase
       @version.expects(:reorder_versions).never
 
       @version.update!(info_checksum_v2: "lala")
+    end
+  end
+
+  context "status" do
+    should "treat a pushing row as pushing after the grace period" do
+      version = create(:version, indexed: false, yanked_at: nil, created_at: 11.minutes.ago, status: "pushing")
+
+      assert_includes Version.pushing, version
+      refute_includes Version.yanked, version
+      refute_predicate version, :yanked?
     end
   end
 

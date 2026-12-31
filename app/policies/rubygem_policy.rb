@@ -45,4 +45,9 @@ class RubygemPolicy < ApplicationPolicy
   def transfer_gem?
     rubygem_owned_by_with_role?(user, minimum_required_role: :owner)
   end
+
+  def show_staged_publishing?
+    rubygem_owned_by?(user)
+  end
+  alias manage_staged_publishing? show_staged_publishing?
 end

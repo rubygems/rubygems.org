@@ -9,7 +9,7 @@ class Api::V1::TimeframeVersionsController < Api::BaseController
 
   def index
     render_rubygems(
-      Version.created_between(from_time, to_time).page(@page)
+      Version.created_between(from_time, to_time).not_staged.page(@page)
     )
   end
 

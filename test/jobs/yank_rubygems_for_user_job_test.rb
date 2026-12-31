@@ -22,7 +22,7 @@ class YankRubygemsForUserJobTest < ActiveJob::TestCase
     create(:user, email: "security@rubygems.org")
     user = create(:user)
     rubygem = create(:rubygem, owners: [user])
-    create(:version, rubygem: rubygem, indexed: false, yanked_at: Time.now.utc)
+    create(:version, :yanked, rubygem: rubygem)
 
     assert_no_difference "Deletion.count" do
       YankRubygemsForUserJob.perform_now(user: user)

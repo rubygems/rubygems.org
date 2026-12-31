@@ -219,7 +219,7 @@ class VersionsControllerTest < ActionController::TestCase
     setup do
       @version = create(:version, number: "1.0.1")
       create(:ownership, rubygem: @version.rubygem, user: create(:user, handle: "johndoe"))
-      create(:version, number: "1.0.2", rubygem: @version.rubygem, indexed: false)
+      create(:version, :yanked, number: "1.0.2", rubygem: @version.rubygem)
       get :show, params: { rubygem_id: @version.rubygem.name, id: "1.0.2" }
     end
 
@@ -340,6 +340,36 @@ class VersionsControllerTest < ActionController::TestCase
       assert_select "[data-testid='version-vulnerability'] use[href$='#error']", count: 1
       assert_select "[role='tooltip']", text: "critically vulnerable", count: 1
       assert_select "[data-testid='version-vulnerability'] a.text-yellow-700", count: 0
+    end
+  end
+
+  context "with a staged version" do
+    setup do
+      @rubygem = create(:rubygem)
+      @published = create(:version, rubygem: @rubygem, number: "1.0.0")
+      @staged = create(:version, rubygem: @rubygem, number: "1.0.1", indexed: false, status: "staged")
+    end
+
+    should "leave the staged number off the history" do
+      get :index, params: { rubygem_id: @rubygem.name }
+
+      assert_response :success
+      assert page.has_content?(@published.number)
+      refute page.has_content?(@staged.number)
+    end
+
+    should "not find the staged version" do
+      get :show, params: { rubygem_id: @rubygem.name, id: @staged.number }
+
+      assert_response :not_found
+    end
+
+    should "still open a yanked version" do
+      yanked = create(:version, :yanked, rubygem: @rubygem, number: "0.9.0")
+
+      get :show, params: { rubygem_id: @rubygem.name, id: yanked.number }
+
+      assert_response :success
     end
   end
 

@@ -471,6 +471,22 @@ class RubygemsControllerTest < ActionController::TestCase
     end
   end
 
+  context "On GET to show with a staged version" do
+    setup do
+      @rubygem = create(:rubygem)
+      5.times { |i| create(:version, number: "1.0.#{i}", rubygem: @rubygem) }
+      create(:version, rubygem: @rubygem, number: "2.0.0", indexed: false, yanked_at: nil, status: "staged")
+      get :show, params: { id: @rubygem.slug }
+    end
+
+    should "omit the staged version from the public count" do
+      assert_response :success
+      assert page.has_content?("5 Versions")
+      refute page.has_content?("6 Versions")
+      refute page.has_content?("Show all versions (6 total)")
+    end
+  end
+
   context "On GET to show for a yanked gem with no versions" do
     setup do
       version = create(:version, :yanked, created_at: 1.minute.ago)

@@ -6,6 +6,15 @@ FactoryBot.define do
     built_at { 1.day.ago }
     description { "Some awesome gem" }
     indexed { true }
+    status do
+      if indexed
+        "published"
+      elsif yanked_at.present?
+        "yanked"
+      else
+        "pushing"
+      end
+    end
     metadata { { "foo" => "bar" } }
     number
     canonical_number { Gem::Version.new(number).canonical_segments.join(".") }

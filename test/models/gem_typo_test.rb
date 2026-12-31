@@ -8,7 +8,7 @@ class GemTypoTest < ActiveSupport::TestCase
     create(:version, rubygem: @existing, created_at: Time.now.utc)
 
     deleted = create(:rubygem, name: "deleted_active_record_gem")
-    create(:version, rubygem: deleted, created_at: Time.now.utc, indexed: false)
+    create(:version, :yanked, rubygem: deleted, created_at: Time.now.utc)
   end
 
   should "return false for exact match" do

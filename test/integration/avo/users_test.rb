@@ -216,7 +216,7 @@ class Avo::UsersTest < ActionDispatch::IntegrationTest
     admin_sign_in_as create(:admin_github_user, :is_admin)
     user = create(:user)
     rubygem = create(:rubygem, name: "admin-delete-yanked-old-gem", owners: [user])
-    create(:version, rubygem:, created_at: 31.days.ago, indexed: false)
+    create(:version, :yanked, rubygem:, created_at: 31.days.ago)
     create(:version, rubygem:)
 
     get avo.resources_user_path(user)
