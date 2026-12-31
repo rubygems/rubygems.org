@@ -76,6 +76,6 @@ jobs:
 
       - name: Upload coverage to Codecov
         if: env.RUBYGEMS_ORG_SECRETS_AVAILABLE == 'true' && matrix.tests.id != 'avo-without-pro' && (success() || failure())
-        uses: codecov/codecov-action@v7.1.1
+        uses: codecov/codecov-action@v7.2.0
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
