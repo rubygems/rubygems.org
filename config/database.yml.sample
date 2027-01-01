@@ -10,7 +10,7 @@ development:
     database: rubygems_development
     host: <%= ENV.fetch("DB_HOST", "localhost") %>
     password: devpassword
-    max_connections: 5
+    pool: 5
 
 test:
   primary:
@@ -19,7 +19,7 @@ test:
     host: <%= ENV.fetch("DB_HOST", "localhost") %>
     min_messages: warning
     password: testpassword
-    max_connections: 5
+    pool: 5
     gssencmode: disable
 
 staging:
@@ -27,11 +27,11 @@ staging:
     <<: *default
     database: rubygems_staging
     min_messages: error
-    max_connections: 30
+    pool: 30
 
 production:
   primary:
     <<: *default
     database: rubygems_production
     min_messages: error
-    max_connections: 30
+    pool: 30
