@@ -655,6 +655,17 @@ class UserTest < ActiveSupport::TestCase
         refute @user.valid_compromised_password_reset_reason?("compromised", token:)
         refute @user.valid_compromised_password_reset_reason?(reason, token: "different-token")
       end
+
+      should "not deserialize a compromised-reset authorization signed as Marshal" do
+        token = @user.issue_password_reset!
+        verifier = Rails.application.message_verifier(:compromised_password_reset)
+        marshal_verifier = ActiveSupport::MessageVerifier.new(verifier.instance_variable_get(:@secret), serializer: :marshal)
+        reason = marshal_verifier.generate(token, expires_in: 1.hour)
+
+        assert_raises(RuntimeError, match: "Unsupported serialization format") do
+          @user.valid_compromised_password_reset_reason?(reason, token:)
+        end
+      end
     end
 
     context "two factor authentication" do
