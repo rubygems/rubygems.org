@@ -29,6 +29,7 @@ end
 module Gemcutter
   class Application < Rails::Application
     config.load_defaults 8.1
+    config.active_support.message_serializer = :json
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
