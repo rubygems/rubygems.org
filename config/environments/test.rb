@@ -22,7 +22,7 @@ Rails.application.configure do
   # Configure public file server for tests with Cache-Control for performance.
   config.public_file_server.enabled = true
   config.public_file_server.headers = {
-    "Cache-Control" => "public, max-age=#{1.hour.to_i}"
+    "cache-control" => "public, max-age=#{1.hour.to_i}"
   }
 
   # Show full error reports.
@@ -61,7 +61,6 @@ Rails.application.configure do
   # Raise exceptions for disallowed deprecations.
   config.active_support.disallowed_deprecation = :raise
 
-  config.active_support.test_order = :random
   # Tell Active Support which deprecation messages to disallow.
   config.active_support.disallowed_deprecation_warnings = []
 
@@ -77,8 +76,5 @@ Rails.application.configure do
 
   BCrypt::Engine.cost = BCrypt::Engine::MIN_COST
 
-  if ENV["CI"] && !ENV["RAILS_ENABLE_TEST_LOG"]
-    config.logger = Logger.new(nil)
-    config.log_level = :fatal
-  end
+  config.log_level = :fatal if ENV["CI"] && !ENV["RAILS_ENABLE_TEST_LOG"]
 end

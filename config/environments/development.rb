@@ -27,7 +27,7 @@ Rails.application.configure do
 
     config.cache_store = :mem_cache_store,
                          { compress: true, compression_min_size: 524_288 }
-    config.public_file_server.headers = { "Cache-Control" => "public, max-age=#{2.days.to_i}" }
+    config.public_file_server.headers = { "cache-control" => "public, max-age=#{2.days.to_i}" }
   else
     config.action_controller.perform_caching = false
 
@@ -35,7 +35,6 @@ Rails.application.configure do
   end
 
   config.action_mailer.delivery_method = :letter_opener_web
-  config.action_mailer.perform_deliveries = true
 
   config.action_mailer.raise_delivery_errors = true
 
@@ -68,10 +67,7 @@ Rails.application.configure do
   # Highlight code that enqueued background job in logs.
   config.active_job.verbose_enqueue_logs = true
 
-  # Debug mode disables concatenation and preprocessing of assets.
-  # This option may cause significant delays in view rendering with a large
-  # number of complex assets.
-  config.assets.debug = true
+  config.action_dispatch.verbose_redirect_logs = true
 
   # Suppress logger output for asset requests.
   config.assets.quiet = true
@@ -139,16 +135,12 @@ Rails.application.configure do
 
     config.public_file_server.enabled = true
     config.public_file_server.headers = {
-      'Cache-Control' => 'max-age=315360000, public',
-      'Expires' => 'Thu, 31 Dec 2037 23:55:55 GMT'
+      'cache-control' => 'max-age=315360000, public',
+      'expires' => 'Thu, 31 Dec 2037 23:55:55 GMT'
     }
-    config.assets.compile = false
-    config.assets.digest = true
-    config.assets.debug = false
 
     config.active_record.migration_error = false
     config.active_record.verbose_query_logs = false
-    config.action_view.cache_template_loading = true
   end
 
   config.hosts << "rubygems.test"
