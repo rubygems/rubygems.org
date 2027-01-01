@@ -46,8 +46,6 @@ module Gemcutter
     config.rubygems = Application.config_for :rubygems
     config.secret_scanning = Application.config_for :secret_scanning
 
-    config.time_zone = "UTC"
-    config.encoding  = "utf-8"
     config.i18n.available_locales = [:en, :nl, "zh-CN", "zh-TW", "pt-BR", :fr, :es, :de, :ja]
     config.i18n.fallbacks = [:en]
 
@@ -58,8 +56,6 @@ module Gemcutter
     require_relative '../lib/gemcutter/middleware/admin_auth'
     config.middleware.use ::Gemcutter::Middleware::AdminAuth
 
-    config.active_record.include_root_in_json = false
-
     config.after_initialize do
       RubygemFs.s3! ENV["S3_PROXY"] if ENV["S3_PROXY"]
     end
@@ -68,12 +64,9 @@ module Gemcutter
 
     config.active_job.queue_adapter = :good_job
 
-    config.add_autoload_paths_to_load_path = false
     config.autoload_paths << "#{root}/app/views"
     config.autoload_paths << "#{root}/app/views/layouts"
     config.autoload_paths << "#{root}/app/views/components"
-
-    config.active_support.cache_format_version = 7.1
 
     config.action_dispatch.rescue_responses["Rack::Multipart::EmptyContentError"] = :bad_request
 

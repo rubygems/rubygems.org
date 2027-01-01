@@ -11,7 +11,6 @@ development:
     host: <%= ENV.fetch("DB_HOST", "localhost") %>
     password: devpassword
     pool: 5
-    timeout: 5000
 
 test:
   primary:
@@ -21,7 +20,6 @@ test:
     min_messages: warning
     password: testpassword
     pool: 5
-    timeout: 5000
     gssencmode: disable
 
 staging:
@@ -30,7 +28,6 @@ staging:
     database: rubygems_staging
     min_messages: error
     pool: 30
-    reconnect: true
 
 production:
   primary:
@@ -38,4 +35,3 @@ production:
     database: rubygems_production
     min_messages: error
     pool: 30
-    reconnect: true

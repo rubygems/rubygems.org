@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require Rails.root.join("config", "secret") if Rails.root.join("config", "secret.rb").file?
 require "active_support/core_ext/integer/time"
 require_relative "../../lib/gemcutter/middleware/redirector"
 
@@ -29,12 +28,9 @@ Rails.application.configure do
   # Apache or NGINX already handles this.
   config.public_file_server.enabled = ENV['RAILS_SERVE_STATIC_FILES'].present?
   config.public_file_server.headers = {
-    'Cache-Control' => 'max-age=315360000, public',
-    'Expires' => 'Thu, 31 Dec 2037 23:55:55 GMT'
+    'cache-control' => 'max-age=315360000, public',
+    'expires' => 'Thu, 31 Dec 2037 23:55:55 GMT'
   }
-
-  # Do not fallback to assets pipeline if a precompiled asset is missed.
-  config.assets.compile = false
 
   # `config.assets.precompile` and `config.assets.version` have moved to config/initializers/assets.rb
 
@@ -97,10 +93,6 @@ Rails.application.configure do
 
   # roadie-rails recommends not setting action_mailer.asset_host and use its own configuration for URL options
   config.roadie.url_options = { host: Gemcutter::HOST, scheme: Gemcutter::PROTOCOL }
-
-  # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
-  # the I18n.default_locale when a translation cannot be found).
-  config.i18n.fallbacks = true
 
   # Do not dump schema after migrations.
   config.active_record.dump_schema_after_migration = false

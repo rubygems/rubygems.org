@@ -36,7 +36,6 @@ if production_like
 
   if worker_count > 1
     workers worker_count
-    worker_timeout 60
 
     before_fork do
       sleep 1
@@ -50,10 +49,6 @@ if production_like
 
   plugin :statsd
 else
-  # Specifies the `worker_timeout` threshold that Puma will use to wait before
-  # terminating a worker in development environments.
-  worker_timeout 3600 if ENV.fetch("RAILS_ENV", "development") == "development"
-
   # Allow puma to be restarted by `bin/rails restart` command.
   plugin :tmp_restart
 
