@@ -7,17 +7,17 @@ ruby file: ".ruby-version"
 gem "rails", "~> 8.1.4.1"
 gem "rails-i18n", "~> 8.1.2"
 
-gem "aws-sdk-s3", "~> 1.248"
-gem "aws-sdk-sqs", "~> 1.133"
-gem "aws_advanced_ruby_driver_wrapper", "~> 1.1.0", require: "aws_advanced_ruby_driver_wrapper/postgresql"
+gem "aws-sdk-s3", "~> 1.250"
+gem "aws-sdk-sqs", "~> 1.135"
+gem "aws_advanced_ruby_driver_wrapper", "~> 1.2.0", require: "aws_advanced_ruby_driver_wrapper/postgresql"
 gem "bootsnap", "~> 1.27"
 gem "clearance", "~> 2.12"
 # Pinned: verify any change against production ElastiCache memcached (1.6.22), below Dalli 5.1+'s documented 1.6.27 minimum.
-gem "dalli", "5.5.1"
-gem "datadog", "~> 2.49.0"
+gem "dalli", "5.6.0"
+gem "datadog", "~> 2.50.0"
 gem "dogstatsd-ruby", "~> 5.7"
 gem "google-protobuf", "~> 4.37"
-gem "faraday", "~> 2.16"
+gem "faraday", "~> 2.17"
 gem "faraday-retry", "~> 2.4"
 gem "faraday-restrict-ip-addresses", "~> 0.3.0", require: "faraday/restrict_ip_addresses"
 gem "flipper", "~> 1.5"
@@ -41,7 +41,7 @@ gem "rack", "~> 3.2"
 gem "rackup", "~> 2.3"
 gem "rack-sanitizer", "~> 2.1"
 gem "rbtrace", "~> 0.5.5"
-gem "rdoc", "~> 8.1"
+gem "rdoc", "~> 8.2"
 gem "roadie-rails", "~> 3.4"
 gem "ruby-magic", "~> 0.6"
 gem "shoryuken", "~> 7.0", require: false
@@ -67,7 +67,7 @@ gem "pghero", "~> 4.1"
 gem "sigstore", "~> 0.3.0"
 gem "kramdown", "~> 2.6"
 gem "zlib", "~> 3.3"
-gem "rubyzip", "~> 3.7"
+gem "rubyzip", "~> 3.9"
 gem "yaml-schema", "~> 1.3"
 
 # Admin dashboard
@@ -92,7 +92,7 @@ gem "semantic_logger", "~> 5.2"
 gem "pp", "0.6.4"
 
 # Former default gems
-gem "csv", "~> 3.3" # zeitwerk-2.6.12
+gem "csv", "~> 3.4" # zeitwerk-2.6.12
 
 # Assets
 gem "propshaft", "~> 1.3.2"
@@ -106,7 +106,7 @@ group :assets, :development do
 end
 
 group :development, :test do
-  gem "debug", "~> 1.11", require: "debug/prelude"
+  gem "debug", "~> 1.13", require: "debug/prelude"
   gem "factory_bot_rails", "~> 6.5"
   gem "dotenv-rails", "~> 3.2"
   gem "lookbook", "~> 2.3"
@@ -146,7 +146,7 @@ group :test do
   gem "shoulda-matchers", "~> 8.0"
   gem "capybara-playwright-driver", "~> 0.5"
   gem "webmock", "~> 5.1"
-  gem "simplecov", "~> 1.3", require: false
+  gem "simplecov", "~> 1.4", require: false
   gem "simplecov-cobertura", "~> 4.0", require: false
   gem "aggregate_assertions", "~> 0.3.0"
   gem "minitest-reporters", "~> 1.8"
